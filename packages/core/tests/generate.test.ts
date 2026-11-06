@@ -80,7 +80,7 @@ describe('generateTree base tree', () => {
   });
 
   it('passes extra lb config arguments through', () => {
-    const run = runWithFakeCommands(file(defaultBlueprint(), AUTO_CONFIG), ['lb'], ['--debug', '--verbose']);
+    const run = runWithFakeCommands(file(defaultBlueprint(), AUTO_CONFIG), ['lb'], { args: ['--debug', '--verbose'] });
     expect(run.calls[0]?.args.slice(-2)).toEqual(['--debug', '--verbose']);
   });
 

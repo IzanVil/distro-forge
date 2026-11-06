@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import { isExecutablePath, type Blueprint } from '../src/index.js';
+import { fileOf, treeOf } from './helpers/tree.js';
+import { runWithFakeCommands } from './helpers/shell.js';
+
+const WALLPAPER = '/usr/share/backgrounds/distro-forge/wallpaper.svg';
+const WALLPAPER_FILE = `config/includes.chroot${WALLPAPER}`;
+const APPLY_WALLPAPER = 'config/includes.chroot/usr/local/lib/distro-forge/apply-wallpaper';
+const AUTOSTART = 'config/includes.chroot/etc/xdg/autostart/distro-forge-wallpaper.desktop';
+const KDEGLOBALS = 'config/includes.chroot/etc/skel/.config/kdeglobals';
+const XSETTINGS = 'config/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml';
+const DCONF_PROFILE = 'config/includes.chroot/etc/dconf/profile/user';
+const DCONF_DB = 'config/includes.chroot/etc/dconf/db/local.d/00-distro-forge';
+const DCONF_HOOK = 'config/hooks/live/9200-dconf-update.chroot';
+
+const appearance: Blueprint['appearance'] = {
+  theme: 'Nordic',
+  icons: 'Papirus-Dark',
+  font: 'Fira Sans',
+  wallpaperColor: '#336699',
+};
+
+function treeFor(environment: Blueprint['desktop']['environment']) {
+  return treeOf((bp) => {
+    bp.desktop = { environment, displayManager: environment === 'none' ? 'none' : 'lightdm' };
+    bp.appearance = { ...appearance };
+  });
+}
+
+describe('wallpaper', () => {
+  it.each(['kde', 'gnome', 'xfce'] as const)('%s gets a solid wallpaper in the blueprint colour', (environment) => {
+    const svg = fileOf(treeFor(environment), WALLPAPER_FILE);
+    expect(svg).toContain('<svg');
+    expect(svg).toContain('fill="#336699"');
+  });
+
+  it('adds no appearance files without a desktop environment', () => {
+    const paths = [...treeFor('none').keys()];
+    expect(paths.filter((path) => path.includes('/etc/skel/') || path.includes('dconf') || path.includes('wallpaper'))).toEqual([]);
+  });
+});
+
+describe('KDE appearance', () => {
+  it('writes theme, icons and font to kdeglobals in skel', () => {
+    const kdeglobals = fileOf(treeFor('kde'), KDEGLOBALS);
+    expect(kdeglobals).toMatch(/^\[KDE\]\nwidgetStyle=Nordic$/m);
+    expect(kdeglobals).toMatch(/^\[Icons\]\nTheme=Papirus-Dark$/m);
+    expect(kdeglobals).toMatch(/^\[General\]\nfont=Fira Sans,10,/m);
+  });
+
+  it('applies the wallpaper with plasma-apply-wallpaperimage at login', () => {
+    const tree = treeFor('kde');
+    expect(fileOf(tree, AUTOSTART)).toMatch(/^Exec=\/usr\/local\/lib\/distro-forge\/apply-wallpaper$/m);
+    const run = runWithFakeCommands(fileOf(tree, APPLY_WALLPAPER), ['plasma-apply-wallpaperimage', 'xfconf-query'], {
+      env: { XDG_CURRENT_DESKTOP: 'KDE' },
+    });
+    expect(run.calls).toEqual([{ command: 'plasma-apply-wallpaperimage', args: [WALLPAPER] }]);
+  });
+});
+
+describe('XFCE appearance', () => {
+  it('writes theme, icons and font to xsettings.xml in skel', () => {
+    const xml = fileOf(treeFor('xfce'), XSETTINGS);
+    expect(xml).toContain('<property name="ThemeName" type="string" value="Nordic"/>');
+    expect(xml).toContain('<property name="IconThemeName" type="string" value="Papirus-Dark"/>');
+    expect(xml).toContain('<property name="FontName" type="string" value="Fira Sans 10"/>');
+  });
+
+  it('points every xfdesktop backdrop at the wallpaper at login', () => {
+    const tree = treeFor('xfce');
+    const listing = [
+      '/backdrop/screen0/monitorVirtual-1/workspace0/color-style',
+      '/backdrop/screen0/monitorVirtual-1/workspace0/last-image',
+      '/backdrop/screen0/monitorVirtual-1/workspace1/last-image',
+      '',
+    ].join('\n');
+    const run = runWithFakeCommands(
+      fileOf(tree, APPLY_WALLPAPER),
+      [{ name: 'xfconf-query', stdout: listing }, 'plasma-apply-wallpaperimage'],
+      { env: { XDG_CURRENT_DESKTOP: 'XFCE' } },
+    );
+    expect(run.calls.slice(1)).toEqual([
+      { command: 'xfconf-query', args: ['-c', 'xfce4-desktop', '-p', '/backdrop/screen0/monitorVirtual-1/workspace0/last-image', '-s', WALLPAPER] },
+      { command: 'xfconf-query', args: ['-c', 'xfce4-desktop', '-p', '/backdrop/screen0/monitorVirtual-1/workspace1/last-image', '-s', WALLPAPER] },
+    ]);
+  });
+
+  it('marks the wallpaper script executable', () => {
+    expect(isExecutablePath(APPLY_WALLPAPER)).toBe(true);
+  });
+});
+
+describe('GNOME appearance', () => {
+  it('sets theme, icons, font and wallpaper through the system dconf database', () => {
+    const tree = treeFor('gnome');
+    expect(fileOf(tree, DCONF_PROFILE)).toBe('user-db:user\nsystem-db:local\n');
+    const db = fileOf(tree, DCONF_DB);
+    expect(db).toMatch(/^\[org\/gnome\/desktop\/interface\]$/m);
+    expect(db).toMatch(/^gtk-theme='Nordic'$/m);
+    expect(db).toMatch(/^icon-theme='Papirus-Dark'$/m);
+    expect(db).toMatch(/^font-name='Fira Sans 11'$/m);
+    expect(db).toMatch(/^\[org\/gnome\/desktop\/background\]$/m);
+    expect(db).toMatch(new RegExp(`^picture-uri='file://${WALLPAPER}'$`, 'm'));
+    expect(db).toMatch(/^primary-color='#336699'$/m);
+    expect(tree.has(AUTOSTART)).toBe(false);
+  });
+
+  it('compiles the dconf database in a chroot hook', () => {
+    const run = runWithFakeCommands(fileOf(treeFor('gnome'), DCONF_HOOK), ['dconf']);
+    expect(run.calls).toEqual([{ command: 'dconf', args: ['update'] }]);
+  });
+});

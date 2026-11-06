@@ -1,17 +1,12 @@
+import { addAppearance } from './appearance.js';
 import type { Blueprint } from './blueprint.js';
+import { addBootMarker, SERIAL_CONSOLE_PARAMETERS } from './boot-marker.js';
+import { addDesktop } from './desktop.js';
+import { addFirstBoot } from './first-boot.js';
 import { shellQuote, shellScript } from './shell.js';
+import { HOOKS_DIR, SYSTEMD_DIR, compareStrings, include, lines, sortedUnique, type ConfigTree } from './tree.js';
 
-export type ConfigTree = Map<string, string>;
-
-const EXECUTABLE_PREFIXES = ['auto/', 'config/hooks/'];
-
-export function isExecutablePath(path: string): boolean {
-  return EXECUTABLE_PREFIXES.some((prefix) => path.startsWith(prefix));
-}
-
-export function sortedUnique(values: readonly string[]): string[] {
-  return [...new Set(values)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-}
+export { isExecutablePath, type ConfigTree } from './tree.js';
 
 export function bootParameters(bp: Blueprint): string[] {
   return [
@@ -22,6 +17,7 @@ export function bootParameters(bp: Blueprint): string[] {
     `locales=${bp.system.locale}`,
     `keyboard-layouts=${bp.system.keyboard}`,
     `timezone=${bp.system.timezone}`,
+    ...SERIAL_CONSOLE_PARAMETERS,
   ];
 }
 
@@ -37,31 +33,46 @@ function autoConfig(bp: Blueprint): string {
     ['--mirror-binary', bp.base.mirror],
     ['--bootappend-live', bootParameters(bp).join(' ')],
   ];
-  const lines = options.map(([option, value]) => `  ${option} ${shellQuote(value)} \\`);
-  return shellScript(['lb config noauto \\', ...lines, '  "${@}"']);
+  const optionLines = options.map(([option, value]) => `  ${option} ${shellQuote(value)} \\`);
+  return shellScript(['lb config noauto \\', ...optionLines, '  "${@}"']);
 }
 
 function addBase(tree: ConfigTree, bp: Blueprint): void {
   tree.set('auto/config', autoConfig(bp));
   const add = sortedUnique(bp.packages.add);
   if (add.length > 0) {
-    tree.set('config/package-lists/forge.list.chroot', `${add.join('\n')}\n`);
+    tree.set('config/package-lists/forge.list.chroot', lines(add));
   }
   const remove = sortedUnique(bp.packages.remove);
   if (remove.length > 0) {
     tree.set(
-      'config/hooks/live/9000-remove-packages.chroot',
+      `${HOOKS_DIR}/9000-remove-packages.chroot`,
       shellScript([`apt-get purge -y ${remove.map(shellQuote).join(' ')}`]),
     );
   }
 }
 
+function addServiceEnableHook(tree: ConfigTree): void {
+  const unitDir = `${include(SYSTEMD_DIR)}/`;
+  const units = [...tree.keys()]
+    .filter((path) => path.startsWith(unitDir) && path.endsWith('.service'))
+    .map((path) => path.slice(unitDir.length))
+    .sort(compareStrings);
+  if (units.length === 0) return;
+  tree.set(`${HOOKS_DIR}/9100-enable-services.chroot`, shellScript([`systemctl enable ${units.join(' ')}`]));
+}
+
 function sortTree(tree: ConfigTree): ConfigTree {
-  return new Map([...tree.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  return new Map([...tree.entries()].sort(([a], [b]) => compareStrings(a, b)));
 }
 
 export function generateTree(bp: Blueprint): ConfigTree {
   const tree: ConfigTree = new Map();
   addBase(tree, bp);
+  addDesktop(tree, bp);
+  addAppearance(tree, bp);
+  addFirstBoot(tree, bp);
+  addBootMarker(tree);
+  addServiceEnableHook(tree);
   return sortTree(tree);
 }

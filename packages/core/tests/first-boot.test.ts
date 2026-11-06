@@ -1,0 +1,102 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { isExecutablePath, type ConfigTree } from '../src/index.js';
+import { fileOf, treeOf } from './helpers/tree.js';
+import { runWithFakeCommands, type ScriptFile } from './helpers/shell.js';
+
+const SCRIPTS_DIR = 'config/includes.chroot/usr/local/lib/distro-forge/first-boot.d/';
+const RUNNER = 'config/includes.chroot/usr/local/lib/distro-forge/first-boot';
+const UNIT = 'config/includes.chroot/etc/systemd/system/distro-forge-first-boot.service';
+const SERVICES_HOOK = 'config/hooks/live/9100-enable-services.chroot';
+
+function scriptPaths(tree: ConfigTree): string[] {
+  return [...tree.keys()].filter((path) => path.startsWith(SCRIPTS_DIR));
+}
+
+function scripts(...entries: [string, string][]) {
+  return (bp: { firstBoot: { scripts: { name: string; content: string }[] } }) => {
+    bp.firstBoot.scripts = entries.map(([name, content]) => ({ name, content }));
+  };
+}
+
+describe('first-boot scripts', () => {
+  it('numbers scripts in blueprint order, not alphabetical order', () => {
+    const tree = treeOf(scripts(['zeta', 'echo z\n'], ['alpha', 'echo a\n'], ['mid', 'echo m\n']));
+    expect(scriptPaths(tree)).toEqual([
+      `${SCRIPTS_DIR}01-zeta.sh`,
+      `${SCRIPTS_DIR}02-alpha.sh`,
+      `${SCRIPTS_DIR}03-mid.sh`,
+    ]);
+  });
+
+  it('widens the numbering so lexical order still matches past 99 scripts', () => {
+    const entries = Array.from({ length: 100 }, (_, i): [string, string] => [`s${i}`, 'true\n']);
+    const paths = scriptPaths(treeOf(scripts(...entries)));
+    expect(paths[0]).toBe(`${SCRIPTS_DIR}001-s0.sh`);
+    expect(paths[99]).toBe(`${SCRIPTS_DIR}100-s99.sh`);
+    expect([...paths].sort()).toEqual(paths);
+  });
+
+  it('converts CRLF to LF and leaves no carriage return anywhere in the tree', () => {
+    const tree = treeOf(scripts(['setup', '#!/bin/bash\r\necho one\r\necho two\r\n'], ['legacy', 'echo old\rexit 0\r']));
+    expect(fileOf(tree, `${SCRIPTS_DIR}01-setup.sh`)).toBe('#!/bin/bash\necho one\necho two\n');
+    expect(fileOf(tree, `${SCRIPTS_DIR}02-legacy.sh`)).toBe('#!/bin/sh\necho old\nexit 0\n');
+    expect([...tree.values()].filter((content) => content.includes('\r'))).toEqual([]);
+  });
+
+  it('adds #!/bin/sh to scripts without a shebang and keeps existing ones', () => {
+    const tree = treeOf(scripts(['plain', 'echo hi'], ['py', '#!/usr/bin/env python3\nprint(1)\n']));
+    expect(fileOf(tree, `${SCRIPTS_DIR}01-plain.sh`)).toBe('#!/bin/sh\necho hi\n');
+    expect(fileOf(tree, `${SCRIPTS_DIR}02-py.sh`)).toBe('#!/usr/bin/env python3\nprint(1)\n');
+  });
+
+  it('strips a UTF-8 byte order mark so the shebang stays first', () => {
+    const tree = treeOf(scripts(['bom', '﻿#!/bin/bash\necho x\n']));
+    expect(fileOf(tree, `${SCRIPTS_DIR}01-bom.sh`)).toBe('#!/bin/bash\necho x\n');
+  });
+
+  it('marks scripts and the runner executable', () => {
+    const tree = treeOf(scripts(['a', 'true\n']));
+    expect(isExecutablePath(`${SCRIPTS_DIR}01-a.sh`)).toBe(true);
+    expect(isExecutablePath(RUNNER)).toBe(true);
+    expect(isExecutablePath(UNIT)).toBe(false);
+    expect(tree.has(RUNNER)).toBe(true);
+  });
+
+  it('runs every script in order and reports failure without stopping', () => {
+    const tree = treeOf(scripts(
+      ['first', 'echo first >> order.log\n'],
+      ['broken', 'echo broken >> order.log\nexit 3\n'],
+      ['last', 'echo last >> order.log\n'],
+    ));
+    const files: Record<string, ScriptFile> = {};
+    for (const path of scriptPaths(tree)) {
+      files[`first-boot.d/${path.slice(SCRIPTS_DIR.length)}`] = { content: fileOf(tree, path), executable: true };
+    }
+    const run = runWithFakeCommands(fileOf(tree, RUNNER), [], { args: ['first-boot.d'], files, allowFailure: true });
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain('02-broken.sh');
+    expect(readFileSync(join(run.dir, 'order.log'), 'utf8')).toBe('first\nbroken\nlast\n');
+  });
+
+  it('installs a oneshot systemd unit that runs the runner and is enabled by a hook', () => {
+    const tree = treeOf(scripts(['a', 'true\n']));
+    const unit = fileOf(tree, UNIT);
+    expect(unit).toMatch(/^Type=oneshot$/m);
+    expect(unit).toMatch(/^ExecStart=\/usr\/local\/lib\/distro-forge\/first-boot$/m);
+    expect(unit).toMatch(/^WantedBy=multi-user\.target$/m);
+    const run = runWithFakeCommands(fileOf(tree, SERVICES_HOOK), ['systemctl']);
+    expect(run.calls).toHaveLength(1);
+    expect(run.calls[0]?.command).toBe('systemctl');
+    expect(run.calls[0]?.args[0]).toBe('enable');
+    expect(run.calls[0]?.args).toContain('distro-forge-first-boot.service');
+  });
+
+  it('adds no first-boot machinery when there are no scripts', () => {
+    const tree = treeOf();
+    expect(scriptPaths(tree)).toEqual([]);
+    expect(tree.has(RUNNER)).toBe(false);
+    expect(tree.has(UNIT)).toBe(false);
+  });
+});
