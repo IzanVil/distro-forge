@@ -13,7 +13,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "golden:update": "UPDATE_GOLDEN=1 vitest run tests/generate.test.ts -t golden"
   },
   "dependencies": {
     "zod": "^4.6.7"

@@ -1,0 +1,3 @@
+{
+  "auto/config": "#!/bin/sh\nset -e\nlb config noauto \\\n  --mode debian \\\n  --distribution trixie \\\n  --architectures amd64 \\\n  --binary-images iso-hybrid \\\n  --debian-installer none \\\n  --mirror-bootstrap http://deb.debian.org/debian \\\n  --mirror-chroot http://deb.debian.org/debian \\\n  --mirror-binary http://deb.debian.org/debian \\\n  --bootappend-live 'boot=live components hostname=forge username=user locales=en_US.UTF-8 keyboard-layouts=us timezone=UTC' \\\n  \"${@}\"\n"
+}
