@@ -1,0 +1,211 @@
+import { randomUUID } from 'node:crypto';
+import { chmod, mkdir, readdir, writeFile } from 'node:fs/promises';
+import { dirname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isExecutablePath, type ConfigTree } from '@distro-forge/core';
+import { execa } from 'execa';
+import { isLaterPhase, phaseFromLine, type BuildEvent, type BuildPhase } from './events.js';
+
+export interface BuildOptions {
+  workDir: string;
+  cacheDir: string;
+  image?: string;
+  lbCommand?: string[];
+  podmanBin?: string;
+  signal?: AbortSignal;
+}
+
+export const DEFAULT_IMAGE = 'localhost/distro-forge-builder:latest';
+export const CONTAINERFILE = fileURLToPath(new URL('../containers/Containerfile', import.meta.url));
+
+const TAIL_LINES = 50;
+const KILL_GRACE_MS = 5000;
+const SHARED_CACHE_MOUNT = '/cache';
+
+export function containerScript(sharedCache: string): string {
+  const shared = `'${sharedCache.replaceAll("'", `'\\''`)}'`;
+  return [
+    'exec 2>&1',
+    `mkdir -p cache && cp -a --reflink=auto ${shared}/. cache/ && lb config && lb build`,
+    'status=$?',
+    `cp -a --reflink=auto cache/. ${shared}/`,
+    'exit $status',
+  ].join('; ');
+}
+
+function launch(file: string, args: readonly string[], cwd: string) {
+  return execa(file, args, { cwd, all: true, buffer: false, reject: false, detached: true, stdin: 'ignore' });
+}
+
+type Subprocess = ReturnType<typeof launch>;
+
+async function* outputLines(subprocess: Subprocess): AsyncGenerator<string> {
+  try {
+    for await (const line of subprocess.iterable({ from: 'all' })) yield line;
+  } catch {
+    return;
+  }
+}
+
+function signalGroup(pid: number, signal: NodeJS.Signals): void {
+  try {
+    process.kill(-pid, signal);
+  } catch {
+    return;
+  }
+}
+
+async function writeTree(tree: ConfigTree, workDir: string): Promise<void> {
+  const root = resolve(workDir);
+  await mkdir(root, { recursive: true });
+  for (const [path, content] of tree) {
+    const target = resolve(root, path);
+    if (!target.startsWith(`${root}${sep}`)) {
+      throw new Error(`refusing to write outside the work directory: ${path}`);
+    }
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, content);
+    await chmod(target, isExecutablePath(path) ? 0o755 : 0o644);
+  }
+}
+
+async function findIso(workDir: string): Promise<string | undefined> {
+  const entries = await readdir(workDir);
+  const iso = entries.filter((entry) => entry.endsWith('.iso')).sort()[0];
+  return iso === undefined ? undefined : resolve(workDir, iso);
+}
+
+function containerRunArgs(opts: BuildOptions, name: string, image: string): string[] {
+  return [
+    'run',
+    '--rm',
+    '--privileged',
+    '--name',
+    name,
+    '-v',
+    `${resolve(opts.workDir)}:/build:Z`,
+    '-v',
+    `${resolve(opts.cacheDir)}:${SHARED_CACHE_MOUNT}:z`,
+    '-w',
+    '/build',
+    image,
+    'sh',
+    '-c',
+    containerScript(SHARED_CACHE_MOUNT),
+  ];
+}
+
+export async function* runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGenerator<BuildEvent> {
+  const podman = opts.podmanBin ?? 'podman';
+  const image = opts.image ?? DEFAULT_IMAGE;
+  const tail: string[] = [];
+  let phase: BuildPhase = 'preparing';
+  let cancelled = false;
+  let current: Subprocess | undefined;
+  let killTimer: NodeJS.Timeout | undefined;
+  let containerName: string | undefined;
+  let removal: Promise<unknown> | undefined;
+
+  const remember = (line: string): void => {
+    tail.push(line);
+    if (tail.length > TAIL_LINES) tail.shift();
+  };
+  const terminate = (): void => {
+    const pid = current?.pid;
+    if (pid === undefined) return;
+    signalGroup(pid, 'SIGTERM');
+    killTimer = setTimeout(() => signalGroup(pid, 'SIGKILL'), KILL_GRACE_MS);
+    killTimer.unref();
+  };
+  const finish = async (subprocess: Subprocess) => {
+    const result = await subprocess;
+    clearTimeout(killTimer);
+    current = undefined;
+    if (result.exitCode === undefined && !cancelled) remember(`E: ${result.shortMessage}`);
+    return result;
+  };
+  const onAbort = (): void => {
+    cancelled = true;
+    terminate();
+    if (containerName !== undefined) {
+      removal = execa(podman, ['rm', '--force', '--time', '0', containerName], { reject: false, stdin: 'ignore' });
+    }
+  };
+  const failed = (): BuildEvent => ({ type: 'failed', phase, tail: [...tail] });
+
+  yield { type: 'phase', phase };
+  if (opts.signal?.aborted) {
+    yield { type: 'cancelled' };
+    return;
+  }
+  opts.signal?.addEventListener('abort', onAbort, { once: true });
+
+  try {
+    try {
+      await writeTree(tree, opts.workDir);
+      await mkdir(opts.cacheDir, { recursive: true });
+    } catch (error) {
+      remember(`E: ${error instanceof Error ? error.message : String(error)}`);
+      yield failed();
+      return;
+    }
+
+    let command = opts.lbCommand;
+    if (command === undefined) {
+      const exists = await execa(podman, ['image', 'exists', image], { reject: false, stdin: 'ignore' });
+      if (!cancelled && exists.exitCode !== 0) {
+        current = launch(podman, ['build', '-t', image, '-f', CONTAINERFILE, dirname(CONTAINERFILE)], opts.workDir);
+        for await (const line of outputLines(current)) {
+          remember(line);
+          yield { type: 'log', line };
+        }
+        const built = await finish(current);
+        if (!cancelled && built.exitCode !== 0) {
+          yield failed();
+          return;
+        }
+      }
+      if (cancelled) {
+        yield { type: 'cancelled' };
+        return;
+      }
+      containerName = `distro-forge-build-${randomUUID()}`;
+      command = [podman, ...containerRunArgs(opts, containerName, image)];
+    }
+
+    const [file, ...args] = command;
+    if (file === undefined) throw new Error('lbCommand must not be empty');
+    current = launch(file, args, opts.workDir);
+    for await (const line of outputLines(current)) {
+      remember(line);
+      const next = phaseFromLine(line);
+      if (next !== undefined && isLaterPhase(next, phase)) {
+        phase = next;
+        yield { type: 'phase', phase };
+      }
+      yield { type: 'log', line };
+    }
+    const result = await finish(current);
+
+    if (cancelled) {
+      await removal;
+      yield { type: 'cancelled' };
+      return;
+    }
+    if (result.exitCode !== 0) {
+      yield failed();
+      return;
+    }
+    const isoPath = await findIso(opts.workDir);
+    if (isoPath === undefined) {
+      phase = 'packaging';
+      remember('E: live-build finished without producing an ISO image');
+      yield failed();
+      return;
+    }
+    yield { type: 'done', isoPath };
+  } finally {
+    opts.signal?.removeEventListener('abort', onAbort);
+    if (current !== undefined) terminate();
+  }
+}

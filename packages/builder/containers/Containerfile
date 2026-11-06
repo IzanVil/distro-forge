@@ -1,0 +1,5 @@
+FROM docker.io/library/debian:trixie
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y live-build \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /build

@@ -1,0 +1,262 @@
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { containerScript } from '../src/build.js';
+import { runBuild, type BuildEvent, type BuildOptions } from '../src/index.js';
+
+const FAKE_LB = fileURLToPath(new URL('./fixtures/fake-lb.sh', import.meta.url));
+const FAKE_PODMAN = fileURLToPath(new URL('./fixtures/fake-podman.sh', import.meta.url));
+
+const TREE = new Map([
+  ['auto/config', '#!/bin/sh\nlb config noauto "${@}"\n'],
+  ['config/package-lists/demo.list.chroot', 'htop\n'],
+  ['config/hooks/live/9000-demo.chroot', '#!/bin/sh\ntrue\n'],
+]);
+
+function dirs(): { root: string; workDir: string; cacheDir: string } {
+  const root = mkdtempSync(join(tmpdir(), 'distro-forge-builder-'));
+  return { root, workDir: join(root, 'work'), cacheDir: join(root, 'cache') };
+}
+
+async function collect(
+  events: AsyncGenerator<BuildEvent>,
+  onEvent: (event: BuildEvent) => void = () => {},
+): Promise<BuildEvent[]> {
+  const seen: BuildEvent[] = [];
+  for await (const event of events) {
+    seen.push(event);
+    onEvent(event);
+  }
+  return seen;
+}
+
+function fakeLb(mode: string, extra: Partial<BuildOptions> = {}): BuildOptions {
+  const { workDir, cacheDir } = dirs();
+  return { workDir, cacheDir, lbCommand: [FAKE_LB, mode], ...extra };
+}
+
+function phases(events: BuildEvent[]): string[] {
+  return events.flatMap((event) => (event.type === 'phase' ? [event.phase] : []));
+}
+
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function podmanCalls(log: string): string[][] {
+  return readFileSync(log, 'utf8')
+    .split('\u001e')
+    .filter((record) => record !== '')
+    .map((record) => record.split('\u001f').slice(0, -1));
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe('runBuild with a fake lb', () => {
+  it('emits preparing, building and packaging in order, then done with the ISO path', async () => {
+    const opts = fakeLb('ok');
+    const events = await collect(runBuild(TREE, opts));
+    expect(phases(events)).toEqual(['preparing', 'building', 'packaging']);
+    expect(events.at(-1)).toEqual({ type: 'done', isoPath: join(opts.workDir, 'live-image-amd64.hybrid.iso') });
+    expect(events.filter((event) => event.type === 'done' || event.type === 'failed' || event.type === 'cancelled')).toHaveLength(1);
+  });
+
+  it('forwards stdout and stderr lines as log events in order', async () => {
+    const events = await collect(runBuild(TREE, fakeLb('ok')));
+    const logs = events.flatMap((event) => (event.type === 'log' ? [event.line] : []));
+    expect(logs[0]).toBe('[2026-11-06 22:04:42] lb config ');
+    expect(logs).toContain('P: Begin bootstrapping system...');
+    expect(logs).toContain('P: Building ISO image...');
+    const stdoutOnly = logs.filter((line) => line !== 'P: Building ISO image...');
+    expect(stdoutOnly.at(-1)).toBe('P: Build completed successfully');
+  });
+
+  it('emits each phase right before the log line that starts it', async () => {
+    const events = await collect(runBuild(TREE, fakeLb('ok')));
+    const index = events.findIndex((event) => event.type === 'phase' && event.phase === 'building');
+    expect(events[index + 1]).toEqual({ type: 'log', line: '[2026-11-06 22:04:42] lb chroot ' });
+  });
+
+  it('writes the tree to workDir with executable bits before launching lb', async () => {
+    const opts = fakeLb('ok');
+    const events = await collect(runBuild(TREE, opts));
+    expect(events.at(-1)?.type).toBe('done');
+    expect(readFileSync(join(opts.workDir, 'config/package-lists/demo.list.chroot'), 'utf8')).toBe('htop\n');
+    expect(statSync(join(opts.workDir, 'auto/config')).mode & 0o777).toBe(0o755);
+    expect(statSync(join(opts.workDir, 'config/hooks/live/9000-demo.chroot')).mode & 0o777).toBe(0o755);
+    expect(statSync(join(opts.workDir, 'config/package-lists/demo.list.chroot')).mode & 0o777).toBe(0o644);
+  });
+
+  it('fails in the current phase with the last 50 lines of output', async () => {
+    const events = await collect(runBuild(TREE, fakeLb('fail')));
+    const last = events.at(-1);
+    expect(last?.type).toBe('failed');
+    if (last?.type !== 'failed') return;
+    expect(last.phase).toBe('building');
+    expect(last.tail).toHaveLength(50);
+    expect(last.tail[0]).toBe('line 72');
+    expect(last.tail.at(-1)).toBe('E: boom');
+  });
+
+  it('fails in packaging when lb succeeds without producing an ISO', async () => {
+    const events = await collect(runBuild(TREE, fakeLb('noiso')));
+    const last = events.at(-1);
+    expect(last).toMatchObject({ type: 'failed', phase: 'packaging' });
+  });
+
+  it('kills the whole process group on abort and ends with cancelled', async () => {
+    const controller = new AbortController();
+    const opts = fakeLb('hang', { signal: controller.signal });
+    const started = Date.now();
+    const events = await collect(runBuild(TREE, opts), (event) => {
+      if (event.type === 'phase' && event.phase === 'building') {
+        setTimeout(() => controller.abort(), 200);
+      }
+    });
+    expect(events.at(-1)).toEqual({ type: 'cancelled' });
+    expect(Date.now() - started).toBeLessThan(10000);
+    const sleepPid = Number(readFileSync(join(opts.workDir, 'sleep.pid'), 'utf8'));
+    expect(isAlive(sleepPid)).toBe(false);
+  });
+
+  it('cancels without launching anything when the signal is already aborted', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const opts = fakeLb('ok', { signal: controller.signal });
+    const events = await collect(runBuild(TREE, opts));
+    expect(events).toEqual([{ type: 'phase', phase: 'preparing' }, { type: 'cancelled' }]);
+    expect(existsSync(join(opts.workDir, 'live-image-amd64.hybrid.iso'))).toBe(false);
+  });
+
+  it('refuses tree paths that escape workDir', async () => {
+    const opts = fakeLb('ok');
+    const tree = new Map([...TREE, ['../escape', 'x']]);
+    const events = await collect(runBuild(tree, opts));
+    expect(events.at(-1)).toMatchObject({ type: 'failed', phase: 'preparing' });
+    expect(existsSync(join(opts.workDir, '..', 'escape'))).toBe(false);
+  });
+});
+
+describe('runBuild with podman', () => {
+  function podmanOptions(extra: Partial<BuildOptions> = {}): BuildOptions & { log: string } {
+    const { root, workDir, cacheDir } = dirs();
+    const log = join(root, 'podman.log');
+    vi.stubEnv('FAKE_PODMAN_LOG', log);
+    return { workDir, cacheDir, podmanBin: FAKE_PODMAN, image: 'localhost/forge-test:1', log, ...extra };
+  }
+
+  it('runs lb config and lb build in a privileged rootless container with the work and cache dirs mounted', async () => {
+    const opts = podmanOptions();
+    const events = await collect(runBuild(TREE, opts));
+    expect(events.at(-1)).toEqual({ type: 'done', isoPath: join(opts.workDir, 'live-image-amd64.hybrid.iso') });
+    const calls = podmanCalls(opts.log);
+    expect(calls[0]).toEqual(['image', 'exists', 'localhost/forge-test:1']);
+    const run = calls[1] ?? [];
+    expect(run[0]).toBe('run');
+    expect(run).toContain('--rm');
+    expect(run).toContain('--privileged');
+    expect(run).toEqual(expect.arrayContaining(['-v', `${opts.workDir}:/build:Z`]));
+    expect(run).toEqual(expect.arrayContaining(['-v', `${opts.cacheDir}:/cache:z`]));
+    expect(run.filter((arg) => arg.includes(':/build/'))).toEqual([]);
+    expect(run).toEqual(expect.arrayContaining(['-w', '/build']));
+    expect(run.slice(-4)).toEqual(['localhost/forge-test:1', 'sh', '-c', containerScript('/cache')]);
+    expect(existsSync(opts.cacheDir)).toBe(true);
+  });
+
+  it('builds the image from the Containerfile when it is missing', async () => {
+    vi.stubEnv('FAKE_PODMAN_IMAGE_MISSING', '1');
+    const opts = podmanOptions();
+    const events = await collect(runBuild(TREE, opts));
+    expect(events.at(-1)?.type).toBe('done');
+    const build = podmanCalls(opts.log)[1] ?? [];
+    expect(build.slice(0, 3)).toEqual(['build', '-t', 'localhost/forge-test:1']);
+    const containerfile = build[build.indexOf('-f') + 1] ?? '';
+    expect(readFileSync(containerfile, 'utf8')).toMatch(/^FROM docker\.io\/library\/debian:trixie$/m);
+    expect(readFileSync(containerfile, 'utf8')).toContain('live-build');
+    expect(events).toContainEqual({ type: 'log', line: 'STEP 1/2: FROM docker.io/library/debian:trixie' });
+  });
+
+  it('removes the named container when cancelled', async () => {
+    vi.stubEnv('FAKE_PODMAN_MODE', 'hang');
+    const controller = new AbortController();
+    const opts = podmanOptions({ signal: controller.signal });
+    const events = await collect(runBuild(TREE, opts), (event) => {
+      if (event.type === 'phase' && event.phase === 'building') {
+        setTimeout(() => controller.abort(), 200);
+      }
+    });
+    expect(events.at(-1)).toEqual({ type: 'cancelled' });
+    const calls = podmanCalls(opts.log);
+    const run = calls.find((call) => call[0] === 'run') ?? [];
+    const name = run[run.indexOf('--name') + 1];
+    expect(name).toMatch(/^distro-forge-build-/);
+    expect(calls).toContainEqual(['rm', '--force', '--time', '0', name]);
+  });
+});
+
+describe('containerScript', () => {
+  function runScript(lbBody: string) {
+    const root = mkdtempSync(join(tmpdir(), 'distro-forge-script-'));
+    const build = join(root, 'build');
+    const shared = join(root, 'shared');
+    const bin = join(root, 'bin');
+    mkdirSync(build);
+    mkdirSync(join(shared, 'packages.chroot'), { recursive: true });
+    mkdirSync(bin);
+    writeFileSync(join(shared, 'packages.chroot', 'old.deb'), 'old');
+    writeFileSync(join(bin, 'lb'), `#!/bin/sh\n${lbBody}\n`);
+    chmodSync(join(bin, 'lb'), 0o755);
+    const result = spawnSync('sh', ['-c', containerScript(shared)], {
+      cwd: build,
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}` },
+      encoding: 'utf8',
+    });
+    return { result, build, shared };
+  }
+
+  it('restores the shared cache into the build tree before lb runs and saves new packages back', () => {
+    const { result, shared } = runScript([
+      '[ "$1" = config ] && exit 0',
+      'test -f cache/packages.chroot/old.deb || { echo "cache not restored"; exit 9; }',
+      'printf new > cache/packages.chroot/new.deb',
+    ].join('\n'));
+    expect(result.stdout).not.toContain('cache not restored');
+    expect(result.status).toBe(0);
+    expect(readFileSync(join(shared, 'packages.chroot', 'new.deb'), 'utf8')).toBe('new');
+    expect(readFileSync(join(shared, 'packages.chroot', 'old.deb'), 'utf8')).toBe('old');
+  });
+
+  it('keeps the cache inside the build tree as a real directory, not a mount or link', () => {
+    const { build } = runScript('exit 0');
+    expect(statSync(join(build, 'cache')).isDirectory()).toBe(true);
+    expect(readFileSync(join(build, 'cache', 'packages.chroot', 'old.deb'), 'utf8')).toBe('old');
+  });
+
+  it('saves the cache and propagates the exit status when lb build fails', () => {
+    const { result, shared } = runScript([
+      '[ "$1" = config ] && exit 0',
+      'printf partial > cache/packages.chroot/partial.deb',
+      'echo "E: boom" >&2',
+      'exit 4',
+    ].join('\n'));
+    expect(result.status).toBe(4);
+    expect(result.stdout).toContain('E: boom');
+    expect(readFileSync(join(shared, 'packages.chroot', 'partial.deb'), 'utf8')).toBe('partial');
+  });
+
+  it('does not run lb build when lb config fails', () => {
+    const { result } = runScript('[ "$1" = config ] && exit 6\necho "build ran"');
+    expect(result.status).toBe(6);
+    expect(result.stdout).not.toContain('build ran');
+  });
+});
