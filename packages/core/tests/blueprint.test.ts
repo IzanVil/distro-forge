@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BLUEPRINT_VERSION,
+  defaultBlueprint,
+  parseBlueprint,
+  type Blueprint,
+  type FieldError,
+} from '../src/index.js';
+
+function variant(change: (bp: Blueprint) => void): unknown {
+  const bp = structuredClone(defaultBlueprint());
+  change(bp);
+  return bp;
+}
+
+function errorsOf(input: unknown): FieldError[] {
+  const result = parseBlueprint(input);
+  if (result.ok) throw new Error('expected validation to fail');
+  return result.errors;
+}
+
+function paths(input: unknown): string[] {
+  return errorsOf(input).map((e) => e.path);
+}
+
+describe('defaultBlueprint', () => {
+  it('passes validation unchanged', () => {
+    const bp = defaultBlueprint();
+    const result = parseBlueprint(bp);
+    expect(result).toEqual({ ok: true, value: bp });
+  });
+
+  it('uses KDE with sddm, hostname forge, user user and the default wallpaper colour', () => {
+    const bp = defaultBlueprint();
+    expect(bp.version).toBe(1);
+    expect(BLUEPRINT_VERSION).toBe(1);
+    expect(bp.desktop).toEqual({ environment: 'kde', displayManager: 'sddm' });
+    expect(bp.system.hostname).toBe('forge');
+    expect(bp.system.liveUser).toBe('user');
+    expect(bp.appearance.wallpaperColor).toBe('#1e1e2e');
+    expect(bp.base.arch).toBe('amd64');
+  });
+
+  it('returns an independent object on every call', () => {
+    const first = defaultBlueprint();
+    first.packages.add.push('vim');
+    first.system.hostname = 'changed';
+    const second = defaultBlueprint();
+    expect(second.packages.add).toEqual([]);
+    expect(second.system.hostname).toBe('forge');
+  });
+});
+
+describe('parseBlueprint', () => {
+  it('rejects non-object input', () => {
+    expect(parseBlueprint(null).ok).toBe(false);
+    expect(parseBlueprint('blueprint').ok).toBe(false);
+  });
+
+  it('rejects a hostname with spaces and uppercase on system.hostname', () => {
+    expect(paths(variant((bp) => { bp.system.hostname = 'Mi PC'; }))).toEqual(['system.hostname']);
+  });
+
+  it('rejects an uppercase hostname', () => {
+    expect(paths(variant((bp) => { bp.system.hostname = 'Forge'; }))).toEqual(['system.hostname']);
+  });
+
+  it('accepts a 63-character hostname and rejects a 64-character one', () => {
+    expect(parseBlueprint(variant((bp) => { bp.system.hostname = 'a'.repeat(63); })).ok).toBe(true);
+    expect(paths(variant((bp) => { bp.system.hostname = 'a'.repeat(64); }))).toEqual(['system.hostname']);
+  });
+
+  it('accepts dotted RFC 1123 hostnames and rejects labels with edge hyphens', () => {
+    expect(parseBlueprint(variant((bp) => { bp.system.hostname = 'my-box.lan'; })).ok).toBe(true);
+    expect(paths(variant((bp) => { bp.system.hostname = '-box'; }))).toEqual(['system.hostname']);
+    expect(paths(variant((bp) => { bp.system.hostname = 'box-.lan'; }))).toEqual(['system.hostname']);
+    expect(paths(variant((bp) => { bp.system.hostname = 'box..lan'; }))).toEqual(['system.hostname']);
+  });
+
+  it('rejects root and invalid characters as the live user', () => {
+    expect(paths(variant((bp) => { bp.system.liveUser = 'root'; }))).toEqual(['system.liveUser']);
+    expect(paths(variant((bp) => { bp.system.liveUser = 'Root!'; }))).toEqual(['system.liveUser']);
+    expect(paths(variant((bp) => { bp.system.liveUser = 'a'.repeat(33); }))).toEqual(['system.liveUser']);
+    expect(parseBlueprint(variant((bp) => { bp.system.liveUser = '_live-user1'; })).ok).toBe(true);
+  });
+
+  it('rejects a package that is both added and removed, naming it', () => {
+    const errors = errorsOf(variant((bp) => {
+      bp.packages.add = ['htop', 'vim'];
+      bp.packages.remove = ['nano', 'vim'];
+    }));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]?.path).toBe('packages.remove[1]');
+    expect(errors[0]?.message).toContain('vim');
+  });
+
+  it('rejects package names that are not valid Debian names, with the array index in the path', () => {
+    expect(paths(variant((bp) => { bp.packages.add = ['htop', 'vim; rm -rf /']; }))).toEqual(['packages.add[1]']);
+    expect(paths(variant((bp) => { bp.packages.remove = ['Vim']; }))).toEqual(['packages.remove[0]']);
+    expect(parseBlueprint(variant((bp) => { bp.packages.add = ['g++', 'libc6-dev', 'python3.12']; })).ok).toBe(true);
+  });
+
+  it('rejects any version other than 1', () => {
+    expect(paths(variant((bp) => { (bp as { version: number }).version = 2; }))).toEqual(['version']);
+  });
+
+  it('rejects a wallpaper colour that is not a hex colour', () => {
+    expect(paths(variant((bp) => { bp.appearance.wallpaperColor = 'rojo'; }))).toEqual(['appearance.wallpaperColor']);
+    expect(paths(variant((bp) => { bp.appearance.wallpaperColor = '#12345'; }))).toEqual(['appearance.wallpaperColor']);
+  });
+
+  it('requires displayManager none when environment is none', () => {
+    expect(paths(variant((bp) => {
+      bp.desktop = { environment: 'none', displayManager: 'sddm' };
+    }))).toEqual(['desktop.displayManager']);
+    expect(parseBlueprint(variant((bp) => {
+      bp.desktop = { environment: 'none', displayManager: 'none' };
+    })).ok).toBe(true);
+  });
+
+  it('rejects first-boot script names that could escape their directory', () => {
+    expect(paths(variant((bp) => {
+      bp.firstBoot.scripts = [{ name: '../evil', content: 'echo hi\n' }];
+    }))).toEqual(['firstBoot.scripts[0].name']);
+  });
+
+  it('reports every invalid field at once', () => {
+    expect(paths(variant((bp) => {
+      bp.system.hostname = 'Mi PC';
+      bp.system.liveUser = 'root';
+      bp.packages.add = ['vim'];
+      bp.packages.remove = ['vim'];
+    })).sort()).toEqual(['packages.remove[0]', 'system.hostname', 'system.liveUser']);
+  });
+});
