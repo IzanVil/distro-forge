@@ -35,7 +35,11 @@ importers:
 
   packages/server: {}
 
-  packages/tester: {}
+  packages/tester:
+    dependencies:
+      execa:
+        specifier: ^10.2.1
+        version: 10.2.1
 
   packages/web: {}
 
