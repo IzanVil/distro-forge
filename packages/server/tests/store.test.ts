@@ -56,8 +56,9 @@ describe('JobStore', () => {
   });
 
   it('marks jobs that were running when the server stopped as failed with reason interrupted', async () => {
+    fakePodmanLog();
     const dataDir = tempDir();
-    const store = new JobStore(dataDir);
+    const store = new JobStore(dataDir, { podmanBin: FAKE_PODMAN });
     const jobs: Record<string, Job> = {};
     for (const state of ['queued', 'generating', 'building', 'testing', 'done', 'failed', 'cancelled'] as const) {
       const job = await store.create(defaultBlueprint());
@@ -65,7 +66,7 @@ describe('JobStore', () => {
       jobs[state] = { ...job, state };
       await store.update(jobs[state]);
     }
-    await new JobStore(dataDir).recoverInterrupted();
+    await new JobStore(dataDir, { podmanBin: FAKE_PODMAN }).recoverInterrupted();
     for (const state of ['generating', 'building', 'testing'] as const) {
       const recovered = await store.get(jobs[state]?.id ?? '');
       expect(recovered?.state).toBe('failed');
@@ -76,6 +77,46 @@ describe('JobStore', () => {
     for (const state of ['queued', 'done', 'failed', 'cancelled'] as const) {
       expect(await store.get(jobs[state]?.id ?? '')).toEqual(jobs[state]);
     }
+  });
+
+  it('stops the build container left running by the stopped server when recovering', async () => {
+    const log = fakePodmanLog();
+    vi.stubEnv('FAKE_PODMAN_PS', 'distro-forge-build-1111\ndistro-forge-build-2222\n');
+    const store = new JobStore(tempDir(), { podmanBin: FAKE_PODMAN });
+    const job = await store.create(defaultBlueprint());
+    await store.update({ ...job, state: 'building' });
+    await store.recoverInterrupted();
+    expect(readFileSync(log, 'utf8')).toBe(
+      'ps --all --filter name=^distro-forge-build- --format {{.Names}}\n' +
+        'rm --force --time 0 distro-forge-build-1111 distro-forge-build-2222\n',
+    );
+    const recovered = await store.get(job.id);
+    expect(recovered?.error?.reason).toBe('interrupted');
+    expect(recovered?.error?.tail.at(-1)).toBe(
+      'distro-forge: stopped the leftover build container distro-forge-build-1111, distro-forge-build-2222',
+    );
+  });
+
+  it('does not touch podman when no job was interrupted', async () => {
+    const log = fakePodmanLog();
+    const store = new JobStore(tempDir(), { podmanBin: FAKE_PODMAN });
+    const job = await store.create(defaultBlueprint());
+    await store.update({ ...job, state: 'done' });
+    await store.recoverInterrupted();
+    expect(existsSync(log)).toBe(false);
+  });
+
+  it('still marks jobs interrupted when podman cannot be asked, and says so in the log', async () => {
+    fakePodmanLog();
+    vi.stubEnv('FAKE_PODMAN_FAIL', '1');
+    const store = new JobStore(tempDir(), { podmanBin: FAKE_PODMAN });
+    const job = await store.create(defaultBlueprint());
+    await store.update({ ...job, state: 'testing' });
+    await store.recoverInterrupted();
+    const recovered = await store.get(job.id);
+    expect(recovered?.state).toBe('failed');
+    expect(recovered?.error?.reason).toBe('interrupted');
+    expect(recovered?.error?.tail.at(-1)).toMatch(/could not look for a leftover build container: Error: fake podman failure/);
   });
 
   it('removes a work directory through podman unshare', async () => {

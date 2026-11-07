@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { CONTAINER_PREFIX } from '@distro-forge/builder';
 import type { Blueprint } from '@distro-forge/core';
 import { execa } from 'execa';
 
@@ -123,12 +124,35 @@ export class JobStore {
   }
 
   async recoverInterrupted(): Promise<void> {
-    for (const job of await this.list()) {
-      if (!RUNNING_STATES.includes(job.state)) continue;
+    const interrupted = (await this.list()).filter((job) => RUNNING_STATES.includes(job.state));
+    if (interrupted.length === 0) return;
+    const cleanup = await this.stopLeftoverContainers();
+    for (const job of interrupted) {
       await this.appendLog(job.id, `distro-forge: interrupted while ${job.state} because the server stopped`);
+      if (cleanup !== undefined) await this.appendLog(job.id, cleanup);
       const tail = (await this.readLog(job.id)).slice(-TAIL_LINES);
       await this.update({ ...job, state: 'failed', error: { phase: job.state, tail, reason: 'interrupted' } });
     }
+  }
+
+  private async stopLeftoverContainers(): Promise<string | undefined> {
+    const listed = await execa(
+      this.podmanBin,
+      ['ps', '--all', '--filter', `name=^${CONTAINER_PREFIX}`, '--format', '{{.Names}}'],
+      { reject: false, stdin: 'ignore' },
+    );
+    if (listed.exitCode !== 0) {
+      return `distro-forge: could not look for a leftover build container: ${listed.stderr || listed.shortMessage}`;
+    }
+    const names = listed.stdout
+      .split('\n')
+      .map((name) => name.trim())
+      .filter((name) => name.startsWith(CONTAINER_PREFIX));
+    if (names.length === 0) return undefined;
+    const removed = await execa(this.podmanBin, ['rm', '--force', '--time', '0', ...names], { reject: false, stdin: 'ignore' });
+    return removed.exitCode === 0
+      ? `distro-forge: stopped the leftover build container ${names.join(', ')}`
+      : `distro-forge: could not stop the leftover build container ${names.join(', ')}: ${removed.stderr || removed.shortMessage}`;
   }
 
   async removeWorkDir(id: string): Promise<void> {

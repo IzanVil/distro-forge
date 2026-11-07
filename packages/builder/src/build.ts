@@ -16,6 +16,7 @@ export interface BuildOptions {
 }
 
 export const DEFAULT_IMAGE = 'localhost/distro-forge-builder:latest';
+export const CONTAINER_PREFIX = 'distro-forge-build-';
 export const CONTAINERFILE = fileURLToPath(new URL('../containers/Containerfile', import.meta.url));
 
 const TAIL_LINES = 50;
@@ -169,7 +170,7 @@ export async function* runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGene
         yield { type: 'cancelled' };
         return;
       }
-      containerName = `distro-forge-build-${randomUUID()}`;
+      containerName = `${CONTAINER_PREFIX}${randomUUID()}`;
       command = [podman, ...containerRunArgs(opts, containerName, image)];
     }
 

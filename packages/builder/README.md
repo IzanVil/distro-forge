@@ -27,6 +27,8 @@ runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGenerator<BuildEvent>
 
 Files for which `isExecutablePath` from core returns `true` are written with mode `0755`, the rest with `0644`. Tree paths that resolve outside `workDir` are refused.
 
+Containers are named `<CONTAINER_PREFIX><uuid>`; `CONTAINER_PREFIX` (`distro-forge-build-`) is exported. Podman runs detached from the calling process, so if that process dies mid-build the container keeps running; the server uses the prefix to stop such leftovers when it recovers interrupted jobs.
+
 The container runs:
 
 ```
