@@ -1,0 +1,142 @@
+import { randomUUID } from 'node:crypto';
+import { appendFile, mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Blueprint } from '@distro-forge/core';
+import { execa } from 'execa';
+
+export type JobState = 'queued' | 'generating' | 'building' | 'testing' | 'done' | 'failed' | 'cancelled';
+
+export interface JobError {
+  phase: string;
+  tail: string[];
+  reason?: 'interrupted';
+}
+
+export interface Job {
+  id: string;
+  blueprint: Blueprint;
+  state: JobState;
+  createdAt: string;
+  isoPath?: string;
+  error?: JobError;
+}
+
+export interface JobPaths {
+  dir: string;
+  json: string;
+  log: string;
+  work: string;
+  out: string;
+}
+
+export interface JobStoreOptions {
+  podmanBin?: string;
+}
+
+const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const RUNNING_STATES: readonly JobState[] = ['generating', 'building', 'testing'];
+const TAIL_LINES = 50;
+
+export function isJobId(id: string): boolean {
+  return ID_PATTERN.test(id);
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await stat(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export class JobStore {
+  readonly dataDir: string;
+  private readonly podmanBin: string;
+
+  constructor(dataDir: string, opts: JobStoreOptions = {}) {
+    this.dataDir = dataDir;
+    this.podmanBin = opts.podmanBin ?? 'podman';
+  }
+
+  paths(id: string): JobPaths {
+    if (!isJobId(id)) throw new Error(`Invalid job id: ${id}`);
+    const dir = join(this.dataDir, 'jobs', id);
+    return {
+      dir,
+      json: join(dir, 'job.json'),
+      log: join(dir, 'log.txt'),
+      work: join(dir, 'work'),
+      out: join(dir, 'out'),
+    };
+  }
+
+  async create(blueprint: Blueprint): Promise<Job> {
+    const job: Job = { id: randomUUID(), blueprint, state: 'queued', createdAt: new Date().toISOString() };
+    const paths = this.paths(job.id);
+    await mkdir(paths.dir, { recursive: true });
+    await writeFile(paths.log, '');
+    await this.update(job);
+    return job;
+  }
+
+  async get(id: string): Promise<Job | undefined> {
+    if (!isJobId(id)) return undefined;
+    try {
+      return JSON.parse(await readFile(this.paths(id).json, 'utf8')) as Job;
+    } catch {
+      return undefined;
+    }
+  }
+
+  async update(job: Job): Promise<void> {
+    const { json } = this.paths(job.id);
+    const temporary = `${json}.${randomUUID()}.tmp`;
+    await writeFile(temporary, `${JSON.stringify(job, null, 2)}\n`);
+    await rename(temporary, json);
+  }
+
+  async list(): Promise<Job[]> {
+    let entries: string[];
+    try {
+      entries = await readdir(join(this.dataDir, 'jobs'));
+    } catch {
+      return [];
+    }
+    const jobs = await Promise.all(entries.filter(isJobId).map((id) => this.get(id)));
+    return jobs
+      .filter((job): job is Job => job !== undefined)
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+  }
+
+  async appendLog(id: string, line: string): Promise<void> {
+    await appendFile(this.paths(id).log, `${line.replaceAll('\n', ' ')}\n`);
+  }
+
+  async readLog(id: string): Promise<string[]> {
+    try {
+      const content = await readFile(this.paths(id).log, 'utf8');
+      return content === '' ? [] : content.replace(/\n$/, '').split('\n');
+    } catch {
+      return [];
+    }
+  }
+
+  async recoverInterrupted(): Promise<void> {
+    for (const job of await this.list()) {
+      if (!RUNNING_STATES.includes(job.state)) continue;
+      await this.appendLog(job.id, `distro-forge: interrupted while ${job.state} because the server stopped`);
+      const tail = (await this.readLog(job.id)).slice(-TAIL_LINES);
+      await this.update({ ...job, state: 'failed', error: { phase: job.state, tail, reason: 'interrupted' } });
+    }
+  }
+
+  async removeWorkDir(id: string): Promise<void> {
+    const { work } = this.paths(id);
+    if (!(await exists(work))) return;
+    const result = await execa(this.podmanBin, ['unshare', 'rm', '-rf', work], { reject: false, stdin: 'ignore' });
+    if (result.exitCode !== 0) {
+      throw new Error(`Could not remove ${work}: ${result.stderr || result.shortMessage}`);
+    }
+  }
+}

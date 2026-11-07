@@ -33,7 +33,20 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/server: {}
+  packages/server:
+    dependencies:
+      '@distro-forge/builder':
+        specifier: workspace:*
+        version: link:../builder
+      '@distro-forge/core':
+        specifier: workspace:*
+        version: link:../core
+      '@distro-forge/tester':
+        specifier: workspace:*
+        version: link:../tester
+      execa:
+        specifier: ^10.2.1
+        version: 10.2.1
 
   packages/tester:
     dependencies:

@@ -14,5 +14,11 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@distro-forge/builder": "workspace:*",
+    "@distro-forge/core": "workspace:*",
+    "@distro-forge/tester": "workspace:*",
+    "execa": "^10.2.1"
   }
 }

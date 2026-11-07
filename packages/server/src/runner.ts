@@ -1,0 +1,227 @@
+import { mkdir, rename } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { runBuild, BuildOptions } from '@distro-forge/builder';
+import { BOOT_MARKER, type generateTree } from '@distro-forge/core';
+import type { bootTest, BootTestOptions, BootTestResult } from '@distro-forge/tester';
+import type { Job, JobState, JobStore } from './store.js';
+
+export type JobEvent =
+  | { type: 'state'; state: JobState }
+  | { type: 'log'; line: string; seq: number }
+  | { type: 'done'; isoPath: string }
+  | { type: 'error'; phase: string; tail: string[] };
+
+export interface JobRunnerDeps {
+  store: JobStore;
+  generate: typeof generateTree;
+  build: typeof runBuild;
+  test: typeof bootTest;
+  dataDir: string;
+  podmanBin?: string;
+  image?: string;
+  kvm?: boolean;
+  qemuBin?: string;
+  bootTimeoutMs?: number;
+}
+
+type Listener = (event: JobEvent) => void;
+
+type Running = { id: string; controller: AbortController; cancelled: boolean };
+
+const DEFAULT_BOOT_TIMEOUT_MS = 180_000;
+const TAIL_LINES = 50;
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function isoFileName(job: Job): string {
+  const slug = job.blueprint.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return `${slug === '' ? 'distro' : slug}-${job.blueprint.base.arch}.iso`;
+}
+
+function bootFailureTail(result: Exclude<BootTestResult, { ok: true }>): string[] {
+  const lines = [result.serialLog, result.qemuOutput ?? '']
+    .flatMap((text) => text.split(/\r?\n/))
+    .filter((line) => line !== '');
+  return lines.slice(-TAIL_LINES);
+}
+
+export class JobRunner {
+  private readonly deps: JobRunnerDeps;
+  private readonly queue: string[] = [];
+  private readonly listeners = new Map<string, Set<Listener>>();
+  private readonly sequence = new Map<string, number>();
+  private current: Running | undefined;
+  private loop: Promise<void> | undefined;
+
+  constructor(deps: JobRunnerDeps) {
+    this.deps = deps;
+  }
+
+  enqueue(id: string): void {
+    if (this.queue.includes(id) || this.current?.id === id) return;
+    this.queue.push(id);
+    this.loop ??= this.drain();
+  }
+
+  cancel(id: string): void {
+    if (this.current?.id === id) {
+      this.current.cancelled = true;
+      this.current.controller.abort();
+      return;
+    }
+    const index = this.queue.indexOf(id);
+    if (index === -1) return;
+    this.queue.splice(index, 1);
+    void this.cancelQueued(id);
+  }
+
+  subscribe(id: string, fn: Listener): () => void {
+    const set = this.listeners.get(id) ?? new Set<Listener>();
+    set.add(fn);
+    this.listeners.set(id, set);
+    return () => {
+      set.delete(fn);
+      if (set.size === 0) this.listeners.delete(id);
+    };
+  }
+
+  whenIdle(): Promise<void> {
+    return this.loop ?? Promise.resolve();
+  }
+
+  private async drain(): Promise<void> {
+    try {
+      for (let id = this.queue.shift(); id !== undefined; id = this.queue.shift()) {
+        await this.run(id);
+      }
+    } finally {
+      this.loop = undefined;
+    }
+  }
+
+  private emit(id: string, event: JobEvent): void {
+    for (const fn of [...(this.listeners.get(id) ?? [])]) {
+      try {
+        fn(event);
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  private async log(id: string, line: string): Promise<void> {
+    await this.deps.store.appendLog(id, line);
+    const seq = (this.sequence.get(id) ?? 0) + 1;
+    this.sequence.set(id, seq);
+    this.emit(id, { type: 'log', line, seq });
+  }
+
+  private async setState(job: Job, state: JobState): Promise<void> {
+    job.state = state;
+    await this.deps.store.update(job);
+    this.emit(job.id, { type: 'state', state });
+  }
+
+  private async fail(job: Job, phase: string, tail: string[]): Promise<void> {
+    job.state = 'failed';
+    job.error = { phase, tail };
+    await this.deps.store.update(job);
+    this.emit(job.id, { type: 'error', phase, tail });
+    this.emit(job.id, { type: 'state', state: 'failed' });
+  }
+
+  private async cancelQueued(id: string): Promise<void> {
+    const job = await this.deps.store.get(id);
+    if (job?.state === 'queued') await this.setState(job, 'cancelled');
+  }
+
+  private buildOptions(workDir: string, signal: AbortSignal): BuildOptions {
+    const { podmanBin, image } = this.deps;
+    return {
+      workDir,
+      cacheDir: join(this.deps.dataDir, 'cache'),
+      signal,
+      ...(podmanBin === undefined ? {} : { podmanBin }),
+      ...(image === undefined ? {} : { image }),
+    };
+  }
+
+  private testOptions(isoPath: string, workDir: string): BootTestOptions {
+    const { kvm, qemuBin } = this.deps;
+    return {
+      isoPath,
+      marker: BOOT_MARKER,
+      timeoutMs: this.deps.bootTimeoutMs ?? DEFAULT_BOOT_TIMEOUT_MS,
+      workDir,
+      ...(kvm === undefined ? {} : { kvm }),
+      ...(qemuBin === undefined ? {} : { qemuBin }),
+    };
+  }
+
+  private async run(id: string): Promise<void> {
+    const { store } = this.deps;
+    const job = await store.get(id);
+    if (job?.state !== 'queued') return;
+    const running: Running = { id, controller: new AbortController(), cancelled: false };
+    this.current = running;
+    this.sequence.set(id, (await store.readLog(id)).length);
+    const paths = store.paths(id);
+    let phase: JobState = 'generating';
+    try {
+      await this.setState(job, 'generating');
+      const tree = this.deps.generate(job.blueprint);
+      if (running.cancelled) return await this.setState(job, 'cancelled');
+
+      phase = 'building';
+      await this.setState(job, 'building');
+      if (running.cancelled) return await this.setState(job, 'cancelled');
+      await mkdir(paths.work, { recursive: true });
+      let builtIso: string | undefined;
+      for await (const event of this.deps.build(tree, this.buildOptions(paths.work, running.controller.signal))) {
+        if (event.type === 'log') await this.log(id, event.line);
+        else if (event.type === 'phase') await this.log(id, `distro-forge: ${event.phase}`);
+        else if (event.type === 'done') builtIso = event.isoPath;
+        else if (event.type === 'failed') return await this.fail(job, 'building', event.tail);
+        else return await this.setState(job, 'cancelled');
+      }
+      if (running.cancelled) return await this.setState(job, 'cancelled');
+      if (builtIso === undefined) return await this.fail(job, 'building', ['E: the build finished without an ISO image']);
+
+      await mkdir(paths.out, { recursive: true });
+      const isoPath = join(paths.out, isoFileName(job));
+      await rename(builtIso, isoPath);
+
+      phase = 'testing';
+      await this.setState(job, 'testing');
+      if (running.cancelled) return await this.setState(job, 'cancelled');
+      const result = await this.deps.test(this.testOptions(isoPath, join(paths.out, 'boot')));
+      if (running.cancelled) return await this.setState(job, 'cancelled');
+      if (!result.ok) {
+        const screenshot = result.screenshotPath === undefined ? '' : `; screenshot: ${result.screenshotPath}`;
+        await this.log(id, `distro-forge: boot test failed (${result.reason})${screenshot}`);
+        return await this.fail(job, 'testing', bootFailureTail(result));
+      }
+
+      job.isoPath = isoPath;
+      job.state = 'done';
+      await store.update(job);
+      this.emit(id, { type: 'done', isoPath });
+      this.emit(id, { type: 'state', state: 'done' });
+      try {
+        await store.removeWorkDir(id);
+      } catch (error) {
+        await this.log(id, `distro-forge: could not remove the work directory: ${message(error)}`);
+      }
+    } catch (error) {
+      await this.fail(job, phase, [`E: ${message(error)}`]);
+    } finally {
+      if (this.current === running) this.current = undefined;
+      this.sequence.delete(id);
+    }
+  }
+}
