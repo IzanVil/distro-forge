@@ -50,4 +50,4 @@ Findings that shaped this package:
 - **SELinux.** Volumes need `:Z` (private) or `:z` (shared) labels on Fedora.
 - **Ownership.** `workDir/chroot` contains files owned by sub-UIDs that the host user cannot delete directly. Remove a work directory with `podman unshare rm -rf <workDir>`.
 - **Output order.** Container stdout and stderr travel on separate pipes, so the container command merges them at the source (`exec 2>&1`) to keep log lines in order.
-- **Boot menu.** live-build's ISOLINUX menu has no timeout by default, so an unattended boot waits at the menu forever. The tree must configure a timeout before a real boot test can pass (pending in core).
+- **Boot menu.** live-build's ISOLINUX menu has no timeout by default, so an unattended boot waits at the menu forever. Core now generates a 5-second countdown for ISOLINUX (BIOS) and GRUB (UEFI). Verified: a minimal ISO built with this package booted unattended to `DISTRO-FORGE-BOOT-OK` in about 30 s under both BIOS and UEFI (OVMF).

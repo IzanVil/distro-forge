@@ -28,4 +28,4 @@ QEMU always runs with `-display none`, 2 GB of memory, 2 CPUs, `-no-reboot`, the
 ## Verified on real hardware (2026-11-06, QEMU 10.2.2, KVM)
 
 - An ISO built by `@distro-forge/builder` printed `DISTRO-FORGE-BOOT-OK` on the serial console 27 s after the boot menu was confirmed.
-- Unattended, the same ISO waits at the live-build ISOLINUX menu, so `bootTest` returns `timeout` with a PNG of that menu. The generated tree needs a boot menu timeout (pending in core) before an unattended boot test can pass.
+- Before core configured a boot menu countdown, the ISO waited at the live-build ISOLINUX menu and `bootTest` returned `timeout` with a PNG of that menu. With the countdown, `bootTest` on a freshly built minimal ISO returns `{ ok: true }` after 29 s with nobody pressing a key.

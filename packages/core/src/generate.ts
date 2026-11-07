@@ -1,6 +1,7 @@
 import { addAppearance } from './appearance.js';
 import type { Blueprint } from './blueprint.js';
 import { addBootMarker, SERIAL_CONSOLE_PARAMETERS } from './boot-marker.js';
+import { addBootloaders } from './bootloader.js';
 import { addDesktop } from './desktop.js';
 import { addFirstBoot } from './first-boot.js';
 import { shellQuote, shellScript } from './shell.js';
@@ -73,6 +74,7 @@ export function generateTree(bp: Blueprint): ConfigTree {
   addAppearance(tree, bp);
   addFirstBoot(tree, bp);
   addBootMarker(tree);
+  addBootloaders(tree, bp);
   addServiceEnableHook(tree);
   return sortTree(tree);
 }
