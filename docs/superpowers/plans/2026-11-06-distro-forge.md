@@ -112,7 +112,8 @@ packages/web/       src/{api,i18n,state}.ts  src/pages/*  src/locales/{en,es}.js
 
 **Interfaces:**
 - Consumes: `generateTree`, `Blueprint`.
-- Produces: `const BOOT_MARKER = 'DISTRO-FORGE-BOOT-OK'`; `generateTree` ahora incluye escritorio, apariencia, scripts de primer arranque y el servicio que escribe `BOOT_MARKER` en `/dev/ttyS0`.
+- Produces: `const BOOT_MARKER = 'DISTRO-FORGE-BOOT-OK'`; `generateTree` ahora incluye escritorio, apariencia, scripts de primer arranque, el servicio que escribe `BOOT_MARKER` en `/dev/ttyS0` y los menús de arranque con cuenta atrás de 5 s.
+- Aprendido al ejecutar: la plantilla de `live-build` deja el menú de ISOLINUX con `timeout 0`, así que la ISO se queda parada en el menú y una prueba de arranque desatendida nunca ve el marcador. `live-build` no tiene opción para cambiarlo: los ficheros de `config/bootloaders/<cargador>/` sustituyen uno a uno a los de la plantilla. Por eso el árbol incluye `config/bootloaders/isolinux/isolinux.cfg` (`ui vesamenu.c32`, `default live-amd64`, `timeout 50`, para BIOS) y `config/bootloaders/grub-pc/config.cfg` (la plantilla de `live-build` más `set timeout=5`; GRUB EFI usa esta misma configuración). La cuenta atrás va en `config.cfg` y no en `theme.cfg`, porque `theme.cfg` también lo cargan los submenús.
 
 - [ ] **Step 1: Tests.** Escritorio: `kde` → lista con `task-kde-desktop` y `sddm`; `gnome` → `task-gnome-desktop` y `gdm3`; `xfce` → `task-xfce-desktop` y `lightdm`; `none` → ningún paquete `task-*`. Apariencia (uno por entorno): el fichero de configuración de ese entorno bajo `config/includes.chroot/etc/skel/` contiene el tema, los iconos, la fuente y el `wallpaperColor` del Blueprint. Primer arranque: cada script se escribe en `config/includes.chroot/usr/local/lib/distro-forge/first-boot.d/NN-<name>.sh` con numeración que respeta el orden; **un script con CRLF sale con LF y sin ningún `\r`**; un script sin shebang recibe `#!/bin/sh`; existe una unidad systemd `distro-forge-first-boot.service` habilitada por un hook. Marcador: el árbol contiene una unidad que imprime `BOOT_MARKER` en `/dev/ttyS0` y `bootappend-live` incluye `console=ttyS0`.
 - [ ] **Step 2: Ejecutar** `pnpm --filter @distro-forge/core test` → FAIL.
@@ -133,13 +134,14 @@ packages/web/       src/{api,i18n,state}.ts  src/pages/*  src/locales/{en,es}.js
 - Produces:
   - `type BuildPhase = 'preparing' | 'building' | 'packaging'`
   - `type BuildEvent = { type: 'phase'; phase: BuildPhase } | { type: 'log'; line: string } | { type: 'done'; isoPath: string } | { type: 'failed'; phase: BuildPhase; tail: string[] } | { type: 'cancelled' }`
-  - `interface BuildOptions { workDir: string; cacheDir: string; image?: string; lbCommand?: string[]; signal?: AbortSignal }`
+  - `interface BuildOptions { workDir: string; cacheDir: string; image?: string; lbCommand?: string[]; podmanBin?: string; signal?: AbortSignal }`
   - `runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGenerator<BuildEvent>`
 
 - [ ] **Step 1: Spike (sin código de producto).** Ejecutar a mano un `lb config && lb build` mínimo dentro de `podman run --privileged` sin root. Anotar en `packages/builder/README.md` si funciona. Si `debootstrap` o los montajes fallan sin root, documentar la alternativa (Podman con root vía `sudo`) y **parar a avisar a Izan** antes de seguir, porque cambiaría el requisito "sin root" del doctor.
 - [ ] **Step 2: Tests con `lb` falso** (`lbCommand` apunta a `fake-lb.sh`): emite las fases en orden `preparing → building → packaging → done`; las líneas de salida llegan como eventos `log`; con salida de error produce `failed` con las últimas 50 líneas y la fase correcta; abortar la señal mata el proceso y termina con `cancelled`; el árbol se escribe en `workDir` antes de lanzar nada.
 - [ ] **Step 3: Ejecutar** `pnpm --filter @distro-forge/builder test` → FAIL.
-- [ ] **Step 4: Implementar** `runBuild` con execa. El comando real es `podman run --rm --privileged` con `workDir` en `/build` y `cacheDir` montado en `/var/cache/apt`; `lbCommand` lo sustituye por completo para los tests. La fase se deduce de marcadores en la salida de `lb`.
+- [ ] **Step 4: Implementar** `runBuild` con execa. El comando real es `podman run --rm --privileged` con `workDir` en `/build:Z` y `cacheDir` montado en `/cache:z`; `lbCommand` lo sustituye por completo para los tests. La fase se deduce de marcadores en la salida de `lb`.
+- Aprendido al ejecutar: `live-build` guarda su caché de paquetes en `<build>/cache`, no en `/var/cache/apt`, y la restaura con enlaces duros (`cp -l`) hacia `chroot/`. Un montaje aparte en `/build/cache` falla con `Invalid cross-device link` en cuanto la caché tiene algo. Por eso la caché compartida se monta en `/cache` y el contenedor ejecuta `exec 2>&1; mkdir -p cache && cp -a --reflink=auto /cache/. cache/ && lb config && lb build; status=$?; cp -a --reflink=auto cache/. /cache/; exit $status` (la guarda también si falla). En Fedora con SELinux los volúmenes necesitan `:Z`/`:z`.
 - [ ] **Step 5: Ejecutar** los tests → PASS.
 - [ ] **Step 6: Commit:** `feat(builder): run live-build in Podman with event stream`
 
@@ -153,8 +155,8 @@ packages/web/       src/{api,i18n,state}.ts  src/pages/*  src/locales/{en,es}.js
 
 **Interfaces:**
 - Produces:
-  - `interface BootTestOptions { isoPath: string; marker: string; timeoutMs: number; qemuBin?: string; workDir: string }`
-  - `type BootTestResult = { ok: true } | { ok: false; reason: 'timeout' | 'qemu-error'; serialLog: string; screenshotPath?: string }`
+  - `interface BootTestOptions { isoPath: string; marker: string; timeoutMs: number; qemuBin?: string; workDir: string; kvm?: boolean }`
+  - `type BootTestResult = { ok: true } | { ok: false; reason: 'timeout' | 'qemu-error'; serialLog: string; screenshotPath?: string; qemuOutput?: string }`
   - `bootTest(opts: BootTestOptions): Promise<BootTestResult>`
 
 - [ ] **Step 1: Tests con QEMU falso:** el falso que imprime el marcador por la consola serie → `ok: true`; el silencioso → `reason: 'timeout'` con `serialLog` conservado; el que sale con error → `reason: 'qemu-error'`.
@@ -179,7 +181,8 @@ packages/web/       src/{api,i18n,state}.ts  src/pages/*  src/locales/{en,es}.js
   - `type JobEvent = { type: 'state'; state: JobState } | { type: 'log'; line: string } | { type: 'done'; isoPath: string } | { type: 'error'; phase: string; tail: string[] }`
   - `class JobStore { constructor(dataDir: string); create(bp: Blueprint): Promise<Job>; get(id: string): Promise<Job | undefined>; update(job: Job): Promise<void>; list(): Promise<Job[]>; appendLog(id: string, line: string): Promise<void>; readLog(id: string): Promise<string[]>; recoverInterrupted(): Promise<void> }`
   - `class JobRunner { constructor(deps: { store: JobStore; generate: typeof generateTree; build: typeof runBuild; test: typeof bootTest; dataDir: string }); enqueue(id: string): void; cancel(id: string): void; subscribe(id: string, fn: (e: JobEvent) => void): () => void }`
-  - Disco: `jobs/<id>/{job.json,log.txt,work/,out/}`, `cache/apt`.
+  - Disco: `jobs/<id>/{job.json,log.txt,work/,out/}`, `cache/` (la caché de `live-build` que el `builder` monta en `/cache`).
+  - Aprendido al ejecutar: `work/chroot` contiene ficheros con los subuids del contenedor, que el usuario del host no puede borrar (`rm -rf` falla con "Permiso denegado"). Para borrar el directorio de trabajo de un trabajo hay que usar `podman unshare rm -rf <work>`. Cualquier limpieza o purga de trabajos en el `JobStore` tiene que hacerlo así y tener un test que lo cubra con un `podman` falso.
 
 - [ ] **Step 1: Tests de `JobStore`:** crear/leer/listar persiste entre dos instancias; `appendLog` y `readLog` conservan el orden; **`recoverInterrupted()` convierte un trabajo en `generating`, `building` o `testing` en `failed` con `error.phase` igual al estado previo y motivo `interrupted`** y deja intactos los `done`.
 - [ ] **Step 2: Tests de `JobRunner`** con dependencias falsas: camino feliz emite `generating → building → testing → done`; fallo de build → `failed` con `tail`; fallo del test de arranque → `failed` en fase `testing`; cancelar durante `building` → `cancelled`; **dos trabajos encolados a la vez se ejecutan uno tras otro, nunca en paralelo**; un suscriptor tardío puede leer el historial con `readLog`.
@@ -305,7 +308,7 @@ packages/web/       src/{api,i18n,state}.ts  src/pages/*  src/locales/{en,es}.js
 - [ ] **Step 2: Ejecutar** → FAIL.
 - [ ] **Step 3: Implementar** `main.ts` (puerto por variable de entorno, directorio de datos con `DISTRO_FORGE_DATA`).
 - [ ] **Step 4: Ejecutar** el test → PASS.
-- [ ] **Step 5: Prueba real.** `scripts/e2e-iso.ts` construye un Blueprint mínimo (`environment: "none"`) con el `builder` real, lo arranca con el `tester` real y espera `BOOT_MARKER`. Ejecutar `pnpm test:iso` → debe terminar con `done`. Documentar el tiempo que tarda en el README del `builder`.
+- [ ] **Step 5: Prueba real.** `scripts/e2e-iso.ts` construye un Blueprint mínimo (`environment: "none"`) con el `builder` real, lo arranca con el `tester` real y espera `BOOT_MARKER`. Ejecutar `pnpm test:iso` → debe terminar con `done` sin que nadie pulse nada (depende de la cuenta atrás del menú de arranque de la Task 3). Documentar el tiempo que tarda en el README del `builder`.
 - [ ] **Step 6: Commit:** `feat: one-command start and real ISO end-to-end test`
 
 ---
