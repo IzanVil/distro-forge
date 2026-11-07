@@ -1,0 +1,128 @@
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { resolveDataDir } from '../src/data-dir.js';
+import { runDoctor, type DoctorCheck, type DoctorRun } from '../src/doctor.js';
+import { tempDir } from './helpers.js';
+
+type Reply = { code: number; out: string } | Error;
+
+const GB = 1024 ** 3;
+
+function healthy(dataDir: string): Record<string, Reply> {
+  return {
+    'podman --version': { code: 0, out: 'podman version 5.8.9\n' },
+    'podman info --format {{.Host.Security.Rootless}}': { code: 0, out: 'true\n' },
+    'qemu-system-x86_64 --version': { code: 0, out: 'QEMU emulator version 10.2.2\n' },
+    'sh -c test -r /dev/kvm && test -w /dev/kvm': { code: 0, out: '' },
+    [`df --output=avail -B1 ${dataDir}`]: { code: 0, out: '       Avail\n' + String(50 * GB) + '\n' },
+    'shellcheck --version': { code: 0, out: 'ShellCheck - shell script analysis tool\nversion: 0.11.0\n' },
+  };
+}
+
+function fakeRun(replies: Record<string, Reply>) {
+  const calls: string[] = [];
+  const run: DoctorRun = async (cmd, args) => {
+    const key = [cmd, ...args].join(' ');
+    calls.push(key);
+    const reply = replies[key] ?? { code: 127, out: `${cmd}: command not found` };
+    if (reply instanceof Error) throw reply;
+    return reply;
+  };
+  return { run, calls };
+}
+
+function byId(checks: DoctorCheck[]): Record<string, DoctorCheck> {
+  return Object.fromEntries(checks.map((check) => [check.id, check]));
+}
+
+describe('runDoctor', () => {
+  it('reports every check as ok on a healthy machine, in a fixed order and without hints', async () => {
+    const dataDir = tempDir();
+    const checks = await runDoctor(fakeRun(healthy(dataDir)).run, { dataDir });
+    expect(checks).toEqual([
+      { id: 'podman', ok: true },
+      { id: 'podman-rootless', ok: true },
+      { id: 'qemu', ok: true },
+      { id: 'kvm', ok: true },
+      { id: 'disk', ok: true },
+      { id: 'shellcheck', ok: true },
+    ]);
+  });
+
+  const failures: [DoctorCheck['id'], (dataDir: string) => [string, Reply], RegExp][] = [
+    ['podman', () => ['podman --version', { code: 127, out: 'podman: command not found' }], /sudo dnf install podman/],
+    [
+      'podman-rootless',
+      () => ['podman info --format {{.Host.Security.Rootless}}', { code: 0, out: 'false\n' }],
+      /usermod --add-subuids 100000-165535 --add-subgids 100000-165535/,
+    ],
+    ['qemu', () => ['qemu-system-x86_64 --version', { code: 127, out: '' }], /sudo dnf install qemu-system-x86/],
+    ['kvm', () => ['sh -c test -r /dev/kvm && test -w /dev/kvm', { code: 1, out: '' }], /sudo usermod -aG kvm/],
+    ['disk', (dataDir) => [`df --output=avail -B1 ${dataDir}`, { code: 0, out: 'Avail\n' + String(GB) + '\n' }], /10 GB/],
+    ['shellcheck', () => ['shellcheck --version', { code: 127, out: '' }], /sudo dnf install ShellCheck/],
+  ];
+
+  it.each(failures)('fails only %s, with a Fedora hint, when that requirement is missing', async (id, failure, hint) => {
+    const dataDir = tempDir();
+    const [key, reply] = failure(dataDir);
+    const checks = byId(await runDoctor(fakeRun({ ...healthy(dataDir), [key]: reply }).run, { dataDir }));
+    expect(checks[id]?.ok).toBe(false);
+    expect(checks[id]?.hint).toMatch(hint);
+    for (const other of Object.values(checks)) {
+      if (other.id !== id) expect(other).toEqual({ id: other.id, ok: true });
+    }
+  });
+
+  it('treats a command that throws as a failed check without failing the whole doctor', async () => {
+    const dataDir = tempDir();
+    const checks = byId(await runDoctor(fakeRun({ ...healthy(dataDir), 'qemu-system-x86_64 --version': new Error('spawn failed') }).run, { dataDir }));
+    expect(checks.qemu?.ok).toBe(false);
+    expect(checks.podman?.ok).toBe(true);
+  });
+
+  it('fails the disk check when df fails or prints something unexpected', async () => {
+    const dataDir = tempDir();
+    const failing = byId(await runDoctor(fakeRun({ ...healthy(dataDir), [`df --output=avail -B1 ${dataDir}`]: { code: 1, out: '' } }).run, { dataDir }));
+    expect(failing.disk?.ok).toBe(false);
+    const garbage = byId(await runDoctor(fakeRun({ ...healthy(dataDir), [`df --output=avail -B1 ${dataDir}`]: { code: 0, out: 'Avail\nlots\n' } }).run, { dataDir }));
+    expect(garbage.disk?.ok).toBe(false);
+  });
+
+  it('names the data directory in the disk hint and honours a custom minimum', async () => {
+    const dataDir = tempDir();
+    const replies = { ...healthy(dataDir), [`df --output=avail -B1 ${dataDir}`]: { code: 0, out: 'Avail\n' + String(3 * GB) + '\n' } };
+    const strict = byId(await runDoctor(fakeRun(replies).run, { dataDir, minFreeBytes: 4 * GB }));
+    expect(strict.disk?.ok).toBe(false);
+    expect(strict.disk?.hint).toContain(dataDir);
+    expect(strict.disk?.hint).toContain('4 GB');
+    const relaxed = byId(await runDoctor(fakeRun(replies).run, { dataDir, minFreeBytes: 2 * GB }));
+    expect(relaxed.disk?.ok).toBe(true);
+  });
+
+  it('measures free space on the closest existing parent when the data directory does not exist yet', async () => {
+    const parent = tempDir();
+    const dataDir = join(parent, 'not', 'yet', 'created');
+    const fake = fakeRun({ ...healthy(parent) });
+    const checks = byId(await runDoctor(fake.run, { dataDir }));
+    expect(fake.calls).toContain(`df --output=avail -B1 ${parent}`);
+    expect(checks.disk?.ok).toBe(true);
+  });
+
+  it('runs the real commands by default and returns the six checks', async () => {
+    const checks = await runDoctor(undefined, { dataDir: tempDir() });
+    expect(checks.map((check) => check.id)).toEqual(['podman', 'podman-rootless', 'qemu', 'kvm', 'disk', 'shellcheck']);
+    for (const check of checks) expect(typeof check.ok).toBe('boolean');
+  });
+});
+
+describe('resolveDataDir', () => {
+  it('uses DISTRO_FORGE_DATA when it is set', () => {
+    expect(resolveDataDir({ DISTRO_FORGE_DATA: '/srv/forge' })).toBe('/srv/forge');
+  });
+
+  it('defaults to ~/.local/share/distro-forge', () => {
+    expect(resolveDataDir({})).toBe(join(homedir(), '.local', 'share', 'distro-forge'));
+    expect(resolveDataDir({ DISTRO_FORGE_DATA: '' })).toBe(join(homedir(), '.local', 'share', 'distro-forge'));
+  });
+});

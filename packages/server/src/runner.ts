@@ -9,7 +9,7 @@ export type JobEvent =
   | { type: 'state'; state: JobState }
   | { type: 'log'; line: string; seq: number }
   | { type: 'done'; isoPath: string }
-  | { type: 'error'; phase: string; tail: string[] };
+  | { type: 'error'; phase: string; tail: string[]; reason?: 'interrupted' };
 
 export interface JobRunnerDeps {
   store: JobStore;

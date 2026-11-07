@@ -1,0 +1,225 @@
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { basename } from 'node:path';
+import { generateTree, parseBlueprint, type Blueprint, type FieldError, type ParseResult } from '@distro-forge/core';
+import websocket from '@fastify/websocket';
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
+import type { WebSocket } from 'ws';
+import type { runDoctor } from './doctor.js';
+import type { PackageIndex } from './package-index.js';
+import type { JobEvent, JobRunner } from './runner.js';
+import type { validateScripts } from './scripts-check.js';
+import type { Job, JobState, JobStore } from './store.js';
+
+export interface AppDeps {
+  store: JobStore;
+  runner: JobRunner;
+  index: PackageIndex;
+  doctor: typeof runDoctor;
+  validateScripts: typeof validateScripts;
+}
+
+type IdParams = { Params: { id: string } };
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const FINISHED: ReadonlySet<JobState> = new Set(['done', 'failed', 'cancelled']);
+const NOT_FOUND = { error: 'Build not found' };
+const DEFAULT_SEARCH_LIMIT = 50;
+const MAX_SEARCH_LIMIT = 200;
+
+class Unavailable extends Error {}
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function authority(host: string): URL | undefined {
+  try {
+    return new URL(`http://${host}`);
+  } catch {
+    return undefined;
+  }
+}
+
+function localAccess(request: FastifyRequest): boolean {
+  const host = request.headers.host;
+  const target = host === undefined ? undefined : authority(host);
+  if (target === undefined || !LOCAL_HOSTS.has(target.hostname)) return false;
+  const origin = request.headers.origin;
+  if (origin === undefined) return true;
+  try {
+    return new URL(origin).host === target.host;
+  } catch {
+    return false;
+  }
+}
+
+async function unknownPackageErrors(index: PackageIndex, bp: Blueprint): Promise<FieldError[]> {
+  const { add, remove } = bp.packages;
+  if (add.length + remove.length === 0 || bp.base.release !== index.release) return [];
+  try {
+    await index.refresh();
+  } catch (error) {
+    throw new Unavailable(`The Debian package index is not available: ${message(error)}`);
+  }
+  const unknown = new Set(index.unknownPackages([...add, ...remove]));
+  const errorsFor = (names: string[], field: 'add' | 'remove'): FieldError[] =>
+    names.flatMap((name, i) =>
+      unknown.has(name)
+        ? [{ path: `packages.${field}[${i}]`, message: `Package "${name}" does not exist in Debian ${bp.base.release} (main)` }]
+        : [],
+    );
+  return [...errorsFor(add, 'add'), ...errorsFor(remove, 'remove')];
+}
+
+async function scriptErrors(deps: AppDeps, bp: Blueprint): Promise<FieldError[]> {
+  try {
+    return await deps.validateScripts(bp);
+  } catch (error) {
+    throw new Unavailable(`First-boot scripts cannot be checked: ${message(error)}`);
+  }
+}
+
+async function validate(deps: AppDeps, input: unknown): Promise<ParseResult> {
+  const parsed = parseBlueprint(input);
+  if (!parsed.ok) return parsed;
+  const errors = [...(await unknownPackageErrors(deps.index, parsed.value)), ...(await scriptErrors(deps, parsed.value))];
+  return errors.length === 0 ? parsed : { ok: false, errors };
+}
+
+function snapshot(job: Job): JobEvent[] {
+  const state: JobEvent = { type: 'state', state: job.state };
+  if (job.state === 'done' && job.isoPath !== undefined) return [{ type: 'done', isoPath: job.isoPath }, state];
+  if (job.state === 'failed' && job.error !== undefined) {
+    const { phase, tail, reason } = job.error;
+    return [{ type: 'error', phase, tail, ...(reason === undefined ? {} : { reason }) }, state];
+  }
+  return [state];
+}
+
+async function streamEvents(deps: AppDeps, id: string, socket: WebSocket): Promise<void> {
+  const send = (event: JobEvent): void => {
+    if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(event));
+  };
+  const buffered: JobEvent[] = [];
+  let live = false;
+  const unsubscribe = deps.runner.subscribe(id, (event) => {
+    if (live) send(event);
+    else buffered.push(event);
+  });
+  socket.on('close', unsubscribe);
+  try {
+    const history = await deps.store.readLog(id);
+    history.forEach((line, i) => send({ type: 'log', line, seq: i + 1 }));
+    const beforeSnapshot = buffered.length;
+    const job = await deps.store.get(id);
+    if (job !== undefined) snapshot(job).forEach(send);
+    buffered.forEach((event, i) => {
+      if (event.type === 'log' ? event.seq > history.length : i >= beforeSnapshot) send(event);
+    });
+    live = true;
+  } catch (error) {
+    unsubscribe();
+    socket.close(1011, message(error).slice(0, 120));
+  }
+}
+
+export function createApp(deps: AppDeps): FastifyInstance {
+  const app = Fastify({ logger: false });
+
+  app.addHook('onRequest', async (request, reply) => {
+    if (!localAccess(request)) return reply.code(403).send({ error: 'Distro Forge only answers requests from this computer' });
+  });
+
+  app.setErrorHandler(async (error, _request, reply) => {
+    if (error instanceof Unavailable) return reply.code(503).send({ error: error.message });
+    const status = typeof (error as { statusCode?: unknown }).statusCode === 'number' ? (error as { statusCode: number }).statusCode : 500;
+    return reply.code(status >= 400 ? status : 500).send({ error: message(error) });
+  });
+
+  app.register(websocket);
+
+  app.register(async (api) => {
+    api.post('/api/blueprint/validate', async (request, reply) => {
+      const result = await validate(deps, request.body);
+      return result.ok ? { errors: [] } : reply.code(400).send({ errors: result.errors });
+    });
+
+    api.post('/api/blueprint/preview', async (request, reply) => {
+      const result = parseBlueprint(request.body);
+      return result.ok ? Object.fromEntries(generateTree(result.value)) : reply.code(400).send({ errors: result.errors });
+    });
+
+    api.get<{ Querystring: { q?: string; limit?: string } }>('/api/packages', async (request) => {
+      const q = request.query.q ?? '';
+      if (q.trim() === '') return [];
+      const requested = Number.parseInt(request.query.limit ?? '', 10);
+      const limit = Number.isNaN(requested) ? DEFAULT_SEARCH_LIMIT : Math.min(Math.max(requested, 1), MAX_SEARCH_LIMIT);
+      try {
+        await deps.index.refresh();
+      } catch (error) {
+        throw new Unavailable(`The Debian package index is not available: ${message(error)}`);
+      }
+      return deps.index.search(q, limit);
+    });
+
+    api.post('/api/builds', async (request, reply) => {
+      const result = await validate(deps, request.body);
+      if (!result.ok) return reply.code(400).send({ errors: result.errors });
+      const job = await deps.store.create(result.value);
+      deps.runner.enqueue(job.id);
+      return reply.code(201).send(job);
+    });
+
+    api.get('/api/builds', async () => deps.store.list());
+
+    api.get<IdParams>('/api/builds/:id', async (request, reply) => {
+      const job = await deps.store.get(request.params.id);
+      return job ?? reply.code(404).send(NOT_FOUND);
+    });
+
+    api.post<IdParams>('/api/builds/:id/cancel', async (request, reply) => {
+      const job = await deps.store.get(request.params.id);
+      if (job === undefined) return reply.code(404).send(NOT_FOUND);
+      if (FINISHED.has(job.state)) return reply.code(409).send({ error: `The build is already ${job.state}` });
+      deps.runner.cancel(job.id);
+      return reply.code(202).send(job);
+    });
+
+    api.get<IdParams>('/api/builds/:id/iso', async (request, reply) => {
+      const job = await deps.store.get(request.params.id);
+      if (job === undefined) return reply.code(404).send(NOT_FOUND);
+      if (job.state !== 'done' || job.isoPath === undefined) {
+        return reply.code(409).send({ error: `The build is ${job.state}; the ISO is only available when it is done` });
+      }
+      let size: number;
+      try {
+        size = (await stat(job.isoPath)).size;
+      } catch {
+        return reply.code(404).send({ error: 'The ISO file no longer exists' });
+      }
+      return reply
+        .header('content-type', 'application/octet-stream')
+        .header('content-length', size)
+        .header('content-disposition', `attachment; filename="${basename(job.isoPath)}"`)
+        .send(createReadStream(job.isoPath));
+    });
+
+    api.get('/api/doctor', async () => deps.doctor(undefined, { dataDir: deps.store.dataDir }));
+
+    api.get<IdParams>(
+      '/api/builds/:id/events',
+      {
+        websocket: true,
+        preValidation: async (request, reply) => {
+          if ((await deps.store.get(request.params.id)) === undefined) return reply.code(404).send(NOT_FOUND);
+        },
+      },
+      (socket, request) => {
+        void streamEvents(deps, request.params.id, socket);
+      },
+    );
+  });
+
+  return app;
+}
