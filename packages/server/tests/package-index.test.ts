@@ -1,0 +1,268 @@
+import { existsSync, readdirSync, readFileSync, statSync, utimesSync } from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { describe, expect, it } from 'vitest';
+import { PackageIndex, type PackageIndexOptions } from '../src/package-index.js';
+import { tempDir } from './helpers.js';
+
+const FIXTURE = readFileSync(new URL('./fixtures/Packages.gz', import.meta.url));
+const MIRROR = 'http://mirror.test/debian';
+const INDEX_URL = `${MIRROR}/dists/trixie/main/binary-amd64/Packages.gz`;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type Reply = Buffer | Error | number;
+
+function fakeFetch(...replies: Reply[]) {
+  const calls: { url: string; signal: AbortSignal | undefined }[] = [];
+  const impl = (async (input: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(input), signal: init?.signal ?? undefined });
+    const reply = replies.length > 1 ? replies.shift() : replies[0];
+    if (reply instanceof Error) throw reply;
+    if (typeof reply === 'number') return new Response('nope', { status: reply });
+    return new Response(new Uint8Array(reply ?? FIXTURE));
+  }) as typeof fetch;
+  return { impl, calls };
+}
+
+function makeIndex(cacheDir: string, fetchImpl: typeof fetch, extra: Partial<PackageIndexOptions> = {}): PackageIndex {
+  return new PackageIndex({ cacheDir, mirror: MIRROR, release: 'trixie', fetchImpl, ...extra });
+}
+
+async function loaded(fetchImpl = fakeFetch(FIXTURE).impl): Promise<PackageIndex> {
+  const index = makeIndex(tempDir(), fetchImpl);
+  await index.refresh();
+  return index;
+}
+
+function cacheFiles(cacheDir: string): string[] {
+  return existsSync(cacheDir) ? readdirSync(cacheDir) : [];
+}
+
+function age(cacheDir: string, ms: number): void {
+  const [file] = cacheFiles(cacheDir);
+  const when = new Date(Date.now() - ms);
+  utimesSync(join(cacheDir, file ?? ''), when, when);
+}
+
+const networkDown = (): Error => new TypeError('fetch failed');
+
+describe('PackageIndex parsing', () => {
+  it('reads multi-line descriptions and Installed-Size', async () => {
+    const index = await loaded();
+    expect(index.search('hello')[0]).toEqual({
+      name: 'hello',
+      description: [
+        'example package based on GNU hello',
+        'The GNU hello program produces a familiar, friendly greeting.  It',
+        'allows non-programmers to use a classic computer science tool which',
+        'would otherwise be unavailable to them.',
+        '',
+        'Seriously, though: this is an example of how to do a Debian package.',
+      ].join('\n'),
+      sizeKb: 280,
+    });
+  });
+
+  it('does not mix other multi-line fields into the description', async () => {
+    const index = await loaded();
+    expect(index.search('vim')[0]).toEqual({ name: 'vim', description: 'Vi IMproved - enhanced vi editor', sizeKb: 3930 });
+    expect(index.search('role::program')).toEqual([]);
+  });
+
+  it('uses 0 as the size of a package without Installed-Size', async () => {
+    const index = await loaded();
+    expect(index.search('meta-empty')[0]?.sizeKb).toBe(0);
+  });
+
+  it('accepts CRLF line endings', async () => {
+    const text = 'Package: crlf-pkg\r\nInstalled-Size: 12\r\nDescription: windows endings\r\n\r\nPackage: other\r\nDescription: second\r\n';
+    const index = await loaded(fakeFetch(gzipSync(text)).impl);
+    expect(index.search('crlf-pkg')).toEqual([{ name: 'crlf-pkg', description: 'windows endings', sizeKb: 12 }]);
+    expect(index.unknownPackages(['crlf-pkg', 'other'])).toEqual([]);
+  });
+});
+
+describe('PackageIndex.search', () => {
+  it('ranks the exact name, then name prefixes, then other name matches, then description matches', async () => {
+    const index = await loaded();
+    expect(index.search('vim').map((pkg) => pkg.name)).toEqual(['vim', 'vim-common', 'vim-tiny', 'neovim', 'kakoune']);
+  });
+
+  it('ignores case and surrounding spaces', async () => {
+    const index = await loaded();
+    expect(index.search('  VIM ').map((pkg) => pkg.name)).toEqual(index.search('vim').map((pkg) => pkg.name));
+  });
+
+  it('matches every word of a multi-word query against the name and the description', async () => {
+    const index = await loaded();
+    expect(index.search('text editor').map((pkg) => pkg.name)).toEqual(['nano']);
+    expect(index.search('greeting').map((pkg) => pkg.name)).toEqual(['hello']);
+  });
+
+  it('returns nothing for an empty query', async () => {
+    const index = await loaded();
+    expect(index.search('')).toEqual([]);
+    expect(index.search('   ')).toEqual([]);
+  });
+
+  it('returns at most limit results, 50 by default', async () => {
+    const text = Array.from({ length: 60 }, (_, i) => `Package: pkg-${String(i).padStart(2, '0')}\nDescription: number ${i}\n`).join('\n');
+    const index = await loaded(fakeFetch(gzipSync(text)).impl);
+    expect(index.search('pkg')).toHaveLength(50);
+    expect(index.search('pkg', 3).map((pkg) => pkg.name)).toEqual(['pkg-00', 'pkg-01', 'pkg-02']);
+  });
+});
+
+describe('PackageIndex.unknownPackages', () => {
+  it('returns the names that do not exist', async () => {
+    const index = await loaded();
+    expect(index.unknownPackages(['vim', 'vimm'])).toEqual(['vimm']);
+  });
+
+  it('keeps the order of the names it is given', async () => {
+    const index = await loaded();
+    expect(index.unknownPackages(['zzz', 'nano', 'aaa', 'hello', 'mmm'])).toEqual(['zzz', 'aaa', 'mmm']);
+  });
+
+  it('treats names provided by another package as known', async () => {
+    const index = await loaded();
+    expect(index.unknownPackages(['editor', 'mail-transport-agent', 'default-mta', 'libfoo-abi'])).toEqual([]);
+  });
+
+  it('refuses to answer before the index has been loaded', () => {
+    const index = makeIndex(tempDir(), fakeFetch(FIXTURE).impl);
+    expect(() => index.unknownPackages(['vim'])).toThrow(/not loaded/i);
+  });
+
+  it('exposes the release it indexes', () => {
+    expect(makeIndex(tempDir(), fakeFetch(FIXTURE).impl).release).toBe('trixie');
+  });
+});
+
+describe('PackageIndex.refresh', () => {
+  it('downloads dists/<release>/main/binary-amd64/Packages.gz from the mirror and caches it on disk', async () => {
+    const cacheDir = tempDir();
+    const fetch = fakeFetch(FIXTURE);
+    await makeIndex(cacheDir, fetch.impl, { mirror: `${MIRROR}/` }).refresh();
+    expect(fetch.calls.map((call) => call.url)).toEqual([INDEX_URL]);
+    expect(fetch.calls[0]?.signal).toBeInstanceOf(AbortSignal);
+    const files = cacheFiles(cacheDir);
+    expect(files).toHaveLength(1);
+    expect(readFileSync(join(cacheDir, files[0] ?? ''))).toEqual(FIXTURE);
+  });
+
+  it('does not download again while the loaded index is fresh', async () => {
+    const fetch = fakeFetch(FIXTURE);
+    const index = makeIndex(tempDir(), fetch.impl);
+    await index.refresh();
+    await index.refresh();
+    expect(fetch.calls).toHaveLength(1);
+  });
+
+  it('shares one download between concurrent refresh calls', async () => {
+    const fetch = fakeFetch(FIXTURE);
+    const index = makeIndex(tempDir(), fetch.impl);
+    await Promise.all([index.refresh(), index.refresh(), index.refresh()]);
+    expect(fetch.calls).toHaveLength(1);
+  });
+
+  it('uses a cache younger than 24 hours without downloading', async () => {
+    const cacheDir = tempDir();
+    await makeIndex(cacheDir, fakeFetch(FIXTURE).impl).refresh();
+    age(cacheDir, DAY_MS - 60_000);
+    const fetch = fakeFetch(networkDown());
+    const index = makeIndex(cacheDir, fetch.impl);
+    await index.refresh();
+    expect(fetch.calls).toHaveLength(0);
+    expect(index.unknownPackages(['vim', 'vimm'])).toEqual(['vimm']);
+  });
+
+  it('downloads again when the cache is older than 24 hours', async () => {
+    const cacheDir = tempDir();
+    await makeIndex(cacheDir, fakeFetch(FIXTURE).impl).refresh();
+    age(cacheDir, DAY_MS + 60_000);
+    const fetch = fakeFetch(gzipSync('Package: brand-new\nDescription: only in the new index\n'));
+    const index = makeIndex(cacheDir, fetch.impl);
+    await index.refresh();
+    expect(fetch.calls).toHaveLength(1);
+    expect(index.unknownPackages(['brand-new', 'vim'])).toEqual(['vim']);
+    const [file] = cacheFiles(cacheDir);
+    expect(Date.now() - statSync(join(cacheDir, file ?? '')).mtimeMs).toBeLessThan(60_000);
+  });
+
+  it('downloads again when an index loaded in memory becomes older than 24 hours', async () => {
+    let now = Date.now();
+    const fetch = fakeFetch(FIXTURE);
+    const index = makeIndex(tempDir(), fetch.impl, { now: () => now });
+    await index.refresh();
+    now += DAY_MS + 60_000;
+    await index.refresh();
+    expect(fetch.calls).toHaveLength(2);
+  });
+
+  it('keeps using an old cache without failing when the network is down', async () => {
+    const cacheDir = tempDir();
+    await makeIndex(cacheDir, fakeFetch(FIXTURE).impl).refresh();
+    age(cacheDir, 3 * DAY_MS);
+    const fetch = fakeFetch(networkDown());
+    const index = makeIndex(cacheDir, fetch.impl);
+    await expect(index.refresh()).resolves.toBeUndefined();
+    expect(fetch.calls).toHaveLength(1);
+    expect(index.unknownPackages(['vim', 'vimm'])).toEqual(['vimm']);
+  });
+
+  it('treats an HTTP error as a failed download', async () => {
+    const cacheDir = tempDir();
+    await makeIndex(cacheDir, fakeFetch(FIXTURE).impl).refresh();
+    age(cacheDir, 3 * DAY_MS);
+    const index = makeIndex(cacheDir, fakeFetch(404).impl);
+    await index.refresh();
+    expect(index.unknownPackages(['vim'])).toEqual([]);
+    await expect(makeIndex(tempDir(), fakeFetch(404).impl).refresh()).rejects.toThrow(/404/);
+  });
+
+  it('never replaces a good cache with a corrupt download', async () => {
+    const cacheDir = tempDir();
+    await makeIndex(cacheDir, fakeFetch(FIXTURE).impl).refresh();
+    age(cacheDir, 3 * DAY_MS);
+    const index = makeIndex(cacheDir, fakeFetch(Buffer.from('this is not gzip')).impl);
+    await index.refresh();
+    expect(index.unknownPackages(['vim'])).toEqual([]);
+    const files = cacheFiles(cacheDir);
+    expect(files).toHaveLength(1);
+    expect(readFileSync(join(cacheDir, files[0] ?? ''))).toEqual(FIXTURE);
+  });
+
+  it('fails, naming the URL, when there is neither a cache nor a network', async () => {
+    const cacheDir = tempDir();
+    const index = makeIndex(cacheDir, fakeFetch(networkDown()).impl);
+    await expect(index.refresh()).rejects.toThrow(INDEX_URL);
+    expect(cacheFiles(cacheDir)).toEqual([]);
+  });
+
+  it('waits a few minutes before trying the network again after a failure', async () => {
+    const cacheDir = tempDir();
+    await makeIndex(cacheDir, fakeFetch(FIXTURE).impl).refresh();
+    age(cacheDir, 3 * DAY_MS);
+    let now = Date.now();
+    const fetch = fakeFetch(networkDown(), networkDown(), FIXTURE);
+    const index = makeIndex(cacheDir, fetch.impl, { now: () => now });
+    await index.refresh();
+    await index.refresh();
+    expect(fetch.calls).toHaveLength(1);
+    now += 6 * 60_000;
+    await index.refresh();
+    expect(fetch.calls).toHaveLength(2);
+  });
+
+  it('keeps indexes for different releases apart', async () => {
+    const cacheDir = tempDir();
+    await makeIndex(cacheDir, fakeFetch(FIXTURE).impl).refresh();
+    const fetch = fakeFetch(gzipSync('Package: only-in-sid\nDescription: x\n'));
+    const sid = makeIndex(cacheDir, fetch.impl, { release: 'sid' });
+    await sid.refresh();
+    expect(fetch.calls.map((call) => call.url)).toEqual([`${MIRROR}/dists/sid/main/binary-amd64/Packages.gz`]);
+    expect(sid.unknownPackages(['only-in-sid', 'vim'])).toEqual(['vim']);
+    expect(cacheFiles(cacheDir)).toHaveLength(2);
+  });
+});
