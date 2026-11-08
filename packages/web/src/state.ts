@@ -67,7 +67,7 @@ function loadDraft(): Blueprint {
 
 function byPath(errors: FieldError[]): Record<string, string> {
   const map: Record<string, string> = {};
-  for (const { path, message } of errors) map[path] ??= message;
+  for (const { path, message } of errors) map[path] = map[path] === undefined ? message : `${map[path]}\n${message}`;
   return map;
 }
 

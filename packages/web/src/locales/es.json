@@ -24,7 +24,8 @@
     "untitled": "Distro sin nombre",
     "base": "Debian {{release}}, {{arch}}",
     "back": "Atrás",
-    "next": "Siguiente: {{step}}"
+    "next": "Siguiente: {{step}}",
+    "hasErrors": "requiere atención"
   },
   "steps": {
     "base": {
@@ -62,5 +63,193 @@
       "title": "Revisar y construir",
       "lead": "Repasa tus elecciones, construye la ISO y comprueba que arranca."
     }
+  },
+  "common": {
+    "optional": "opcional",
+    "kb": "{{value}} KB",
+    "mb": "{{value}} MB"
+  },
+  "errors": {
+    "offline": "Distro Forge no puede contactar con su servidor. Comprueba que sigue en marcha.",
+    "server": "El servidor no pudo completar la petición: {{message}}"
+  },
+  "base": {
+    "name": {
+      "label": "Nombre",
+      "hint": "Aparece en la pantalla de construcción y da nombre al fichero ISO."
+    },
+    "release": {
+      "label": "Versión de Debian"
+    },
+    "releases": {
+      "trixie": {
+        "name": "Debian 13 trixie",
+        "description": "La versión estable actual. La opción más segura."
+      },
+      "forky": {
+        "name": "Debian 14 forky",
+        "description": "Testing: software más nuevo que cambia de un día para otro."
+      },
+      "bookworm": {
+        "name": "Debian 12 bookworm",
+        "description": "La estable anterior, que aún recibe actualizaciones de seguridad."
+      }
+    },
+    "arch": {
+      "label": "Arquitectura",
+      "value": "amd64, PC de 64 bits",
+      "hint": "En esta versión Distro Forge solo construye para amd64."
+    },
+    "mirror": {
+      "label": "Mirror",
+      "hint": "Los paquetes se descargan de este mirror de Debian. deb.debian.org elige automáticamente un servidor cercano."
+    }
+  },
+  "desktop": {
+    "environment": "Entorno de escritorio",
+    "manager": "Pantalla de inicio de sesión",
+    "managerNone": "Sin escritorio el sistema arranca en una consola de texto, así que no hay pantalla de inicio de sesión que elegir.",
+    "environments": {
+      "kde": {
+        "name": "KDE Plasma",
+        "description": "Barra de tareas abajo y ajustes para casi todo."
+      },
+      "gnome": {
+        "name": "GNOME",
+        "description": "Una barra superior limpia y una vista general de ventanas y aplicaciones."
+      },
+      "xfce": {
+        "name": "Xfce",
+        "description": "Ligero y rápido, ideal para equipos antiguos."
+      },
+      "none": {
+        "name": "Sin escritorio",
+        "description": "Arranca en una consola de texto. La imagen más pequeña y la build más rápida."
+      }
+    },
+    "managers": {
+      "sddm": {
+        "name": "SDDM",
+        "description": "La pantalla de inicio de sesión pensada para KDE Plasma."
+      },
+      "gdm3": {
+        "name": "GDM",
+        "description": "La pantalla de inicio de sesión pensada para GNOME."
+      },
+      "lightdm": {
+        "name": "LightDM",
+        "description": "Una pantalla de inicio de sesión ligera que sirve para cualquier escritorio."
+      },
+      "none": {
+        "name": "Ninguna",
+        "description": "Arranca en una consola de texto y lanza el escritorio a mano."
+      }
+    }
+  },
+  "packages": {
+    "add": {
+      "title": "Añadir",
+      "search": "Buscar paquetes de Debian para añadir",
+      "placeholder": "Nombre o descripción, por ejemplo htop",
+      "list": "Paquetes que se añaden",
+      "empty": "Aún no hay paquetes extra. Busca arriba para añadir software a la imagen."
+    },
+    "remove": {
+      "title": "Quitar",
+      "search": "Buscar paquetes para quitar",
+      "placeholder": "Por ejemplo nano",
+      "list": "Paquetes que se quitan",
+      "empty": "No se quita nada. La imagen conserva los paquetes por defecto de Debian y del escritorio."
+    },
+    "chipRemove": "Quitar {{name}} de la lista",
+    "search": {
+      "results": "Resultados de la búsqueda",
+      "short": "Escribe al menos dos caracteres.",
+      "loading": "Buscando en el archivo de Debian…",
+      "none": "Ningún paquete coincide con «{{query}}».",
+      "addAnyway": "Añadir «{{name}}» de todos modos",
+      "added": "En la lista",
+      "unavailable": "La lista de paquetes no está disponible ahora mismo. Aún puedes añadir nombres exactos de paquetes."
+    }
+  },
+  "appearance": {
+    "none": {
+      "title": "Sin escritorio no hay nada que personalizar",
+      "body": "El sistema live arranca en una consola de texto, así que no hay tema, fuente ni fondo que elegir.",
+      "action": "Elegir un escritorio"
+    },
+    "theme": {
+      "label": "Tema",
+      "hint": "Nombre del tema del escritorio, por ejemplo Breeze o Adwaita."
+    },
+    "icons": {
+      "label": "Tema de iconos",
+      "hint": "Nombre de un tema de iconos instalado."
+    },
+    "font": {
+      "label": "Fuente de la interfaz",
+      "hint": "Familia tipográfica que usa todo el escritorio."
+    },
+    "wallpaper": {
+      "label": "Color del fondo",
+      "hint": "La sesión live arranca con un fondo liso de este color.",
+      "picker": "Elegir el color del fondo"
+    },
+    "sample": "El veloz murciélago hindú comía feliz cardillo y kiwi",
+    "previewLabel": "Boceto del escritorio con estos ajustes"
+  },
+  "system": {
+    "hostname": {
+      "label": "Nombre de la máquina",
+      "hint": "El nombre del equipo en la red. Minúsculas, números y guiones."
+    },
+    "liveUser": {
+      "label": "Usuario live",
+      "hint": "La cuenta con la que entra la sesión live."
+    },
+    "timezone": {
+      "label": "Zona horaria",
+      "hint": "Por ejemplo Europe/Madrid o UTC."
+    },
+    "keyboard": {
+      "label": "Distribución del teclado",
+      "hint": "Código de distribución como us, es o de."
+    },
+    "locale": {
+      "label": "Idioma y región",
+      "hint": "Locale como en_US.UTF-8 o es_ES.UTF-8."
+    }
+  },
+  "scripts": {
+    "add": "Añadir script",
+    "empty": {
+      "title": "No hay scripts de primer arranque",
+      "body": "Los scripts se ejecutan como root, una sola vez, la primera vez que arranca el sistema live. Úsalos para instalar extras, activar servicios o cambiar ajustes."
+    },
+    "name": {
+      "label": "Nombre",
+      "hint": "Minúsculas, números, _ y -. Los scripts se ejecutan en el orden de la lista."
+    },
+    "content": {
+      "label": "Script",
+      "hint": "Se ejecuta con /bin/sh salvo que empiece con su propia línea #!. Los finales de línea de Windows se corrigen solos.",
+      "placeholder": "echo \"Hola desde el primer arranque\""
+    },
+    "checked": "ShellCheck revisa cada script antes de empezar la build. Los errores bloquean la build.",
+    "position": "Script {{position}}",
+    "moveUp": "Subir {{name}}",
+    "moveDown": "Bajar {{name}}",
+    "delete": "Borrar {{name}}"
+  },
+  "preview": {
+    "title": "Ficheros generados",
+    "lead": "La configuración de live-build para tus elecciones. Se actualiza mientras editas.",
+    "files": "Ficheros",
+    "contents": "Contenido de {{path}}",
+    "loading": "Generando la configuración…",
+    "stale": "Estos ficheros son de la última versión válida. Corrige los campos marcados para actualizarlos.",
+    "failed": "No se pudo generar la vista previa.",
+    "show": "Ficheros generados",
+    "invalid": "Corrige los campos marcados para ver los ficheros generados."
   }
 }

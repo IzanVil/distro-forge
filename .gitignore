@@ -4,3 +4,5 @@ coverage/
 *.tsbuildinfo
 .superpowers/
 .claude/settings.local.json
+test-results/
+playwright-report/

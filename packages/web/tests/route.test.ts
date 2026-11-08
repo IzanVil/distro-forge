@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRoute, routeHref, STEPS } from '../src/route';
+import { parseRoute, routeHref, stepOfPath, STEPS } from '../src/route';
 
 const ID = '7f1c2a9e-3b4d-4e5f-8a6b-1c2d3e4f5a6b';
 
@@ -29,5 +29,19 @@ describe('routes', () => {
     ]) {
       expect(parseRoute(routeHref(route))).toEqual(route);
     }
+  });
+});
+
+describe('stepOfPath', () => {
+  it('maps every blueprint field path to the step that edits it', () => {
+    expect(stepOfPath('name')).toBe('base');
+    expect(stepOfPath('version')).toBe('base');
+    expect(stepOfPath('base.mirror')).toBe('base');
+    expect(stepOfPath('desktop.displayManager')).toBe('desktop');
+    expect(stepOfPath('packages.add[3]')).toBe('packages');
+    expect(stepOfPath('appearance.wallpaperColor')).toBe('appearance');
+    expect(stepOfPath('system.hostname')).toBe('system');
+    expect(stepOfPath('firstBoot.scripts[0].content')).toBe('scripts');
+    expect(stepOfPath('')).toBe('review');
   });
 });

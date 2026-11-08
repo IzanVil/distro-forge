@@ -119,6 +119,17 @@ describe('validation errors', () => {
     await waitFor(() => expect(result.current.validation).toBe('unavailable'));
   });
 
+  it('keeps every message when several errors point at the same field', async () => {
+    const { result } = setup(async () => [
+      { path: 'firstBoot.scripts[0].content', message: 'Line 2: Couldn\'t find \'done\' (SC1061)' },
+      { path: 'firstBoot.scripts[0].content', message: 'Line 1: Unterminated loop (SC1073)' },
+    ]);
+    await waitFor(() => expect(result.current.validation).toBe('invalid'));
+    expect(result.current.errors['firstBoot.scripts[0].content']).toBe(
+      "Line 2: Couldn't find 'done' (SC1061)\nLine 1: Unterminated loop (SC1073)",
+    );
+  });
+
   it('shows errors handed to it, for example by a rejected build', () => {
     const { result } = setup(() => new Promise(() => {}));
     act(() => result.current.showErrors([{ path: 'packages.add[0]', message: 'Package "htopp" does not exist' }]));

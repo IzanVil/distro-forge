@@ -8,10 +8,26 @@ export type Route = { name: 'step'; step: StepId } | { name: 'build'; id: string
 
 const FIRST: Route = { name: 'step', step: 'base' };
 
+const FIELD_STEPS: Record<string, StepId> = {
+  name: 'base',
+  version: 'base',
+  base: 'base',
+  desktop: 'desktop',
+  packages: 'packages',
+  appearance: 'appearance',
+  system: 'system',
+  firstBoot: 'scripts',
+};
+
 const listeners = new Set<() => void>();
 
 function isStep(value: string): value is StepId {
   return (STEPS as readonly string[]).includes(value);
+}
+
+export function stepOfPath(path: string): StepId {
+  const field = /^[A-Za-z]+/.exec(path)?.[0];
+  return (field !== undefined ? FIELD_STEPS[field] : undefined) ?? 'review';
 }
 
 export function parseRoute(hash: string): Route {

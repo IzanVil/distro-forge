@@ -24,7 +24,8 @@
     "untitled": "Untitled distro",
     "base": "Debian {{release}}, {{arch}}",
     "back": "Back",
-    "next": "Next: {{step}}"
+    "next": "Next: {{step}}",
+    "hasErrors": "needs attention"
   },
   "steps": {
     "base": {
@@ -62,5 +63,193 @@
       "title": "Review and build",
       "lead": "Check your choices, then build the ISO and test that it boots."
     }
+  },
+  "common": {
+    "optional": "optional",
+    "kb": "{{value}} KB",
+    "mb": "{{value}} MB"
+  },
+  "errors": {
+    "offline": "Distro Forge cannot reach its server. Check that it is still running.",
+    "server": "The server could not complete the request: {{message}}"
+  },
+  "base": {
+    "name": {
+      "label": "Name",
+      "hint": "Shown on the build screen and used for the ISO file name."
+    },
+    "release": {
+      "label": "Debian release"
+    },
+    "releases": {
+      "trixie": {
+        "name": "Debian 13 trixie",
+        "description": "The current stable release. The safest choice."
+      },
+      "forky": {
+        "name": "Debian 14 forky",
+        "description": "Testing: newer software that changes from day to day."
+      },
+      "bookworm": {
+        "name": "Debian 12 bookworm",
+        "description": "The previous stable release, still receiving security updates."
+      }
+    },
+    "arch": {
+      "label": "Architecture",
+      "value": "amd64, 64-bit PC",
+      "hint": "Distro Forge builds for amd64 only in this version."
+    },
+    "mirror": {
+      "label": "Mirror",
+      "hint": "Packages are downloaded from this Debian mirror. deb.debian.org picks a nearby server automatically."
+    }
+  },
+  "desktop": {
+    "environment": "Desktop environment",
+    "manager": "Login screen",
+    "managerNone": "Without a desktop the system starts at a text console, so there is no login screen to choose.",
+    "environments": {
+      "kde": {
+        "name": "KDE Plasma",
+        "description": "A taskbar along the bottom and settings for almost everything."
+      },
+      "gnome": {
+        "name": "GNOME",
+        "description": "A clean top bar and an overview for windows and apps."
+      },
+      "xfce": {
+        "name": "Xfce",
+        "description": "Light and quick, a good fit for older hardware."
+      },
+      "none": {
+        "name": "No desktop",
+        "description": "Boots to a text console. The smallest image and the fastest build."
+      }
+    },
+    "managers": {
+      "sddm": {
+        "name": "SDDM",
+        "description": "The login screen made for KDE Plasma."
+      },
+      "gdm3": {
+        "name": "GDM",
+        "description": "The login screen made for GNOME."
+      },
+      "lightdm": {
+        "name": "LightDM",
+        "description": "A small login screen that works with any desktop."
+      },
+      "none": {
+        "name": "None",
+        "description": "Start at a text console and launch the desktop by hand."
+      }
+    }
+  },
+  "packages": {
+    "add": {
+      "title": "Add",
+      "search": "Search Debian packages to add",
+      "placeholder": "Name or description, for example htop",
+      "list": "Packages to add",
+      "empty": "No extra packages yet. Search above to add software to the image."
+    },
+    "remove": {
+      "title": "Remove",
+      "search": "Search packages to remove",
+      "placeholder": "For example nano",
+      "list": "Packages to remove",
+      "empty": "Nothing is removed. The image keeps the default packages of Debian and the desktop."
+    },
+    "chipRemove": "Remove {{name}} from the list",
+    "search": {
+      "results": "Search results",
+      "short": "Type at least two characters.",
+      "loading": "Searching the Debian archive…",
+      "none": "No package matches “{{query}}”.",
+      "addAnyway": "Add “{{name}}” anyway",
+      "added": "In the list",
+      "unavailable": "The package list is not available right now. You can still add exact package names."
+    }
+  },
+  "appearance": {
+    "none": {
+      "title": "No desktop, nothing to style",
+      "body": "The live system starts at a text console, so there is no theme, font or wallpaper to set.",
+      "action": "Choose a desktop"
+    },
+    "theme": {
+      "label": "Theme",
+      "hint": "Name of the desktop theme, for example Breeze or Adwaita."
+    },
+    "icons": {
+      "label": "Icon theme",
+      "hint": "Name of an installed icon theme."
+    },
+    "font": {
+      "label": "Interface font",
+      "hint": "Font family used across the desktop."
+    },
+    "wallpaper": {
+      "label": "Wallpaper colour",
+      "hint": "The live session starts with a plain wallpaper in this colour.",
+      "picker": "Pick the wallpaper colour"
+    },
+    "sample": "The quick brown fox jumps over the lazy dog",
+    "previewLabel": "Sketch of the desktop with these settings"
+  },
+  "system": {
+    "hostname": {
+      "label": "Hostname",
+      "hint": "The machine's name on the network. Lowercase letters, digits and hyphens."
+    },
+    "liveUser": {
+      "label": "Live user",
+      "hint": "The account the live session logs in with."
+    },
+    "timezone": {
+      "label": "Time zone",
+      "hint": "For example Europe/Madrid or UTC."
+    },
+    "keyboard": {
+      "label": "Keyboard layout",
+      "hint": "Layout code such as us, es or de."
+    },
+    "locale": {
+      "label": "Language and region",
+      "hint": "Locale such as en_US.UTF-8 or es_ES.UTF-8."
+    }
+  },
+  "scripts": {
+    "add": "Add script",
+    "empty": {
+      "title": "No first-boot scripts",
+      "body": "Scripts run as root, once, the first time the live system starts. Use them to install extras, enable services or change settings."
+    },
+    "name": {
+      "label": "Name",
+      "hint": "Lowercase letters, digits, _ and -. Scripts run in list order."
+    },
+    "content": {
+      "label": "Script",
+      "hint": "Runs with /bin/sh unless it starts with its own #! line. Windows line endings are fixed for you.",
+      "placeholder": "echo \"Hello from the first boot\""
+    },
+    "checked": "ShellCheck checks every script before the build starts. Errors block the build.",
+    "position": "Script {{position}}",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "delete": "Delete {{name}}"
+  },
+  "preview": {
+    "title": "Generated files",
+    "lead": "The live-build configuration for your choices. It updates as you edit.",
+    "files": "Files",
+    "contents": "Contents of {{path}}",
+    "loading": "Generating the configuration…",
+    "stale": "These files are from the last valid version. Fix the highlighted fields to update them.",
+    "failed": "The preview could not be generated.",
+    "show": "Generated files",
+    "invalid": "Fix the highlighted fields to see the generated files."
   }
 }

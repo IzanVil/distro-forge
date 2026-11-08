@@ -1,0 +1,47 @@
+import { useTranslation } from 'react-i18next';
+import { ChoiceCards } from '../components/ChoiceCards';
+import { TextField } from '../components/Field';
+import { RELEASES } from '../desktops';
+import { useBlueprint } from '../state';
+
+export function Base() {
+  const { t } = useTranslation();
+  const { blueprint, set } = useBlueprint();
+  return (
+    <div className="form">
+      <TextField
+        label={t('base.name.label')}
+        hint={t('base.name.hint')}
+        path="name"
+        value={blueprint.name}
+        onChange={(name) => set({ name })}
+      />
+      <ChoiceCards
+        legend={t('base.release.label')}
+        path="base.release"
+        value={blueprint.base.release}
+        columns={3}
+        options={RELEASES.map((release) => ({
+          value: release,
+          name: t(`base.releases.${release}.name`),
+          description: t(`base.releases.${release}.description`),
+        }))}
+        onChange={(release) => set({ base: { release } })}
+      />
+      <TextField
+        label={t('base.mirror.label')}
+        hint={t('base.mirror.hint')}
+        path="base.mirror"
+        type="url"
+        mono
+        value={blueprint.base.mirror}
+        onChange={(mirror) => set({ base: { mirror } })}
+      />
+      <div className="field">
+        <p className="field-label">{t('base.arch.label')}</p>
+        <p className="field-hint">{t('base.arch.hint')}</p>
+        <p className="field-static">{t('base.arch.value')}</p>
+      </div>
+    </div>
+  );
+}

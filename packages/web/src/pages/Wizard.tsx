@@ -1,23 +1,31 @@
-import { useEffect, useRef, type ComponentType } from 'react';
+import { useEffect, useMemo, useRef, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
-import { navigate, routeHref, STEPS, type StepId } from '../route';
+import { PreviewPanel } from '../components/PreviewPanel';
+import { navigate, routeHref, stepOfPath, STEPS, type StepId } from '../route';
 import { useBlueprint } from '../state';
+import { Appearance } from './Appearance';
+import { Base } from './Base';
+import { Desktop } from './Desktop';
+import { Packages } from './Packages';
+import { Scripts } from './Scripts';
+import { System } from './System';
 
 const Empty = () => null;
 
 const PAGES: Record<StepId, ComponentType> = {
-  base: Empty,
-  desktop: Empty,
-  packages: Empty,
-  appearance: Empty,
-  system: Empty,
-  scripts: Empty,
+  base: Base,
+  desktop: Desktop,
+  packages: Packages,
+  appearance: Appearance,
+  system: System,
+  scripts: Scripts,
   review: Empty,
 };
 
 export function Wizard({ step }: { step: StepId }) {
   const { t } = useTranslation();
-  const { blueprint } = useBlueprint();
+  const { blueprint, errors } = useBlueprint();
+  const flagged = useMemo(() => new Set(Object.keys(errors).map(stepOfPath)), [errors]);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
   const index = STEPS.indexOf(step);
@@ -59,6 +67,11 @@ export function Wizard({ step }: { step: StepId }) {
                     {i + 1}
                   </span>
                   <span className="steps-label">{t(`steps.${id}.nav`)}</span>
+                  {flagged.has(id) && (
+                    <span className="steps-flag">
+                      <span className="visually-hidden">{t('wizard.hasErrors')}</span>
+                    </span>
+                  )}
                 </a>
               </li>
             ))}
@@ -88,6 +101,7 @@ export function Wizard({ step }: { step: StepId }) {
           )}
         </footer>
       </main>
+      <PreviewPanel step={step} />
     </div>
   );
 }
