@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { navigate, routeHref } from '../route';
+import { DoctorChip } from './DoctorChip';
 import { LanguageSwitch } from './LanguageSwitch';
 import { ThemeSwitch } from './ThemeSwitch';
 
@@ -22,6 +23,7 @@ export function Header() {
         <span className="brand-name">{t('app.name')}</span>
       </a>
       <div className="topbar-tools">
+        <DoctorChip />
         <LanguageSwitch />
         <ThemeSwitch />
       </div>

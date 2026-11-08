@@ -7,6 +7,7 @@ import './styles/shell.css';
 import './styles/forms.css';
 import './styles/steps.css';
 import './styles/preview.css';
+import './styles/screens.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

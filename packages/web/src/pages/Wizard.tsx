@@ -7,10 +7,9 @@ import { Appearance } from './Appearance';
 import { Base } from './Base';
 import { Desktop } from './Desktop';
 import { Packages } from './Packages';
+import { Review } from './Review';
 import { Scripts } from './Scripts';
 import { System } from './System';
-
-const Empty = () => null;
 
 const PAGES: Record<StepId, ComponentType> = {
   base: Base,
@@ -19,7 +18,7 @@ const PAGES: Record<StepId, ComponentType> = {
   appearance: Appearance,
   system: System,
   scripts: Scripts,
-  review: Empty,
+  review: Review,
 };
 
 export function Wizard({ step }: { step: StepId }) {

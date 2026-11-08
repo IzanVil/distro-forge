@@ -251,5 +251,145 @@
     "failed": "No se pudo generar la vista previa.",
     "show": "Ficheros generados",
     "invalid": "Corrige los campos marcados para ver los ficheros generados."
+  },
+  "doctor": {
+    "title": "Comprobación del sistema",
+    "lead": "Distro Forge construye y prueba ISOs con herramientas instaladas en este equipo. Esto es lo que ha encontrado.",
+    "loading": "Comprobando tu sistema…",
+    "allOk": "Todo lo que necesita Distro Forge está listo.",
+    "problems": "Corrige los puntos marcados y vuelve a comprobar. No se puede construir hasta que pasen todas las comprobaciones.",
+    "ok": "Listo",
+    "missing": "Requiere atención",
+    "copy": "Copiar {{command}}",
+    "copied": "Copiado",
+    "recheck": "Volver a comprobar",
+    "continue": "Continuar al asistente",
+    "checks": {
+      "podman": {
+        "name": "Podman",
+        "purpose": "Ejecuta live-build en un contenedor, así no se instala nada en tu sistema.",
+        "fix": "Instala Podman:"
+      },
+      "podman-rootless": {
+        "name": "Podman sin root",
+        "purpose": "Las builds se ejecutan con tu propio usuario. Distro Forge nunca pide root.",
+        "fix": "Ejecuta Distro Forge con tu usuario normal, no como root, y dale a ese usuario IDs subordinados:"
+      },
+      "qemu": {
+        "name": "QEMU",
+        "purpose": "Arranca cada ISO nueva en una máquina virtual para comprobar que inicia.",
+        "fix": "Instala QEMU:"
+      },
+      "kvm": {
+        "name": "Aceleración KVM",
+        "purpose": "Permite que la prueba de arranque vaya a toda velocidad.",
+        "fix": "Activa la virtualización (VT-x o AMD-V) en la configuración del firmware y deja que tu usuario abra /dev/kvm; después cierra la sesión y vuelve a entrar:"
+      },
+      "disk": {
+        "name": "Espacio libre en disco",
+        "purpose": "Las builds necesitan al menos 10 GB libres donde Distro Forge guarda sus datos.",
+        "fix": "Libera espacio en la carpeta de datos. Borrar los contenedores y las imágenes que no se usan ayuda:"
+      },
+      "shellcheck": {
+        "name": "ShellCheck",
+        "purpose": "Revisa los scripts de primer arranque antes de que empiece una build.",
+        "fix": "Instala ShellCheck:"
+      }
+    },
+    "chip": {
+      "loading": "Comprobando el sistema",
+      "ok": "Listo para construir",
+      "problems": "Revisa la comprobación del sistema",
+      "failed": "Falló la comprobación del sistema"
+    }
+  },
+  "review": {
+    "summary": "Tu distro",
+    "edit": "Editar",
+    "editStep": "Editar {{step}}",
+    "none": "Ninguno",
+    "rows": {
+      "name": "Nombre",
+      "release": "Versión",
+      "mirror": "Mirror",
+      "desktop": "Escritorio",
+      "manager": "Inicio de sesión",
+      "added": "Se añaden",
+      "removed": "Se quitan",
+      "theme": "Tema",
+      "icons": "Iconos",
+      "font": "Fuente",
+      "wallpaper": "Fondo",
+      "hostname": "Nombre de la máquina",
+      "user": "Usuario live",
+      "timezone": "Zona horaria",
+      "keyboard": "Teclado",
+      "locale": "Idioma y región",
+      "scripts": "Scripts"
+    },
+    "build": "Construir ISO",
+    "starting": "Iniciando la build…",
+    "duration": "Una build tarda varios minutos, más con escritorio. Puedes cerrar esta pestaña: la build sigue en este equipo y su página conserva el progreso.",
+    "problems": "Corrige esto antes de construir",
+    "goTo": "Ir a {{step}}",
+    "blocked": {
+      "doctor": "No se puede construir hasta que pase la comprobación del sistema.",
+      "openDoctor": "Abrir la comprobación del sistema",
+      "invalid": "Hay elecciones que corregir primero.",
+      "checking": "Comprobando tus elecciones…",
+      "unavailable": "No se pudieron comprobar tus elecciones porque el servidor no respondió."
+    },
+    "failed": "La build no pudo empezar: {{message}}",
+    "lastBuild": "Abrir tu última build"
+  },
+  "progress": {
+    "phases": "Fases de la build",
+    "phase": {
+      "queued": "En cola",
+      "generating": "Configurar",
+      "building": "Construir",
+      "testing": "Prueba de arranque",
+      "done": "Lista"
+    },
+    "status": {
+      "queued": "Esperando a que termine la build anterior.",
+      "generating": "Escribiendo la configuración de live-build.",
+      "building": "Construyendo la imagen con live-build. Es la parte más larga.",
+      "testing": "Arrancando la ISO en QEMU para comprobar que inicia.",
+      "done": "Tu ISO está lista y arranca.",
+      "failed": "La build ha fallado.",
+      "cancelled": "La build se canceló."
+    },
+    "failed": {
+      "generating": "La build falló al escribir la configuración.",
+      "building": "La build falló al construir la imagen.",
+      "testing": "La ISO se construyó, pero no pasó la prueba de arranque."
+    },
+    "interrupted": "Distro Forge se detuvo mientras esta build estaba en marcha, así que la build se marcó como fallida. Vuelve a lanzarla cuando quieras.",
+    "kept": "La carpeta de trabajo de esta build se conserva para que puedas revisarla.",
+    "tail": "Últimas líneas del log",
+    "log": "Log de la build",
+    "logEmpty": "El log aparece aquí en cuanto la build empieza a escribirlo.",
+    "logTruncated": "Se muestran las últimas {{shown}} de {{total}} líneas.",
+    "follow": "Seguir el log",
+    "elapsed": "{{time}} transcurridos",
+    "cancel": "Cancelar build",
+    "cancelQuestion": "¿Detener esta build? Los paquetes ya descargados se quedan en la caché.",
+    "confirmCancel": "Detener la build",
+    "keepBuilding": "Seguir construyendo",
+    "cancelling": "Deteniendo…",
+    "download": "Descargar ISO",
+    "bootPassed": "Prueba de arranque superada",
+    "wizard": "Volver al asistente",
+    "retry": "Construir de nuevo",
+    "reconnecting": "Se perdió la conexión. Reconectando…",
+    "loading": "Cargando la build…",
+    "meta": "Debian {{release}}, {{desktop}}",
+    "missing": {
+      "title": "Esta build no existe",
+      "body": "Puede que se haya borrado o que la dirección no sea correcta.",
+      "action": "Volver al asistente"
+    },
+    "unreachable": "Reintentar"
   }
 }

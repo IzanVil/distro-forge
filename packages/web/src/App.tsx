@@ -1,15 +1,35 @@
 import { useEffect } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { Header } from './components/Header';
+import { DoctorProvider, useDoctor } from './doctor';
 import { i18n } from './i18n';
+import { Doctor } from './pages/Doctor';
+import { Progress } from './pages/Progress';
 import { Wizard } from './pages/Wizard';
-import { useRoute } from './route';
+import { navigate, useRoute } from './route';
 import { BlueprintProvider } from './state';
 import { applyTheme, storedTheme } from './theme';
+
+const DOCTOR_SHOWN_KEY = 'distro-forge.doctorShown';
+
+function useInitialDoctor(onWizard: boolean): void {
+  const { status, ok } = useDoctor();
+  useEffect(() => {
+    if (status === 'loading' || ok || !onWizard) return;
+    try {
+      if (window.sessionStorage.getItem(DOCTOR_SHOWN_KEY) !== null) return;
+      window.sessionStorage.setItem(DOCTOR_SHOWN_KEY, '1');
+    } catch {
+      return;
+    }
+    navigate({ name: 'doctor' });
+  }, [status, ok, onWizard]);
+}
 
 function Shell() {
   const { t } = useTranslation();
   const route = useRoute();
+  useInitialDoctor(route.name === 'step');
 
   useEffect(() => {
     document.title = t('app.name');
@@ -28,7 +48,9 @@ function Shell() {
         {t('shell.skip')}
       </a>
       <Header />
-      <Wizard step={route.name === 'step' ? route.step : 'base'} />
+      {route.name === 'step' && <Wizard step={route.step} />}
+      {route.name === 'build' && <Progress id={route.id} />}
+      {route.name === 'doctor' && <Doctor />}
     </div>
   );
 }
@@ -37,9 +59,11 @@ export function App() {
   useEffect(() => applyTheme(storedTheme()), []);
   return (
     <I18nextProvider i18n={i18n}>
-      <BlueprintProvider>
-        <Shell />
-      </BlueprintProvider>
+      <DoctorProvider>
+        <BlueprintProvider>
+          <Shell />
+        </BlueprintProvider>
+      </DoctorProvider>
     </I18nextProvider>
   );
 }

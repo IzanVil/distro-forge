@@ -25,6 +25,8 @@ export const ALL_OK: DoctorCheck[] = [
 export interface MockOptions {
   doctor?: DoctorCheck[];
   job?: Partial<Job>;
+  jobMissing?: boolean;
+  rejectBuild?: FieldError[];
 }
 
 export interface MockApi {
@@ -101,7 +103,7 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
     if (path === '/api/doctor') return route.fulfill({ json: options.doctor ?? ALL_OK });
     if (path === '/api/builds' && request.method() === 'POST') {
       const input = body();
-      const errors = serverErrors(input);
+      const errors = options.rejectBuild ?? serverErrors(input);
       if (errors.length > 0) return route.fulfill({ status: 400, json: { errors } });
       calls.builds.push(input as Blueprint);
       const job: Job = { id: JOB_ID, blueprint: input as Blueprint, state: 'queued', createdAt: new Date().toISOString(), ...options.job };
@@ -110,6 +112,7 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
     const build = /^\/api\/builds\/([^/]+)(\/cancel)?$/.exec(path);
     if (build !== null) {
       const id = decodeURIComponent(build[1] ?? '');
+      if (options.jobMissing === true) return route.fulfill({ status: 404, json: { error: 'Build not found' } });
       const job: Job = { id, blueprint: calls.builds.at(-1) ?? defaultBlueprint(), state: 'building', createdAt: new Date().toISOString(), ...options.job };
       if (build[2] !== undefined) {
         calls.cancels.push(id);

@@ -1,7 +1,7 @@
 import type { Blueprint, FieldError } from '@distro-forge/core';
-import type { DoctorCheck, Job, JobEvent, PackageInfo } from '@distro-forge/server';
+import type { DoctorCheck, Job, JobEvent, JobState, PackageInfo } from '@distro-forge/server';
 
-export type { DoctorCheck, Job, JobEvent, PackageInfo };
+export type { DoctorCheck, Job, JobEvent, JobState, PackageInfo };
 
 export type ConnectionStatus = 'open' | 'reconnecting';
 

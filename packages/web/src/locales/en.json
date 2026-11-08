@@ -251,5 +251,145 @@
     "failed": "The preview could not be generated.",
     "show": "Generated files",
     "invalid": "Fix the highlighted fields to see the generated files."
+  },
+  "doctor": {
+    "title": "System check",
+    "lead": "Distro Forge builds and tests ISOs with tools installed on this computer. This is what it found.",
+    "loading": "Checking your system…",
+    "allOk": "Everything Distro Forge needs is ready.",
+    "problems": "Fix the items marked below, then check again. Building stays off until every check passes.",
+    "ok": "Ready",
+    "missing": "Needs attention",
+    "copy": "Copy {{command}}",
+    "copied": "Copied",
+    "recheck": "Check again",
+    "continue": "Continue to the wizard",
+    "checks": {
+      "podman": {
+        "name": "Podman",
+        "purpose": "Runs live-build in a container, so nothing gets installed on your system.",
+        "fix": "Install Podman:"
+      },
+      "podman-rootless": {
+        "name": "Podman without root",
+        "purpose": "Builds run as your own user. Distro Forge never asks for root.",
+        "fix": "Run Distro Forge as your normal user, not as root, and give that user subordinate IDs:"
+      },
+      "qemu": {
+        "name": "QEMU",
+        "purpose": "Boots every new ISO in a virtual machine to check that it starts.",
+        "fix": "Install QEMU:"
+      },
+      "kvm": {
+        "name": "KVM acceleration",
+        "purpose": "Lets the boot test run at full speed.",
+        "fix": "Turn on virtualization (VT-x or AMD-V) in the firmware settings and let your user open /dev/kvm, then log out and back in:"
+      },
+      "disk": {
+        "name": "Free disk space",
+        "purpose": "Builds need at least 10 GB free where Distro Forge keeps its data.",
+        "fix": "Free up space in the data folder. Removing unused containers and images helps:"
+      },
+      "shellcheck": {
+        "name": "ShellCheck",
+        "purpose": "Checks first-boot scripts for errors before a build starts.",
+        "fix": "Install ShellCheck:"
+      }
+    },
+    "chip": {
+      "loading": "Checking the system",
+      "ok": "Ready to build",
+      "problems": "Fix the system check",
+      "failed": "System check failed"
+    }
+  },
+  "review": {
+    "summary": "Your distro",
+    "edit": "Edit",
+    "editStep": "Edit {{step}}",
+    "none": "None",
+    "rows": {
+      "name": "Name",
+      "release": "Release",
+      "mirror": "Mirror",
+      "desktop": "Desktop",
+      "manager": "Login screen",
+      "added": "Added",
+      "removed": "Removed",
+      "theme": "Theme",
+      "icons": "Icons",
+      "font": "Font",
+      "wallpaper": "Wallpaper",
+      "hostname": "Hostname",
+      "user": "Live user",
+      "timezone": "Time zone",
+      "keyboard": "Keyboard",
+      "locale": "Language and region",
+      "scripts": "Scripts"
+    },
+    "build": "Build ISO",
+    "starting": "Starting the build…",
+    "duration": "A build takes several minutes, longer with a desktop. You can close this tab: the build keeps running on this computer and its page keeps the progress.",
+    "problems": "Fix these before building",
+    "goTo": "Go to {{step}}",
+    "blocked": {
+      "doctor": "Building is off until the system check passes.",
+      "openDoctor": "Open the system check",
+      "invalid": "Some choices need fixing first.",
+      "checking": "Checking your choices…",
+      "unavailable": "Your choices could not be checked because the server did not answer."
+    },
+    "failed": "The build could not start: {{message}}",
+    "lastBuild": "Open your last build"
+  },
+  "progress": {
+    "phases": "Build phases",
+    "phase": {
+      "queued": "Queued",
+      "generating": "Configure",
+      "building": "Build",
+      "testing": "Boot test",
+      "done": "Ready"
+    },
+    "status": {
+      "queued": "Waiting for the build ahead of it to finish.",
+      "generating": "Writing the live-build configuration.",
+      "building": "Building the image with live-build. This is the longest part.",
+      "testing": "Booting the ISO in QEMU to check that it starts.",
+      "done": "Your ISO is ready, and it boots.",
+      "failed": "The build failed.",
+      "cancelled": "The build was cancelled."
+    },
+    "failed": {
+      "generating": "The build failed while writing the configuration.",
+      "building": "The build failed while building the image.",
+      "testing": "The ISO was built but did not pass the boot test."
+    },
+    "interrupted": "Distro Forge stopped while this build was running, so the build was marked as failed. Start it again when you are ready.",
+    "kept": "The work folder of this build is kept so you can look into it.",
+    "tail": "Last lines of the log",
+    "log": "Build log",
+    "logEmpty": "The log appears here as soon as the build starts writing it.",
+    "logTruncated": "Showing the last {{shown}} of {{total}} lines.",
+    "follow": "Follow the log",
+    "elapsed": "{{time}} elapsed",
+    "cancel": "Cancel build",
+    "cancelQuestion": "Stop this build? Packages already downloaded stay in the cache.",
+    "confirmCancel": "Stop the build",
+    "keepBuilding": "Keep building",
+    "cancelling": "Stopping…",
+    "download": "Download ISO",
+    "bootPassed": "Boot test passed",
+    "wizard": "Back to the wizard",
+    "retry": "Build again",
+    "reconnecting": "Connection lost. Reconnecting…",
+    "loading": "Loading the build…",
+    "meta": "Debian {{release}}, {{desktop}}",
+    "missing": {
+      "title": "This build does not exist",
+      "body": "It may have been removed, or the address is not right.",
+      "action": "Back to the wizard"
+    },
+    "unreachable": "Try again"
   }
 }
