@@ -1,0 +1,66 @@
+{
+  "app": {
+    "name": "Distro Forge"
+  },
+  "shell": {
+    "skip": "Saltar al contenido",
+    "home": "Distro Forge, volver al primer paso"
+  },
+  "language": {
+    "label": "Idioma",
+    "en": "English",
+    "es": "Español",
+    "enShort": "EN",
+    "esShort": "ES"
+  },
+  "theme": {
+    "label": "Esquema de color",
+    "system": "Igual que el sistema",
+    "light": "Claro",
+    "dark": "Oscuro"
+  },
+  "wizard": {
+    "steps": "Pasos",
+    "untitled": "Distro sin nombre",
+    "base": "Debian {{release}}, {{arch}}",
+    "back": "Atrás",
+    "next": "Siguiente: {{step}}"
+  },
+  "steps": {
+    "base": {
+      "nav": "Base",
+      "title": "Base de Debian",
+      "lead": "Elige la versión de Debian y el mirror del que se descargan los paquetes."
+    },
+    "desktop": {
+      "nav": "Escritorio",
+      "title": "Escritorio",
+      "lead": "Elige un entorno de escritorio y la pantalla de inicio de sesión que lo arranca, o arranca directamente en una consola."
+    },
+    "packages": {
+      "nav": "Paquetes",
+      "title": "Paquetes",
+      "lead": "Añade software del archivo de Debian y quita los paquetes que no quieras en la imagen."
+    },
+    "appearance": {
+      "nav": "Apariencia",
+      "title": "Apariencia",
+      "lead": "Elige el tema, los iconos, la fuente y el color de fondo con los que arranca la sesión live."
+    },
+    "system": {
+      "nav": "Sistema",
+      "title": "Sistema",
+      "lead": "Pon nombre a la máquina y al usuario live, y elige la zona horaria, el teclado y el idioma."
+    },
+    "scripts": {
+      "nav": "Scripts",
+      "title": "Scripts de primer arranque",
+      "lead": "Scripts de shell que se ejecutan una sola vez, en orden, la primera vez que arranca el sistema."
+    },
+    "review": {
+      "nav": "Revisar",
+      "title": "Revisar y construir",
+      "lead": "Repasa tus elecciones, construye la ISO y comprueba que arranca."
+    }
+  }
+}

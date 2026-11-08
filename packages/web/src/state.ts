@@ -1,0 +1,129 @@
+import { BLUEPRINT_VERSION, defaultBlueprint, type Blueprint, type FieldError } from '@distro-forge/core';
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { api } from './api';
+import { readStored, writeStored } from './storage';
+
+export const DRAFT_KEY = 'distro-forge.draft';
+
+export type DeepPartial<T> = T extends readonly unknown[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
+
+export type Validation = 'pending' | 'valid' | 'invalid' | 'unavailable';
+
+export interface BlueprintState {
+  blueprint: Blueprint;
+  set(patch: DeepPartial<Blueprint>): void;
+  reset(): void;
+  errors: Record<string, string>;
+  validation: Validation;
+  showErrors(errors: FieldError[]): void;
+}
+
+type Validate = (bp: Blueprint) => Promise<FieldError[]>;
+
+const DEFAULT_VALIDATE_DELAY_MS = 400;
+
+const BlueprintContext = createContext<BlueprintState | undefined>(undefined);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function sameKind(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a)) return Array.isArray(b);
+  if (isRecord(a)) return isRecord(b);
+  return typeof a === typeof b;
+}
+
+export function merge<T>(base: T, patch: NoInfer<DeepPartial<T>>): T {
+  if (!isRecord(base) || !isRecord(patch)) return patch as T;
+  const result: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue;
+    const current = result[key];
+    result[key] = isRecord(current) && isRecord(value) ? merge(current, value) : value;
+  }
+  return result as T;
+}
+
+function restore<T>(base: T, saved: unknown): T {
+  if (!isRecord(base)) return sameKind(base, saved) ? (saved as T) : base;
+  if (!isRecord(saved)) return base;
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(base)) result[key] = key in saved ? restore(value, saved[key]) : value;
+  return result as T;
+}
+
+function loadDraft(): Blueprint {
+  const raw = readStored(DRAFT_KEY);
+  if (raw === null) return defaultBlueprint();
+  try {
+    const saved: unknown = JSON.parse(raw);
+    if (!isRecord(saved) || saved.version !== BLUEPRINT_VERSION) return defaultBlueprint();
+    return restore(defaultBlueprint(), saved);
+  } catch {
+    return defaultBlueprint();
+  }
+}
+
+function byPath(errors: FieldError[]): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const { path, message } of errors) map[path] ??= message;
+  return map;
+}
+
+export function BlueprintProvider({
+  children,
+  validate = api.validate,
+  validateDelayMs = DEFAULT_VALIDATE_DELAY_MS,
+}: {
+  children?: ReactNode;
+  validate?: Validate;
+  validateDelayMs?: number;
+}) {
+  const [blueprint, setBlueprint] = useState<Blueprint>(loadDraft);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [validation, setValidation] = useState<Validation>('pending');
+  const latest = useRef(0);
+
+  useEffect(() => {
+    writeStored(DRAFT_KEY, JSON.stringify(blueprint));
+  }, [blueprint]);
+
+  useEffect(() => {
+    const ticket = ++latest.current;
+    setValidation('pending');
+    const timer = setTimeout(() => {
+      validate(blueprint).then(
+        (found) => {
+          if (ticket !== latest.current) return;
+          setErrors(byPath(found));
+          setValidation(found.length === 0 ? 'valid' : 'invalid');
+        },
+        () => {
+          if (ticket === latest.current) setValidation('unavailable');
+        },
+      );
+    }, validateDelayMs);
+    return () => clearTimeout(timer);
+  }, [blueprint, validate, validateDelayMs]);
+
+  const set = useCallback((patch: DeepPartial<Blueprint>) => setBlueprint((current) => merge(current, patch)), []);
+  const reset = useCallback(() => setBlueprint(defaultBlueprint()), []);
+  const showErrors = useCallback((found: FieldError[]) => {
+    latest.current += 1;
+    setErrors(byPath(found));
+    setValidation(found.length === 0 ? 'valid' : 'invalid');
+  }, []);
+
+  const value = useMemo<BlueprintState>(
+    () => ({ blueprint, set, reset, errors, validation, showErrors }),
+    [blueprint, set, reset, errors, validation, showErrors],
+  );
+  return createElement(BlueprintContext.Provider, { value }, children);
+}
+
+export function useBlueprint(): BlueprintState {
+  const state = useContext(BlueprintContext);
+  if (state === undefined) throw new Error('useBlueprint must be used inside BlueprintProvider');
+  return state;
+}

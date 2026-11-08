@@ -1,0 +1,66 @@
+{
+  "app": {
+    "name": "Distro Forge"
+  },
+  "shell": {
+    "skip": "Skip to content",
+    "home": "Distro Forge, back to the first step"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "es": "Español",
+    "enShort": "EN",
+    "esShort": "ES"
+  },
+  "theme": {
+    "label": "Colour scheme",
+    "system": "Match the system",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "wizard": {
+    "steps": "Steps",
+    "untitled": "Untitled distro",
+    "base": "Debian {{release}}, {{arch}}",
+    "back": "Back",
+    "next": "Next: {{step}}"
+  },
+  "steps": {
+    "base": {
+      "nav": "Base",
+      "title": "Debian base",
+      "lead": "Choose the Debian release and the mirror that packages are downloaded from."
+    },
+    "desktop": {
+      "nav": "Desktop",
+      "title": "Desktop",
+      "lead": "Pick a desktop environment and the login screen that starts it, or boot straight to a console."
+    },
+    "packages": {
+      "nav": "Packages",
+      "title": "Packages",
+      "lead": "Add software from the Debian archive and remove packages you do not want in the image."
+    },
+    "appearance": {
+      "nav": "Appearance",
+      "title": "Appearance",
+      "lead": "Set the theme, icons, font and wallpaper colour that the live session starts with."
+    },
+    "system": {
+      "nav": "System",
+      "title": "System",
+      "lead": "Name the machine and the live user, and set the time zone, keyboard and language."
+    },
+    "scripts": {
+      "nav": "Scripts",
+      "title": "First-boot scripts",
+      "lead": "Shell scripts that run once, in order, the first time the system starts."
+    },
+    "review": {
+      "nav": "Review",
+      "title": "Review and build",
+      "lead": "Check your choices, then build the ISO and test that it boots."
+    }
+  }
+}
