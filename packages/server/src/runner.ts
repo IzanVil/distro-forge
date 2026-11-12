@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { runBuild, BuildOptions } from '@distro-forge/builder';
 import { BOOT_MARKER, type generateTree } from '@distro-forge/core';
 import type { bootTest, BootTestOptions, BootTestResult } from '@distro-forge/tester';
+import { buildCacheDir } from './build-cache.js';
 import type { Job, JobState, JobStore } from './store.js';
 
 export type JobEvent =
@@ -140,11 +141,11 @@ export class JobRunner {
     if (job?.state === 'queued') await this.setState(job, 'cancelled');
   }
 
-  private buildOptions(workDir: string, signal: AbortSignal): BuildOptions {
+  private buildOptions(job: Job, workDir: string, signal: AbortSignal): BuildOptions {
     const { podmanBin, image } = this.deps;
     return {
       workDir,
-      cacheDir: join(this.deps.dataDir, 'cache'),
+      cacheDir: buildCacheDir(this.deps.dataDir, job.blueprint.base),
       signal,
       ...(podmanBin === undefined ? {} : { podmanBin }),
       ...(image === undefined ? {} : { image }),
@@ -182,7 +183,7 @@ export class JobRunner {
       if (running.cancelled) return await this.setState(job, 'cancelled');
       await mkdir(paths.work, { recursive: true });
       let builtIso: string | undefined;
-      for await (const event of this.deps.build(tree, this.buildOptions(paths.work, running.controller.signal))) {
+      for await (const event of this.deps.build(tree, this.buildOptions(job, paths.work, running.controller.signal))) {
         if (event.type === 'log') await this.log(id, event.line);
         else if (event.type === 'phase') await this.log(id, `distro-forge: ${event.phase}`);
         else if (event.type === 'done') builtIso = event.isoPath;

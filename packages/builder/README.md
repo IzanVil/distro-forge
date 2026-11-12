@@ -13,7 +13,7 @@ runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGenerator<BuildEvent>
 | Field | Meaning |
 |---|---|
 | `workDir` | Directory the tree is written to and mounted at `/build`. The ISO ends up here. |
-| `cacheDir` | Shared package cache, mounted at `/cache`, copied into `/build/cache` before the build and saved back afterwards (also on failure). |
+| `cacheDir` | Cache shared between builds of the same release, architecture and mirror, mounted at `/cache`, copied into `/build/cache` before the build and saved back afterwards (also on failure). Never share one directory between different releases, architectures or mirrors. |
 | `image` | Builder image. Default `localhost/distro-forge-builder:latest`; built from `containers/Containerfile` when missing. |
 | `lbCommand` | Replaces the whole container command (used by tests with a fake `lb`). |
 | `podmanBin` | Podman executable. Default `podman`. |
@@ -49,6 +49,7 @@ Findings that shaped this package:
 
 - **Cache location.** live-build keeps its package cache in `<build>/cache` (`packages.bootstrap`, `packages.chroot`, `packages.binary`, about 500 MB), not in `/var/cache/apt`.
 - **No separate cache mount inside `/build`.** live-build restores cached packages with hard links (`cp -l`) from `cache/` into `chroot/`. Hard links cannot cross mount points, so mounting the shared cache at `/build/cache` fails with `Invalid cross-device link` as soon as the cache is warm. The shared cache is therefore mounted at `/cache` and copied in and out with `cp -a --reflink=auto` (nearly free on btrfs). Measured: cold cache 427 s, warm cache 265 s for a build without desktop.
+- **One cache per release, architecture and mirror.** The cache also holds live-build's bootstrap stage (`cache/bootstrap`, a whole base system), and `lb bootstrap_cache restore` copies it back whenever the directory exists, without checking which distribution it was made for. Reproduced: a `forky` build followed by a `trixie` build on the same cache produced a "trixie" ISO whose base system was forky (`/etc/os-release` forky/sid, libc6 and systemd from forky, only the kernel from trixie). The caller must pass a different `cacheDir` for each combination; the server does it with `buildCacheDir` (`<dataDir>/cache/<release>-<arch>-<hash>`).
 - **SELinux.** Volumes need `:Z` (private) or `:z` (shared) labels on Fedora.
 - **Ownership.** `workDir/chroot` contains files owned by sub-UIDs that the host user cannot delete directly. Remove a work directory with `podman unshare rm -rf <workDir>`.
 - **Output order.** Container stdout and stderr travel on separate pipes, so the container command merges them at the source (`exec 2>&1`) to keep log lines in order.

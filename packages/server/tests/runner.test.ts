@@ -1,9 +1,10 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { BOOT_MARKER, defaultBlueprint, generateTree } from '@distro-forge/core';
 import type { BuildEvent, BuildOptions } from '@distro-forge/builder';
 import type { BootTestOptions, BootTestResult } from '@distro-forge/tester';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildCacheDir } from '../src/build-cache.js';
 import { JobRunner, type JobEvent, type JobRunnerDeps } from '../src/runner.js';
 import { JobStore, type JobState } from '../src/store.js';
 import { FAKE_PODMAN, fakePodmanLog, tempDir } from './helpers.js';
@@ -17,6 +18,21 @@ function successfulBuild(lines: string[] = ['lb bootstrap', 'lb chroot']): FakeB
     const iso = join(opts.workDir, 'live-image-amd64.hybrid.iso');
     writeFileSync(iso, 'ISO');
     yield { type: 'done', isoPath: iso };
+  };
+}
+
+function liveBuildLike(): FakeBuild {
+  return async function* (tree, opts) {
+    const release = /--distribution (\S+)/.exec(tree.get('auto/config') ?? '')?.[1] ?? 'unknown';
+    const cached = join(opts.cacheDir, 'bootstrap');
+    if (existsSync(cached)) {
+      yield { type: 'log', line: `restored the bootstrap of ${readFileSync(cached, 'utf8')} for ${release}` };
+    } else {
+      mkdirSync(opts.cacheDir, { recursive: true });
+      writeFileSync(cached, release);
+      yield { type: 'log', line: `bootstrapped ${release}` };
+    }
+    yield* successfulBuild([])(tree, opts);
   };
 }
 
@@ -67,7 +83,7 @@ describe('JobRunner', () => {
     expect(existsSync(store.paths(job.id).work)).toBe(false);
   });
 
-  it('passes the job directories, shared cache, marker and options to the builder and the boot test', async () => {
+  it('passes the job directories, the cache of its release, marker and options to the builder and the boot test', async () => {
     let buildOptions: BuildOptions | undefined;
     let testOptions: BootTestOptions | undefined;
     const build: FakeBuild = (tree, opts) => {
@@ -88,7 +104,7 @@ describe('JobRunner', () => {
     runner.enqueue(job.id);
     await runner.whenIdle();
     expect(buildOptions?.workDir).toBe(store.paths(job.id).work);
-    expect(buildOptions?.cacheDir).toBe(join(dataDir, 'cache'));
+    expect(buildOptions?.cacheDir).toBe(buildCacheDir(dataDir, job.blueprint.base));
     expect(buildOptions?.podmanBin).toBe('/opt/podman');
     expect(buildOptions?.signal).toBeInstanceOf(AbortSignal);
     expect(testOptions).toEqual({
@@ -98,6 +114,39 @@ describe('JobRunner', () => {
       workDir: join(store.paths(job.id).out, 'boot'),
       kvm: false,
     });
+  });
+
+  it('gives each release its own build cache, so one never restores the bootstrap of another', async () => {
+    const cacheDirs: string[] = [];
+    const build: FakeBuild = (tree, opts) => {
+      cacheDirs.push(opts.cacheDir);
+      return liveBuildLike()(tree, opts);
+    };
+    const { dataDir, store, runner } = setup({ build });
+    const run = async (change: (bp: Blueprint) => void): Promise<string[]> => {
+      const bp = defaultBlueprint();
+      change(bp);
+      const job = await store.create(bp);
+      runner.enqueue(job.id);
+      await runner.whenIdle();
+      expect((await store.get(job.id))?.state).toBe('done');
+      return store.readLog(job.id);
+    };
+    const forky = await run((bp) => (bp.base.release = 'forky'));
+    const trixie = await run((bp) => (bp.base.release = 'trixie'));
+    const forkyAgain = await run((bp) => (bp.base.release = 'forky'));
+    const otherMirror = await run((bp) => {
+      bp.base.release = 'trixie';
+      bp.base.mirror = 'http://ftp.es.debian.org/debian';
+    });
+    expect(forky).toContain('bootstrapped forky');
+    expect(trixie).toContain('bootstrapped trixie');
+    expect(forkyAgain).toContain('restored the bootstrap of forky for forky');
+    expect(otherMirror).toContain('bootstrapped trixie');
+    expect(cacheDirs[0]).not.toBe(cacheDirs[1]);
+    expect(cacheDirs[2]).toBe(cacheDirs[0]);
+    expect(new Set(cacheDirs).size).toBe(3);
+    for (const dir of cacheDirs) expect(dirname(dir)).toBe(join(dataDir, 'cache'));
   });
 
   it('stores build output in the job log and streams it with increasing sequence numbers', async () => {
