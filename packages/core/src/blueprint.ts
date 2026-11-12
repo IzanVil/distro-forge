@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 export const BLUEPRINT_VERSION = 1;
+export const DEFAULT_RELEASE = 'trixie';
+export const DEFAULT_MIRROR = 'http://deb.debian.org/debian';
 
 const HOSTNAME_LABEL = '[a-z0-9](?:[a-z0-9-]*[a-z0-9])?';
 const HOSTNAME_PATTERN = new RegExp(`^(?=.{1,63}$)${HOSTNAME_LABEL}(?:\\.${HOSTNAME_LABEL})*$`);
@@ -122,7 +124,7 @@ export function defaultBlueprint(): Blueprint {
   return {
     version: BLUEPRINT_VERSION,
     name: 'Distro Forge',
-    base: { release: 'trixie', arch: 'amd64', mirror: 'http://deb.debian.org/debian' },
+    base: { release: DEFAULT_RELEASE, arch: 'amd64', mirror: DEFAULT_MIRROR },
     desktop: { environment: 'kde', displayManager: 'sddm' },
     packages: { add: [], remove: [] },
     appearance: { theme: 'Breeze', icons: 'breeze-dark', font: 'Noto Sans', wallpaperColor: '#1e1e2e' },

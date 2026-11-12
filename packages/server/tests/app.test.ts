@@ -70,6 +70,7 @@ interface Setup {
   fetchImpl?: typeof fetch;
   doctor?: typeof runDoctor;
   shellcheckBin?: string;
+  index?: PackageIndex;
 }
 
 let current: { app: FastifyInstance; runner: JobRunner; sockets: WebSocket[] } | undefined;
@@ -86,12 +87,14 @@ function setup(opts: Setup = {}) {
     dataDir,
   });
   const fetch = fixtureFetch();
-  const index = new PackageIndex({
-    cacheDir: join(dataDir, 'package-index'),
-    mirror: 'http://mirror.test/debian',
-    release: 'trixie',
-    fetchImpl: opts.fetchImpl ?? fetch.impl,
-  });
+  const index =
+    opts.index ??
+    new PackageIndex({
+      cacheDir: join(dataDir, 'package-index'),
+      mirror: 'http://mirror.test/debian',
+      release: 'trixie',
+      fetchImpl: opts.fetchImpl ?? fetch.impl,
+    });
   const app = createApp({
     store,
     runner,
@@ -254,6 +257,21 @@ describe('POST /api/builds', () => {
     const { app } = setup();
     const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['editor'])));
     expect(res.statusCode).toBe(201);
+  });
+
+  it('checks packages of the default Blueprint with an index created without naming a release or a mirror', async () => {
+    const fetched = fixtureFetch();
+    const index = new PackageIndex({ cacheDir: tempDir(), fetchImpl: fetched.impl });
+    const { release, mirror } = defaultBlueprint().base;
+    expect(index.release).toBe(release);
+    const { app, store } = setup({ index });
+    const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['vimm'])));
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({
+      errors: [{ path: 'packages.add[0]', message: `Package "vimm" does not exist in Debian ${release} (main)` }],
+    });
+    expect(fetched.calls).toEqual([`${mirror}/dists/${release}/main/binary-amd64/Packages.gz`]);
+    expect(await store.list()).toEqual([]);
   });
 
   it('skips the package check for a release the index does not cover', async () => {

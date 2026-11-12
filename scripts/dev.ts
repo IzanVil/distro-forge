@@ -20,11 +20,7 @@ const dataDir = resolveDataDir();
 const store = new JobStore(dataDir);
 await store.recoverInterrupted();
 const runner = new JobRunner({ store, generate: generateTree, build: runBuild, test: bootTest, dataDir });
-const index = new PackageIndex({
-  cacheDir: join(dataDir, 'package-index'),
-  mirror: 'http://deb.debian.org/debian',
-  release: 'trixie',
-});
+const index = new PackageIndex({ cacheDir: join(dataDir, 'package-index') });
 const app = createApp({ store, runner, index, doctor: runDoctor, validateScripts });
 await app.listen({ host: '127.0.0.1', port });
 for (const job of (await store.list()).reverse()) {

@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gunzip } from 'node:zlib';
+import { DEFAULT_MIRROR, DEFAULT_RELEASE } from '@distro-forge/core';
 
 export interface PackageInfo {
   name: string;
@@ -12,8 +13,8 @@ export interface PackageInfo {
 
 export interface PackageIndexOptions {
   cacheDir: string;
-  mirror: string;
-  release: string;
+  mirror?: string;
+  release?: string;
   fetchImpl?: typeof fetch;
   now?: () => number;
 }
@@ -115,9 +116,10 @@ export class PackageIndex {
   private pending: Promise<void> | undefined;
 
   constructor(opts: PackageIndexOptions) {
-    this.release = opts.release;
+    this.release = opts.release ?? DEFAULT_RELEASE;
     this.cacheDir = opts.cacheDir;
-    this.url = `${opts.mirror.replace(/\/+$/, '')}/dists/${opts.release}/main/binary-amd64/Packages.gz`;
+    const mirror = (opts.mirror ?? DEFAULT_MIRROR).replace(/\/+$/, '');
+    this.url = `${mirror}/dists/${this.release}/main/binary-amd64/Packages.gz`;
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.now = opts.now ?? Date.now;
   }
