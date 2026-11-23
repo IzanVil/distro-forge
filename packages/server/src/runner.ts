@@ -146,6 +146,7 @@ export class JobRunner {
     return {
       workDir,
       cacheDir: buildCacheDir(this.deps.dataDir, job.blueprint.base),
+      id: job.id,
       signal,
       ...(podmanBin === undefined ? {} : { podmanBin }),
       ...(image === undefined ? {} : { image }),

@@ -83,6 +83,19 @@ describe('JobRunner', () => {
     expect(existsSync(store.paths(job.id).work)).toBe(false);
   });
 
+  it('gives the builder the job id, so the build container carries the same id as the build address', async () => {
+    const ids: (string | undefined)[] = [];
+    const build: FakeBuild = (tree, opts) => {
+      ids.push(opts.id);
+      return successfulBuild()(tree, opts);
+    };
+    const { store, runner } = setup({ build });
+    const job = await store.create(defaultBlueprint());
+    runner.enqueue(job.id);
+    await runner.whenIdle();
+    expect(ids).toEqual([job.id]);
+  });
+
   it('passes the job directories, the cache of its release, marker and options to the builder and the boot test', async () => {
     let buildOptions: BuildOptions | undefined;
     let testOptions: BootTestOptions | undefined;

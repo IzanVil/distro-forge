@@ -186,6 +186,27 @@ describe('runBuild with podman', () => {
     expect(events).toContainEqual({ type: 'log', line: 'STEP 1/2: FROM docker.io/library/debian:trixie' });
   });
 
+  it('names the container after the build id, so podman ps shows the same id as the build', async () => {
+    const opts = podmanOptions({ id: '5c57cc04-42eb-43f3-b0a4-8a5647305615' });
+    const events = await collect(runBuild(TREE, opts));
+    expect(events.at(-1)?.type).toBe('done');
+    const run = podmanCalls(opts.log).find((call) => call[0] === 'run') ?? [];
+    expect(run[run.indexOf('--name') + 1]).toBe('distro-forge-build-5c57cc04-42eb-43f3-b0a4-8a5647305615');
+  });
+
+  it('removes the container named after the build id when cancelled', async () => {
+    vi.stubEnv('FAKE_PODMAN_MODE', 'hang');
+    const controller = new AbortController();
+    const opts = podmanOptions({ id: 'job-1', signal: controller.signal });
+    const events = await collect(runBuild(TREE, opts), (event) => {
+      if (event.type === 'phase' && event.phase === 'building') {
+        setTimeout(() => controller.abort(), 200);
+      }
+    });
+    expect(events.at(-1)).toEqual({ type: 'cancelled' });
+    expect(podmanCalls(opts.log)).toContainEqual(['rm', '--force', '--time', '0', 'distro-forge-build-job-1']);
+  });
+
   it('removes the named container when cancelled', async () => {
     vi.stubEnv('FAKE_PODMAN_MODE', 'hang');
     const controller = new AbortController();

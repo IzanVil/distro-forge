@@ -9,6 +9,7 @@ import { isLaterPhase, phaseFromLine, type BuildEvent, type BuildPhase } from '.
 export interface BuildOptions {
   workDir: string;
   cacheDir: string;
+  id?: string;
   image?: string;
   lbCommand?: string[];
   podmanBin?: string;
@@ -170,7 +171,7 @@ export async function* runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGene
         yield { type: 'cancelled' };
         return;
       }
-      containerName = `${CONTAINER_PREFIX}${randomUUID()}`;
+      containerName = `${CONTAINER_PREFIX}${opts.id ?? randomUUID()}`;
       command = [podman, ...containerRunArgs(opts, containerName, image)];
     }
 
