@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, isoUrl, type Job, type JobEvent } from '../api';
+import { api, ApiError, isoUrl, serverUnreachable, type Job, type JobEvent } from '../api';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
 import { applyEvent, formatElapsed, isRunning, LogBuffer, PHASES, viewOfJob, type BuildView, type Phase } from '../progress';
@@ -11,7 +11,7 @@ import { writeStored } from '../storage';
 const LOG_LIMIT = 1500;
 const FAILED_PHASES = ['generating', 'building', 'testing'] as const;
 
-type Load = { status: 'loading' } | { status: 'ready'; job: Job } | { status: 'missing' } | { status: 'unreachable'; offline: boolean };
+type Load = { status: 'loading' } | { status: 'ready'; job: Job } | { status: 'missing' } | { status: 'unreachable'; offline: boolean; message: string };
 
 function phaseIndex(view: BuildView): number {
   if (view.state === 'done') return PHASES.length - 1;
@@ -312,7 +312,7 @@ export function Progress({ id }: { id: string }) {
       (error: unknown) => {
         if (!active) return;
         if (error instanceof ApiError && error.status === 404) setLoad({ status: 'missing' });
-        else setLoad({ status: 'unreachable', offline: error instanceof ApiError && error.status === 0 });
+        else setLoad({ status: 'unreachable', offline: serverUnreachable(error), message: error instanceof Error ? error.message : String(error) });
       },
     );
     return () => {
@@ -356,7 +356,7 @@ export function Progress({ id }: { id: string }) {
       <main id="main" className="page page-narrow">
         <p className="notice notice-danger" role="alert">
           <Icon name="alert" size={16} />
-          {load.offline ? t('errors.offline') : t('progress.status.failed')}
+          {load.offline ? t('errors.offline') : t('progress.loadFailed', { message: load.message })}
         </p>
         <div className="page-actions">
           <button type="button" className="button button-secondary" onClick={() => setAttempt((n) => n + 1)}>

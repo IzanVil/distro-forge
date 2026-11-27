@@ -390,6 +390,7 @@
       "body": "Puede que se haya borrado o que la dirección no sea correcta.",
       "action": "Volver al asistente"
     },
+    "loadFailed": "No se pudo cargar esta build: {{message}}",
     "unreachable": "Reintentar"
   }
 }

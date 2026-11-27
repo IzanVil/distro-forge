@@ -390,6 +390,7 @@
       "body": "It may have been removed, or the address is not right.",
       "action": "Back to the wizard"
     },
+    "loadFailed": "This build could not be loaded: {{message}}",
     "unreachable": "Try again"
   }
 }

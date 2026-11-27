@@ -1,6 +1,6 @@
 import { defaultBlueprint } from '@distro-forge/core';
 import { describe, expect, it, vi } from 'vitest';
-import { api, ApiError, isoUrl } from '../src/api';
+import { api, ApiError, isoUrl, serverUnreachable } from '../src/api';
 import { stubFetch, stubWebSocket } from './helpers';
 
 const ID = '7f1c2a9e-3b4d-4e5f-8a6b-1c2d3e4f5a6b';
@@ -42,6 +42,12 @@ describe('api over HTTP', () => {
     const failure = (await api.doctor().catch((error: unknown) => error)) as ApiError;
     expect(failure).toBeInstanceOf(ApiError);
     expect(failure.status).toBe(0);
+  });
+
+  it('counts a lost connection and the gateway errors of the dev proxy as an unreachable server, and nothing the server answers itself', () => {
+    for (const status of [0, 502, 504]) expect(serverUnreachable(new ApiError('down', status))).toBe(true);
+    for (const status of [400, 403, 404, 500, 503]) expect(serverUnreachable(new ApiError('answered', status))).toBe(false);
+    expect(serverUnreachable(new Error('other'))).toBe(false);
   });
 
   it('encodes the search query', async () => {

@@ -106,6 +106,30 @@ test('an unknown build shows a way back to the wizard', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.steps.base.title);
 });
 
+test('a build opened while the API is down says the server cannot be reached, not that the build failed, and loads on retry', async ({ page }) => {
+  await mockApi(page);
+  await page.routeWebSocket(EVENTS, () => {});
+  const BUILD = /\/api\/builds\/[^/]+$/;
+  await page.route(BUILD, (route) => route.fulfill({ status: 502, contentType: 'text/plain', body: '' }));
+  await page.goto(`/#/builds/${JOB_ID}`);
+  await expect(page.getByText(en.errors.offline)).toBeVisible();
+  await expect(page.getByText(en.progress.status.failed)).toHaveCount(0);
+  await page.unroute(BUILD);
+  await page.getByRole('button', { name: en.progress.unreachable }).click();
+  await expect(phases(page)).toBeVisible();
+});
+
+test('a build the server refuses to load shows the reason, not that the build failed', async ({ page }) => {
+  await mockApi(page);
+  await page.routeWebSocket(EVENTS, () => {});
+  await page.route(/\/api\/builds\/[^/]+$/, (route) =>
+    route.fulfill({ status: 403, json: { error: 'Distro Forge only answers requests from this computer' } }),
+  );
+  await page.goto(`/#/builds/${JOB_ID}`);
+  await expect(page.getByRole('alert')).toContainText('Distro Forge only answers requests from this computer');
+  await expect(page.getByText(en.progress.status.failed)).toHaveCount(0);
+});
+
 test('a failing doctor check opens the system check, shows its fix and keeps the build button disabled', async ({ page }) => {
   await mockApi(page, {
     doctor: [...ALL_OK.filter((c) => c.id !== 'qemu'), { id: 'qemu', ok: false, hint: 'Install QEMU: sudo dnf install qemu-system-x86' }],
