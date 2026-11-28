@@ -39,6 +39,7 @@ async function stop(code: number): Promise<void> {
   if (stopping) return;
   stopping = true;
   vite.kill('SIGTERM');
+  await runner.stop();
   await app.close();
   process.exit(code);
 }

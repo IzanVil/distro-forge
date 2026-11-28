@@ -411,3 +411,94 @@ describe('JobRunner', () => {
     expect(events).toEqual([{ type: 'state', state: 'generating' }]);
   });
 });
+
+describe('JobRunner.stop', () => {
+  function abortableBuild() {
+    let calls = 0;
+    let aborted = false;
+    const build: FakeBuild = async function* (_tree, opts) {
+      calls += 1;
+      yield { type: 'log', line: 'lb bootstrap' };
+      if (opts.signal?.aborted !== true) {
+        await new Promise((resolve) => opts.signal?.addEventListener('abort', resolve, { once: true }));
+      }
+      aborted = true;
+      yield { type: 'cancelled' };
+    };
+    return { build, aborted: () => aborted, calls: () => calls };
+  }
+
+  it('stops the running build and marks it interrupted because the server stopped', async () => {
+    const fake = abortableBuild();
+    const { store, runner } = setup({ build: fake.build });
+    const job = await store.create(defaultBlueprint());
+    const events: JobEvent[] = [];
+    let stopped: Promise<void> | undefined;
+    runner.subscribe(job.id, (event) => {
+      events.push(event);
+      if (event.type === 'log' && event.line === 'lb bootstrap') stopped = runner.stop();
+    });
+    runner.enqueue(job.id);
+    await vi.waitFor(() => expect(stopped).toBeDefined());
+    await stopped;
+    expect(fake.aborted()).toBe(true);
+    const saved = await store.get(job.id);
+    expect(saved?.state).toBe('failed');
+    expect(saved?.error).toMatchObject({ phase: 'building', reason: 'interrupted' });
+    expect(saved?.error?.tail.at(-1)).toBe('distro-forge: interrupted while building because the server stopped');
+    expect(events).toContainEqual(expect.objectContaining({ type: 'error', phase: 'building', reason: 'interrupted' }));
+    expect(states(events).at(-1)).toBe('failed');
+  });
+
+  it('stops a boot test in progress and marks the job interrupted in testing', async () => {
+    let stopped: Promise<void> | undefined;
+    const { store, runner } = setup({
+      test: (opts) =>
+        new Promise((resolve) => {
+          opts.signal?.addEventListener('abort', () => resolve({ ok: false, reason: 'cancelled', serialLog: '' }), { once: true });
+        }),
+    });
+    const job = await store.create(defaultBlueprint());
+    runner.subscribe(job.id, (event) => {
+      if (event.type === 'state' && event.state === 'testing') stopped = runner.stop();
+    });
+    runner.enqueue(job.id);
+    await vi.waitFor(() => expect(stopped).toBeDefined());
+    await stopped;
+    const saved = await store.get(job.id);
+    expect(saved?.state).toBe('failed');
+    expect(saved?.error).toMatchObject({ phase: 'testing', reason: 'interrupted' });
+    expect(saved?.isoPath).toBeUndefined();
+  });
+
+  it('leaves queued jobs queued for the next start and builds nothing more', async () => {
+    const fake = abortableBuild();
+    const { store, runner } = setup({ build: fake.build });
+    const first = await store.create(defaultBlueprint());
+    const second = await store.create(defaultBlueprint());
+    let stopped: Promise<void> | undefined;
+    runner.subscribe(first.id, (event) => {
+      if (event.type === 'log' && event.line === 'lb bootstrap') stopped = runner.stop();
+    });
+    runner.enqueue(first.id);
+    runner.enqueue(second.id);
+    await vi.waitFor(() => expect(stopped).toBeDefined());
+    await stopped;
+    runner.enqueue(second.id);
+    await runner.whenIdle();
+    expect(fake.calls()).toBe(1);
+    expect((await store.get(second.id))?.state).toBe('queued');
+  });
+
+  it('does not start a job that was about to start when the runner stops', async () => {
+    const fake = abortableBuild();
+    const { store, runner } = setup({ build: fake.build });
+    const job = await store.create(defaultBlueprint());
+    runner.enqueue(job.id);
+    await runner.stop();
+    await runner.whenIdle();
+    expect(fake.calls()).toBe(0);
+    expect((await store.get(job.id))?.state).toBe('queued');
+  });
+});
+

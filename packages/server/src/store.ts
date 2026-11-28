@@ -51,6 +51,10 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
+export function interruptedNote(state: string): string {
+  return `distro-forge: interrupted while ${state} because the server stopped`;
+}
+
 export class JobStore {
   readonly dataDir: string;
   private readonly podmanBin: string;
@@ -128,7 +132,7 @@ export class JobStore {
     if (interrupted.length === 0) return;
     const cleanup = await this.stopLeftoverContainers(interrupted);
     for (const job of interrupted) {
-      await this.appendLog(job.id, `distro-forge: interrupted while ${job.state} because the server stopped`);
+      await this.appendLog(job.id, interruptedNote(job.state));
       const note = cleanup.get(job.id);
       if (note !== undefined) await this.appendLog(job.id, note);
       const tail = (await this.readLog(job.id)).slice(-TAIL_LINES);

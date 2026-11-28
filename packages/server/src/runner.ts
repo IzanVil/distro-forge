@@ -4,7 +4,7 @@ import type { runBuild, BuildOptions } from '@distro-forge/builder';
 import { BOOT_MARKER, type generateTree } from '@distro-forge/core';
 import type { bootTest, BootTestOptions, BootTestResult } from '@distro-forge/tester';
 import { buildCacheDir } from './build-cache.js';
-import type { Job, JobState, JobStore } from './store.js';
+import { interruptedNote, type Job, type JobState, type JobStore } from './store.js';
 
 export type JobEvent =
   | { type: 'state'; state: JobState }
@@ -27,7 +27,7 @@ export interface JobRunnerDeps {
 
 type Listener = (event: JobEvent) => void;
 
-type Running = { id: string; controller: AbortController; cancelled: boolean };
+type Running = { id: string; controller: AbortController; cancelled: boolean; stopping: boolean };
 
 const DEFAULT_BOOT_TIMEOUT_MS = 180_000;
 const TAIL_LINES = 50;
@@ -58,13 +58,14 @@ export class JobRunner {
   private readonly sequence = new Map<string, number>();
   private current: Running | undefined;
   private loop: Promise<void> | undefined;
+  private stopped = false;
 
   constructor(deps: JobRunnerDeps) {
     this.deps = deps;
   }
 
   enqueue(id: string): void {
-    if (this.queue.includes(id) || this.current?.id === id) return;
+    if (this.stopped || this.queue.includes(id) || this.current?.id === id) return;
     this.queue.push(id);
     this.loop ??= this.drain();
   }
@@ -79,6 +80,18 @@ export class JobRunner {
     if (index === -1) return;
     this.queue.splice(index, 1);
     void this.cancelQueued(id);
+  }
+
+  async stop(): Promise<void> {
+    this.stopped = true;
+    this.queue.splice(0);
+    const running = this.current;
+    if (running !== undefined) {
+      running.cancelled = true;
+      running.stopping = true;
+      running.controller.abort();
+    }
+    await this.whenIdle();
   }
 
   subscribe(id: string, fn: Listener): () => void {
@@ -128,12 +141,18 @@ export class JobRunner {
     this.emit(job.id, { type: 'state', state });
   }
 
-  private async fail(job: Job, phase: string, tail: string[]): Promise<void> {
+  private async fail(job: Job, phase: string, tail: string[], reason?: 'interrupted'): Promise<void> {
     job.state = 'failed';
-    job.error = { phase, tail };
+    job.error = reason === undefined ? { phase, tail } : { phase, tail, reason };
     await this.deps.store.update(job);
-    this.emit(job.id, { type: 'error', phase, tail });
+    this.emit(job.id, reason === undefined ? { type: 'error', phase, tail } : { type: 'error', phase, tail, reason });
     this.emit(job.id, { type: 'state', state: 'failed' });
+  }
+
+  private async halt(job: Job, phase: JobState, running: Running): Promise<void> {
+    if (!running.stopping) return this.setState(job, 'cancelled');
+    await this.log(job.id, interruptedNote(phase));
+    await this.fail(job, phase, (await this.deps.store.readLog(job.id)).slice(-TAIL_LINES), 'interrupted');
   }
 
   private async cancelQueued(id: string): Promise<void> {
@@ -169,8 +188,8 @@ export class JobRunner {
   private async run(id: string): Promise<void> {
     const { store } = this.deps;
     const job = await store.get(id);
-    if (job?.state !== 'queued') return;
-    const running: Running = { id, controller: new AbortController(), cancelled: false };
+    if (job?.state !== 'queued' || this.stopped) return;
+    const running: Running = { id, controller: new AbortController(), cancelled: false, stopping: false };
     this.current = running;
     this.sequence.set(id, (await store.readLog(id)).length);
     const paths = store.paths(id);
@@ -178,11 +197,11 @@ export class JobRunner {
     try {
       await this.setState(job, 'generating');
       const tree = this.deps.generate(job.blueprint);
-      if (running.cancelled) return await this.setState(job, 'cancelled');
+      if (running.cancelled) return await this.halt(job, phase, running);
 
       phase = 'building';
       await this.setState(job, 'building');
-      if (running.cancelled) return await this.setState(job, 'cancelled');
+      if (running.cancelled) return await this.halt(job, phase, running);
       await mkdir(paths.work, { recursive: true });
       let builtIso: string | undefined;
       for await (const event of this.deps.build(tree, this.buildOptions(job, paths.work, running.controller.signal))) {
@@ -190,9 +209,9 @@ export class JobRunner {
         else if (event.type === 'phase') await this.log(id, `distro-forge: ${event.phase}`);
         else if (event.type === 'done') builtIso = event.isoPath;
         else if (event.type === 'failed') return await this.fail(job, 'building', event.tail);
-        else return await this.setState(job, 'cancelled');
+        else return await this.halt(job, phase, running);
       }
-      if (running.cancelled) return await this.setState(job, 'cancelled');
+      if (running.cancelled) return await this.halt(job, phase, running);
       if (builtIso === undefined) return await this.fail(job, 'building', ['E: the build finished without an ISO image']);
 
       await mkdir(paths.out, { recursive: true });
@@ -201,9 +220,9 @@ export class JobRunner {
 
       phase = 'testing';
       await this.setState(job, 'testing');
-      if (running.cancelled) return await this.setState(job, 'cancelled');
+      if (running.cancelled) return await this.halt(job, phase, running);
       const result = await this.deps.test(this.testOptions(isoPath, join(paths.out, 'boot'), running.controller.signal));
-      if (running.cancelled) return await this.setState(job, 'cancelled');
+      if (running.cancelled) return await this.halt(job, phase, running);
       if (!result.ok) {
         const screenshot = result.screenshotPath === undefined ? '' : `; screenshot: ${result.screenshotPath}`;
         await this.log(id, `distro-forge: boot test failed (${result.reason})${screenshot}`);
