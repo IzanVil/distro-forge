@@ -59,7 +59,7 @@ The events socket first replays the stored log as `{ type: 'log', line, seq }` w
   server.lock                 process id of the running server
   jobs/<id>/job.json          the Job
   jobs/<id>/log.txt           build log
-  jobs/<id>/work/             live-build tree; removed when the build is done, kept when it fails
+  jobs/<id>/work/             live-build tree; removed when the build is done or cancelled, kept when it fails
   jobs/<id>/out/<name>-amd64.iso
   jobs/<id>/out/boot/         serial.log and, when the boot test times out, screenshot.png
   cache/<release>-<arch>-<hash>/   live-build cache, one per release, architecture and mirror

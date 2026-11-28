@@ -153,8 +153,19 @@ export class JobRunner {
     this.emit(job.id, { type: 'state', state: 'failed' });
   }
 
+  private async removeWork(id: string): Promise<void> {
+    try {
+      await this.deps.store.removeWorkDir(id);
+    } catch (error) {
+      await this.log(id, `distro-forge: could not remove the work directory: ${message(error)}`);
+    }
+  }
+
   private async halt(job: Job, phase: JobState, running: Running): Promise<void> {
-    if (!running.stopping) return this.setState(job, 'cancelled');
+    if (!running.stopping) {
+      await this.setState(job, 'cancelled');
+      return this.removeWork(job.id);
+    }
     await this.log(job.id, interruptedNote(phase));
     await this.fail(job, phase, (await this.deps.store.readLog(job.id)).slice(-TAIL_LINES), 'interrupted');
   }
@@ -238,11 +249,7 @@ export class JobRunner {
       await store.update(job);
       this.emit(id, { type: 'done', isoPath });
       this.emit(id, { type: 'state', state: 'done' });
-      try {
-        await store.removeWorkDir(id);
-      } catch (error) {
-        await this.log(id, `distro-forge: could not remove the work directory: ${message(error)}`);
-      }
+      await this.removeWork(id);
     } catch (error) {
       const tail = [`E: ${message(error)}`];
       try {

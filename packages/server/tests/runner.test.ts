@@ -259,6 +259,27 @@ describe('JobRunner', () => {
     expect((await store.get(job.id))?.state).toBe('cancelled');
   });
 
+  it('removes the work directory of a cancelled build', async () => {
+    const { store, runner } = setup({
+      build: async function* (_tree, opts) {
+        writeFileSync(join(opts.workDir, 'chroot.img'), 'big');
+        yield { type: 'phase', phase: 'building' };
+        if (opts.signal?.aborted !== true) {
+          await new Promise((resolve) => opts.signal?.addEventListener('abort', resolve, { once: true }));
+        }
+        yield { type: 'cancelled' };
+      },
+    });
+    const job = await store.create(defaultBlueprint());
+    runner.subscribe(job.id, (event) => {
+      if (event.type === 'log') runner.cancel(job.id);
+    });
+    runner.enqueue(job.id);
+    await runner.whenIdle();
+    expect((await store.get(job.id))?.state).toBe('cancelled');
+    expect(existsSync(store.paths(job.id).work)).toBe(false);
+  });
+
   it('does not start the build when the job is cancelled before it begins', async () => {
     let started = false;
     const { store, runner } = setup({
