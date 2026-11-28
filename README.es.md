@@ -93,7 +93,7 @@ No entra en la versión 1:
 | `pnpm test:iso` | Una build real de una ISO mínima y su prueba de arranque (entre 5 y 9 minutos) |
 | `pnpm capture:readme` | Vuelve a generar las capturas y los GIF de `docs/media` (necesita ffmpeg) |
 
-El código es un monorepo de pnpm en TypeScript: `core` convierte un Blueprint en ficheros de live-build, [`builder`](packages/builder/README.md) ejecuta live-build en Podman, [`tester`](packages/tester/README.md) arranca la ISO en QEMU, `server` pone las builds en cola y sirve la API, y `web` es la interfaz en React.
+El código es un monorepo de pnpm en TypeScript: [`core`](packages/core/README.md) convierte un Blueprint en ficheros de live-build, [`builder`](packages/builder/README.md) ejecuta live-build en Podman, [`tester`](packages/tester/README.md) arranca la ISO en QEMU, [`server`](packages/server/README.md) pone las builds en cola y sirve la API, y [`web`](packages/web/README.md) es la interfaz en React.
 
 ## Licencia
 

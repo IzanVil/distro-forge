@@ -1,0 +1,76 @@
+# @distro-forge/core
+
+The Blueprint, the description of one distro, and the pure function that turns it into a live-build configuration tree. No I/O: the server, the builder and the web interface all use it.
+
+![The web interface shows the tree generateTree produces, updated as you edit](../../docs/media/en/4-packages.png)
+
+The "Generated files" panel on the right of every wizard step is `generateTree` run on the current Blueprint.
+
+## Contract
+
+```ts
+parseBlueprint(input: unknown): ParseResult
+defaultBlueprint(): Blueprint
+generateTree(bp: Blueprint): ConfigTree
+isExecutablePath(path: string): boolean
+normalizeScript(content: string): string
+```
+
+| Export | Meaning |
+|---|---|
+| `BlueprintSchema`, `Blueprint` | zod schema and its type, version `BLUEPRINT_VERSION` (1). |
+| `parseBlueprint` | `{ ok: true, value }` or `{ ok: false, errors: FieldError[] }`; each error has the exact field `path` (for example `packages.remove[0]`, `system.hostname`) and a message for people. |
+| `defaultBlueprint` | Debian `DEFAULT_RELEASE` (trixie), amd64, `DEFAULT_MIRROR`, KDE Plasma with SDDM, Breeze theme, hostname `forge`, live user `user`. |
+| `generateTree` | `ConfigTree` (`Map<path, content>`, sorted by path) ready to be written into a live-build directory. |
+| `isExecutablePath` | `true` for files that must be written with mode `0755` (`auto/config`, hooks, helper scripts). |
+| `normalizeScript` | CRLF to LF, adds `#!/bin/sh` when there is no shebang, ends with a newline. |
+| `BOOT_MARKER` | `DISTRO-FORGE-BOOT-OK`, printed on the serial console when the live system reaches `multi-user.target`. |
+| `RELEASE_PATTERN`, `DEFAULT_RELEASE`, `DEFAULT_MIRROR` | Shared with the server's package search. |
+
+## Blueprint
+
+| Field | Rules |
+|---|---|
+| `name` | 1 to 64 characters, trimmed. Names the ISO file. |
+| `base.release` | A Debian release name (`RELEASE_PATTERN`), such as `trixie`, `forky` or `bookworm`. |
+| `base.arch` | `amd64` only. |
+| `base.mirror` | http or https URL. |
+| `desktop.environment` | `kde`, `gnome`, `xfce` or `none`. |
+| `desktop.displayManager` | `sddm`, `gdm3`, `lightdm` or `none`; must be `none` without a desktop. |
+| `packages.add`, `packages.remove` | Debian package names; the same package in both is an error on `packages.remove[i]`. Whether a package exists is checked by the server against the Debian index. |
+| `appearance` | `theme`, `icons`, `font` (letters, digits, spaces and `._+-`) and `wallpaperColor` (`#rrggbb`). |
+| `system.hostname` | Lowercase letters, digits and hyphens, dot-separated, up to 63 characters. |
+| `system.liveUser` | Lowercase Unix user name up to 32 characters, never `root`. |
+| `system.timezone`, `system.keyboard`, `system.locale` | For example `Europe/Madrid`, `es`, `es_ES.UTF-8`. |
+| `firstBoot.scripts` | `{ name, content }` in order; names are lowercase letters, digits, `_` and `-`. |
+
+## What `generateTree` writes
+
+For a KDE Blueprint that adds `htop`, removes `nano` and has one first-boot script named `welcome` (`x` = executable):
+
+```
+x auto/config                                              lb config with release, mirror, architecture and boot parameters
+  config/bootloaders/grub-pc/config.cfg                    GRUB (UEFI) menu with a 5-second countdown
+  config/bootloaders/isolinux/isolinux.cfg                 ISOLINUX (BIOS) menu with a 5-second countdown
+x config/hooks/live/9000-remove-packages.chroot            purges packages.remove
+x config/hooks/live/9100-enable-services.chroot            enables the Distro Forge systemd units
+  config/includes.chroot/etc/skel/.config/kdeglobals       theme, icons and font for the live user
+  config/includes.chroot/etc/systemd/system/distro-forge-boot-marker.service
+  config/includes.chroot/etc/systemd/system/distro-forge-first-boot.service
+  config/includes.chroot/etc/xdg/autostart/distro-forge-wallpaper.desktop
+x config/includes.chroot/usr/local/lib/distro-forge/apply-wallpaper
+x config/includes.chroot/usr/local/lib/distro-forge/first-boot
+x config/includes.chroot/usr/local/lib/distro-forge/first-boot.d/01-welcome.sh
+  config/includes.chroot/usr/share/backgrounds/distro-forge/wallpaper.svg
+  config/package-lists/desktop.list.chroot                 the desktop's packages
+  config/package-lists/forge.list.chroot                   packages.add
+  config/preseed/display-manager.cfg.chroot                default display manager
+```
+
+Without a desktop the tree has five files.
+
+First-boot scripts are normalised with `normalizeScript`, so no `\r` reaches the ISO. `distro-forge-first-boot.service` runs them in order once the network is up; a failing script is reported and the next one still runs. The unit marks itself done in `/var/lib/distro-forge`, but a live system without persistence forgets that on shutdown, so in practice they run on every boot. Their output goes to the journal, not to the serial console.
+
+## Tests
+
+`pnpm --filter @distro-forge/core test`. The tree for the default Blueprint is compared with `tests/golden/default-base.json`; after an intended change, regenerate it with `UPDATE_GOLDEN=1 pnpm --filter @distro-forge/core test` and review the diff.
