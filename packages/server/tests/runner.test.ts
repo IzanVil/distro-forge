@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { BOOT_MARKER, defaultBlueprint, generateTree } from '@distro-forge/core';
+import { BOOT_MARKER, defaultBlueprint, generateTree, type Blueprint } from '@distro-forge/core';
 import type { BuildEvent, BuildOptions } from '@distro-forge/builder';
 import type { BootTestOptions, BootTestResult } from '@distro-forge/tester';
 import { afterEach, describe, expect, it, vi } from 'vitest';
