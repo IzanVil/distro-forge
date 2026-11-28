@@ -59,7 +59,7 @@ describe('runDoctor', () => {
     ],
     ['qemu', () => ['qemu-system-x86_64 --version', { code: 127, out: '' }], /sudo dnf install qemu-system-x86/],
     ['kvm', () => ['sh -c test -r /dev/kvm && test -w /dev/kvm', { code: 1, out: '' }], /sudo usermod -aG kvm/],
-    ['disk', (dataDir) => [`df --output=avail -B1 ${dataDir}`, { code: 0, out: 'Avail\n' + String(GB) + '\n' }], /10 GB/],
+    ['disk', (dataDir) => [`df --output=avail -B1 ${dataDir}`, { code: 0, out: 'Avail\n' + String(GB) + '\n' }], /20 GB/],
     ['shellcheck', () => ['shellcheck --version', { code: 127, out: '' }], /sudo dnf install ShellCheck/],
   ];
 
@@ -95,6 +95,16 @@ describe('runDoctor', () => {
     expect(failing.disk?.ok).toBe(false);
     const garbage = byId(await runDoctor(fakeRun({ ...healthy(dataDir), [`df --output=avail -B1 ${dataDir}`]: { code: 0, out: 'Avail\nlots\n' } }).run, { dataDir }));
     expect(garbage.disk?.ok).toBe(false);
+  });
+
+  it('asks for 20 GB free by default, enough for a desktop build from an empty cache', async () => {
+    const dataDir = tempDir();
+    const df = (gb: number) => ({ [`df --output=avail -B1 ${dataDir}`]: { code: 0, out: 'Avail\n' + String(gb * GB) + '\n' } });
+    const tight = byId(await runDoctor(fakeRun({ ...healthy(dataDir), ...df(15) }).run, { dataDir }));
+    expect(tight.disk?.ok).toBe(false);
+    expect(tight.disk?.hint).toContain('20 GB');
+    const enough = byId(await runDoctor(fakeRun({ ...healthy(dataDir), ...df(20) }).run, { dataDir }));
+    expect(enough.disk?.ok).toBe(true);
   });
 
   it('names the data directory in the disk hint and honours a custom minimum', async () => {

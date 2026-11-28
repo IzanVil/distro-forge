@@ -287,7 +287,7 @@
       },
       "disk": {
         "name": "Free disk space",
-        "purpose": "Builds need at least 10 GB free where Distro Forge keeps its data.",
+        "purpose": "Builds need at least 20 GB free where Distro Forge keeps its data.",
         "fix": "Free up space in the data folder. Removing unused containers and images helps:"
       },
       "shellcheck": {

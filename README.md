@@ -28,7 +28,7 @@ Distro Forge is developed and tested on Fedora (KDE Plasma). When it starts, it 
 | QEMU | `sudo dnf install qemu-system-x86` |
 | KVM (the boot test needs it to start each ISO in time) | virtualization on in the firmware, and `sudo usermod -aG kvm $USER` |
 | ShellCheck, which checks first-boot scripts | `sudo dnf install ShellCheck` |
-| 10 GB free where Distro Forge keeps its data | |
+| 20 GB free where Distro Forge keeps its data | |
 
 ## Start
 
@@ -50,7 +50,7 @@ Distro Forge only listens on 127.0.0.1 and only answers pages addressed to this 
 
 ### How long a build takes
 
-A minimal image without a desktop took 8.5 minutes the first time (empty cache) and 5 minutes after that, boot test included, on a Fedora machine with KVM. Images with a desktop take longer.
+A minimal image without a desktop took 8.5 minutes the first time (empty cache) and 5 minutes after that, boot test included, on a Fedora machine with KVM. The default KDE image took 20 minutes with a warm cache, gives a 2.2 GB ISO and passed the boot test in under a minute.
 
 ### Where the files are
 

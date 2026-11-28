@@ -28,7 +28,7 @@ Distro Forge se desarrolla y se prueba en Fedora (KDE Plasma). Al arrancar compr
 | QEMU | `sudo dnf install qemu-system-x86` |
 | KVM (la prueba de arranque lo necesita para arrancar cada ISO a tiempo) | virtualización activada en el firmware y `sudo usermod -aG kvm $USER` |
 | ShellCheck, que revisa los scripts de primer arranque | `sudo dnf install ShellCheck` |
-| 10 GB libres donde Distro Forge guarda sus datos | |
+| 20 GB libres donde Distro Forge guarda sus datos | |
 
 ## Arrancar
 
@@ -50,7 +50,7 @@ Distro Forge solo escucha en 127.0.0.1 y solo responde a páginas dirigidas a es
 
 ### Cuánto tarda una build
 
-Una imagen mínima sin escritorio tardó 8,5 minutos la primera vez (con la caché vacía) y 5 minutos las siguientes, prueba de arranque incluida, en un Fedora con KVM. Las imágenes con escritorio tardan más.
+Una imagen mínima sin escritorio tardó 8,5 minutos la primera vez (con la caché vacía) y 5 minutos las siguientes, prueba de arranque incluida, en un Fedora con KVM. La imagen KDE por defecto tardó 20 minutos con la caché ya llena, da una ISO de 2,2 GB y pasó la prueba de arranque en menos de un minuto.
 
 ### Dónde quedan los ficheros
 

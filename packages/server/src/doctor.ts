@@ -17,7 +17,7 @@ export interface DoctorOptions {
 }
 
 const GB = 1024 ** 3;
-const DEFAULT_MIN_FREE_BYTES = 10 * GB;
+const DEFAULT_MIN_FREE_BYTES = 20 * GB;
 const COMMAND_TIMEOUT_MS = 30_000;
 
 const HINTS = {
