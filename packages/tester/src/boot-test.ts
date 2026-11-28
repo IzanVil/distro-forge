@@ -127,6 +127,8 @@ export async function bootTest(opts: BootTestOptions): Promise<BootTestResult> {
     '-qmp',
     `unix:${qmpPath},server,nowait`,
     '-no-reboot',
+    '-run-with',
+    'exit-with-parent=on',
   ];
 
   const qemu = execa(opts.qemuBin ?? 'qemu-system-x86_64', args, {

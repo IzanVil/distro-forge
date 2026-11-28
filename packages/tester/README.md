@@ -25,7 +25,7 @@ Results:
 - `{ ok: false, reason: 'qemu-error', serialLog, qemuOutput }` when QEMU exits before the marker appears.
 - `{ ok: false, reason: 'cancelled', serialLog }` when `signal` is aborted before the marker appears.
 
-QEMU always runs with `-display none`, 2 GB of memory, 2 CPUs, `-no-reboot`, the serial console in `workDir/serial.log` and a QMP socket in the system temp directory (Unix socket paths are limited to 108 bytes). QEMU is always stopped before `bootTest` returns: SIGTERM, then SIGKILL after 3 seconds.
+QEMU always runs with `-display none`, 2 GB of memory, 2 CPUs, `-no-reboot`, the serial console in `workDir/serial.log` and a QMP socket in the system temp directory (Unix socket paths are limited to 108 bytes). QEMU is always stopped before `bootTest` returns: SIGTERM, then SIGKILL after 3 seconds. It also runs with `-run-with exit-with-parent=on` (checked with QEMU 11.1 on Fedora 45), so it exits if the process that started it dies without stopping it.
 
 ## Verified on real hardware (2026-11-06, QEMU 10.2.2, KVM)
 

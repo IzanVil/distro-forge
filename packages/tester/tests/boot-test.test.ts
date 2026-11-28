@@ -109,6 +109,13 @@ describe('bootTest', () => {
     expect(args).not.toContain('-enable-kvm');
   });
 
+  it('tells QEMU to exit with its parent, so a killed server leaves no virtual machine behind', async () => {
+    const opts = options('fake-qemu-ok.mjs', { kvm: false });
+    await bootTest(opts);
+    const args = qemuArgs(opts.workDir);
+    expect(args[args.indexOf('-run-with') + 1]).toBe('exit-with-parent=on');
+  });
+
   it('enables KVM when requested', async () => {
     const opts = options('fake-qemu-ok.mjs', { kvm: true });
     await bootTest(opts);
