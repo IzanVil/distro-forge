@@ -6,7 +6,7 @@ import type { BootTestOptions, BootTestResult } from '@distro-forge/tester';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCacheDir } from '../src/build-cache.js';
 import { JobRunner, type JobEvent, type JobRunnerDeps } from '../src/runner.js';
-import { JobStore, type JobState } from '../src/store.js';
+import { JobStore, type Job, type JobState } from '../src/store.js';
 import { FAKE_PODMAN, fakePodmanLog, tempDir } from './helpers.js';
 
 type FakeBuild = (tree: Map<string, string>, opts: BuildOptions) => AsyncGenerator<BuildEvent>;
@@ -384,6 +384,58 @@ describe('JobRunner', () => {
     const late = record(runner, job.id);
     expect(late).toEqual([]);
     expect(await store.readLog(job.id)).toEqual(expect.arrayContaining(['a', 'b']));
+  });
+
+  it('reports a build whose state cannot be saved and goes on with the next one', async () => {
+    fakePodmanLog();
+    const dataDir = tempDir();
+    const full = new Set<string>();
+    const noSpace = () => new Error('ENOSPC: no space left on device, write');
+    const store = new (class extends JobStore {
+      override async appendLog(id: string, line: string): Promise<void> {
+        if (full.has(id)) throw noSpace();
+        return super.appendLog(id, line);
+      }
+      override async update(job: Job): Promise<void> {
+        if (full.has(job.id) && job.state === 'failed') throw noSpace();
+        return super.update(job);
+      }
+    })(dataDir, { podmanBin: FAKE_PODMAN });
+    const runner = new JobRunner({ store, generate: generateTree, build: successfulBuild(), test: passingTest, dataDir });
+    const first = await store.create(defaultBlueprint());
+    const second = await store.create(defaultBlueprint());
+    full.add(first.id);
+    const events = record(runner, first.id);
+    const next = record(runner, second.id);
+    runner.enqueue(first.id);
+    runner.enqueue(second.id);
+    await runner.whenIdle();
+    const error = events.find((event) => event.type === 'error');
+    expect(error).toMatchObject({ type: 'error', phase: 'building' });
+    expect(error?.type === 'error' ? error.tail.join('\n') : '').toContain('ENOSPC');
+    expect(states(events).at(-1)).toBe('failed');
+    expect(states(next).at(-1)).toBe('done');
+  });
+
+  it('goes on with the next build when one cannot even be read', async () => {
+    fakePodmanLog();
+    const dataDir = tempDir();
+    let broken = '';
+    const store = new (class extends JobStore {
+      override async get(id: string): Promise<Job | undefined> {
+        if (id === broken) throw new Error('EIO: i/o error, read');
+        return super.get(id);
+      }
+    })(dataDir, { podmanBin: FAKE_PODMAN });
+    const runner = new JobRunner({ store, generate: generateTree, build: successfulBuild(), test: passingTest, dataDir });
+    const first = await store.create(defaultBlueprint());
+    const second = await store.create(defaultBlueprint());
+    broken = first.id;
+    const next = record(runner, second.id);
+    runner.enqueue(first.id);
+    runner.enqueue(second.id);
+    await runner.whenIdle();
+    expect(states(next).at(-1)).toBe('done');
   });
 
   it('keeps running when a subscriber throws', async () => {

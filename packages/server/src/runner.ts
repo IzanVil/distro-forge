@@ -111,7 +111,11 @@ export class JobRunner {
   private async drain(): Promise<void> {
     try {
       for (let id = this.queue.shift(); id !== undefined; id = this.queue.shift()) {
-        await this.run(id);
+        try {
+          await this.run(id);
+        } catch (error) {
+          console.error(`Distro Forge could not run build ${id}: ${message(error)}`);
+        }
       }
     } finally {
       this.loop = undefined;
@@ -240,7 +244,13 @@ export class JobRunner {
         await this.log(id, `distro-forge: could not remove the work directory: ${message(error)}`);
       }
     } catch (error) {
-      await this.fail(job, phase, [`E: ${message(error)}`]);
+      const tail = [`E: ${message(error)}`];
+      try {
+        await this.fail(job, phase, tail);
+      } catch (saveError) {
+        this.emit(id, { type: 'error', phase, tail: [...tail, `E: the build state could not be saved: ${message(saveError)}`] });
+        this.emit(id, { type: 'state', state: 'failed' });
+      }
     } finally {
       if (this.current === running) this.current = undefined;
       this.sequence.delete(id);
