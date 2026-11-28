@@ -119,6 +119,20 @@ test('a build opened while the API is down says the server cannot be reached, no
   await expect(phases(page)).toBeVisible();
 });
 
+test('retrying a build page after the API comes back also refreshes the system check in the header', async ({ page }) => {
+  await mockApi(page);
+  await page.routeWebSocket(EVENTS, () => {});
+  const DOWN = /\/api\/(doctor|builds\/[^/]+)$/;
+  await page.route(DOWN, (route) => route.fulfill({ status: 502, contentType: 'text/plain', body: '' }));
+  await page.goto(`/#/builds/${JOB_ID}`);
+  const chip = page.getByRole('banner').getByRole('link', { name: en.doctor.chip.failed });
+  await expect(chip).toBeVisible();
+  await page.unroute(DOWN);
+  await page.getByRole('button', { name: en.progress.unreachable }).click();
+  await expect(phases(page)).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: en.doctor.chip.ok })).toBeVisible();
+});
+
 test('a build the server refuses to load shows the reason, not that the build failed', async ({ page }) => {
   await mockApi(page);
   await page.routeWebSocket(EVENTS, () => {});

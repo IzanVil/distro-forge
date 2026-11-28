@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError, isoUrl, serverUnreachable, type Job, type JobEvent } from '../api';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
+import { useDoctor } from '../doctor';
 import { applyEvent, formatElapsed, isRunning, LogBuffer, PHASES, viewOfJob, type BuildView, type Phase } from '../progress';
 import { navigate } from '../route';
 import { LAST_BUILD_KEY } from './Review';
@@ -271,6 +272,7 @@ export function Progress({ id }: { id: string }) {
   const { t } = useTranslation();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const doctor = useDoctor();
   const [view, setView] = useState<BuildView>();
   const [connection, setConnection] = useState<'open' | 'reconnecting'>('open');
   const [version, setVersion] = useState(0);
@@ -323,6 +325,11 @@ export function Progress({ id }: { id: string }) {
     };
   }, [id, attempt, scheduleRender]);
 
+  const retry = () => {
+    setAttempt((n) => n + 1);
+    if (doctor.status === 'failed') doctor.refresh();
+  };
+
   if (load.status === 'loading') {
     return (
       <main id="main" className="page">
@@ -359,7 +366,7 @@ export function Progress({ id }: { id: string }) {
           {load.offline ? t('errors.offline') : t('progress.loadFailed', { message: load.message })}
         </p>
         <div className="page-actions">
-          <button type="button" className="button button-secondary" onClick={() => setAttempt((n) => n + 1)}>
+          <button type="button" className="button button-secondary" onClick={retry}>
             {t('progress.unreachable')}
           </button>
         </div>
