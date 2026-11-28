@@ -9,7 +9,7 @@ const HOSTNAME_PATTERN = new RegExp(`^(?=.{1,63}$)${HOSTNAME_LABEL}(?:\\.${HOSTN
 const LIVE_USER_PATTERN = /^[a-z_][a-z0-9_-]{0,31}$/;
 const PACKAGE_PATTERN = /^[a-z0-9][a-z0-9+.-]+$/;
 const SCRIPT_NAME_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
-const RELEASE_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
+export const RELEASE_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
 const TIMEZONE_PATTERN = /^[A-Za-z0-9_+-]+(?:\/[A-Za-z0-9_+-]+)*$/;
 const KEYBOARD_PATTERN = /^[a-z][a-z0-9_-]{0,31}$/;
 const LOCALE_PATTERN = /^[a-z]{2,3}(?:_[A-Z]{2})?(?:\.[A-Za-z0-9-]+)?(?:@[a-z]+)?$/;

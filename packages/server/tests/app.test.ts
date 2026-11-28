@@ -220,6 +220,30 @@ describe('GET /api/packages', () => {
     expect((await get(app, '/api/packages')).json()).toEqual([]);
   });
 
+  it('searches the index of the release it is given, and the default release without one', async () => {
+    const fetched = releaseFetch({
+      forky: 'Package: forky-only\nDescription: Only in forky\n\n',
+      trixie: 'Package: vim\nDescription: Vi IMproved\n\n',
+    });
+    const { app } = setup({ fetchImpl: fetched.impl });
+    const names = async (url: string) => (await get(app, url)).json().map((pkg: { name: string }) => pkg.name);
+    expect(await names('/api/packages?q=only&release=forky')).toEqual(['forky-only']);
+    expect(await names('/api/packages?q=only')).toEqual([]);
+    expect(await names('/api/packages?q=vim')).toEqual(['vim']);
+    expect(fetched.calls).toEqual([
+      'http://mirror.test/debian/dists/forky/main/binary-amd64/Packages.gz',
+      'http://mirror.test/debian/dists/trixie/main/binary-amd64/Packages.gz',
+    ]);
+  });
+
+  it('rejects a release that is not a Debian release name without downloading anything', async () => {
+    const { app, fetchCalls } = setup();
+    const res = await get(app, `/api/packages?q=vim&release=${encodeURIComponent('../x')}`);
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: 'release must be a Debian release name such as "trixie"' });
+    expect(fetchCalls).toEqual([]);
+  });
+
   it('returns 503 when the index cannot be loaded', async () => {
     const { app } = setup({ fetchImpl: offlineFetch });
     const res = await get(app, '/api/packages?q=vim');

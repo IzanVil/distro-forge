@@ -1,7 +1,15 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { basename } from 'node:path';
-import { DEFAULT_RELEASE, generateTree, parseBlueprint, type Blueprint, type FieldError, type ParseResult } from '@distro-forge/core';
+import {
+  DEFAULT_RELEASE,
+  generateTree,
+  parseBlueprint,
+  RELEASE_PATTERN,
+  type Blueprint,
+  type FieldError,
+  type ParseResult,
+} from '@distro-forge/core';
 import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
@@ -151,12 +159,14 @@ export function createApp(deps: AppDeps): FastifyInstance {
       return result.ok ? Object.fromEntries(generateTree(result.value)) : reply.code(400).send({ errors: result.errors });
     });
 
-    api.get<{ Querystring: { q?: string; limit?: string } }>('/api/packages', async (request) => {
+    api.get<{ Querystring: { q?: string; limit?: string; release?: string } }>('/api/packages', async (request, reply) => {
       const q = request.query.q ?? '';
+      const release = request.query.release ?? DEFAULT_RELEASE;
+      if (!RELEASE_PATTERN.test(release)) return reply.code(400).send({ error: 'release must be a Debian release name such as "trixie"' });
       if (q.trim() === '') return [];
       const requested = Number.parseInt(request.query.limit ?? '', 10);
       const limit = Number.isNaN(requested) ? DEFAULT_SEARCH_LIMIT : Math.min(Math.max(requested, 1), MAX_SEARCH_LIMIT);
-      const index = deps.indexes.forRelease(DEFAULT_RELEASE);
+      const index = deps.indexes.forRelease(release);
       try {
         await index.refresh();
       } catch (error) {

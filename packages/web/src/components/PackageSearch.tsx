@@ -19,11 +19,13 @@ type Option = { kind: 'package'; info: PackageInfo } | { kind: 'manual'; name: s
 export function PackageSearch({
   label,
   placeholder,
+  release,
   selected,
   onPick,
 }: {
   label: string;
   placeholder: string;
+  release: string;
   selected: readonly string[];
   onPick: (name: string) => void;
 }) {
@@ -44,7 +46,7 @@ export function PackageSearch({
     }
     setSearch({ status: 'loading' });
     const timer = setTimeout(() => {
-      api.searchPackages(trimmed).then(
+      api.searchPackages(trimmed, release).then(
         (results) => {
           if (ticket === latest.current) setSearch({ status: 'done', results });
         },
@@ -54,7 +56,7 @@ export function PackageSearch({
       );
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [trimmed]);
+  }, [trimmed, release]);
 
   const results = search.status === 'done' ? search.results : [];
   const manual =
