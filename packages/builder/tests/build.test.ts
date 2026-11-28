@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -243,7 +243,7 @@ describe('DEFAULT_IMAGE', () => {
 });
 
 describe('containerScript', () => {
-  function runScript(lbBody: string) {
+  function runScript(lbBody: string, extraFakes: Record<string, string> = {}, prepare: (shared: string) => void = () => {}) {
     const root = mkdtempSync(join(tmpdir(), 'distro-forge-script-'));
     const build = join(root, 'build');
     const shared = join(root, 'shared');
@@ -252,12 +252,14 @@ describe('containerScript', () => {
     mkdirSync(join(shared, 'packages.chroot'), { recursive: true });
     mkdirSync(bin);
     writeFileSync(join(shared, 'packages.chroot', 'old.deb'), 'old');
+    prepare(shared);
     const log = join(root, 'calls.log');
     writeFileSync(log, '');
     const fakes: Record<string, string> = {
       lb: `echo "lb $1" >> "$CALLS"\n${lbBody}`,
       mount: 'echo "mount $*" >> "$CALLS"',
       umount: 'echo "umount $*" >> "$CALLS"',
+      ...extraFakes,
     };
     for (const [name, body] of Object.entries(fakes)) {
       writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`);
@@ -310,6 +312,41 @@ describe('containerScript', () => {
     expect(result.status).toBe(0);
     expect(readFileSync(join(shared, 'packages.chroot', 'new.deb'), 'utf8')).toBe('new');
     expect(readFileSync(join(shared, 'packages.chroot', 'old.deb'), 'utf8')).toBe('old');
+  });
+
+  it('never leaves a half-copied bootstrap in the shared cache when saving it is interrupted', () => {
+    const interruptedCopy = [
+      'for a in "$@"; do last="$a"; done',
+      'case "$last" in',
+      '  "${PWD%/build}/shared"*)',
+      '    target="$last"',
+      '    case "$last" in */) target="${last}bootstrap" ;; esac',
+      '    mkdir -p "$target" && echo half > "$target/half-new"',
+      '    exit 1 ;;',
+      'esac',
+      'exec /usr/bin/cp "$@"',
+    ].join('\n');
+    const { shared } = runScript(
+      '[ "$1" = bootstrap ] && mkdir -p cache/bootstrap && echo new > cache/bootstrap/new-file; exit 0',
+      { cp: interruptedCopy },
+      (dir) => {
+        mkdirSync(join(dir, 'bootstrap'));
+        writeFileSync(join(dir, 'bootstrap', 'old-complete'), 'old');
+      },
+    );
+    expect(readdirSync(join(shared, 'bootstrap'))).toEqual(['old-complete']);
+  });
+
+  it('does not bring the leftovers of an interrupted save into the build', () => {
+    const { build } = runScript('exit 0', {}, (dir) => {
+      mkdirSync(join(dir, 'bootstrap.saving'));
+      writeFileSync(join(dir, 'bootstrap.saving', 'half-new'), 'half');
+      mkdirSync(join(dir, 'bootstrap.old'));
+      writeFileSync(join(dir, 'bootstrap.old', 'half-removed'), 'half');
+    });
+    expect(existsSync(join(build, 'cache', 'bootstrap.saving'))).toBe(false);
+    expect(existsSync(join(build, 'cache', 'bootstrap.old'))).toBe(false);
+    expect(existsSync(join(build, 'cache', 'packages.chroot', 'old.deb'))).toBe(true);
   });
 
   it('keeps the cache inside the build tree as a real directory, not a mount or link', () => {

@@ -33,9 +33,11 @@ export function containerScript(sharedCache: string): string {
     'exec 2>&1',
     `devices() { mkdir -p chroot/dev && for d in ${CHROOT_DEVICES}; do { [ -e "chroot/dev/$d" ] || touch "chroot/dev/$d"; } && mount --bind "/dev/$d" "chroot/dev/$d" || return 1; done; }`,
     `undevices() { for d in ${CHROOT_DEVICES}; do umount "chroot/dev/$d" 2>/dev/null; rm -f "chroot/dev/$d"; done; }`,
-    `mkdir -p cache && cp -a --reflink=auto ${shared}/. cache/ && lb config && lb bootstrap && { devices && lb chroot; s=$?; undevices; (exit $s); } && lb installer && lb binary`,
+    `restore() { mkdir -p cache && for e in ${shared}/*; do [ -e "$e" ] || continue; case "$e" in *.saving|*.old) continue ;; esac; cp -a --reflink=auto "$e" cache/ || return 1; done; }`,
+    `save() { for e in cache/*; do [ -e "$e" ] || continue; t=${shared}/"\${e#cache/}"; rm -rf "$t.saving" "$t.old" && cp -a --reflink=auto "$e" "$t.saving" && { [ ! -e "$t" ] || mv "$t" "$t.old"; } && mv "$t.saving" "$t" && rm -rf "$t.old" || rm -rf "$t.saving"; done; }`,
+    `restore && lb config && lb bootstrap && { devices && lb chroot; s=$?; undevices; (exit $s); } && lb installer && lb binary`,
     'status=$?',
-    `cp -a --reflink=auto cache/. ${shared}/`,
+    'save',
     'exit $status',
   ].join('; ');
 }
