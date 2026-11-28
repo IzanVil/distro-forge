@@ -73,6 +73,18 @@ test('a package found in the search is added as a chip and removed with its cros
   await expect.poll(() => api.validations.at(-1)?.packages.add).toEqual([]);
 });
 
+test('both package searches look in the release chosen in the Base step', async ({ page }) => {
+  const api = await mockApi(page);
+  await seedDraft(page, draft((bp) => (bp.base.release = 'forky')));
+  await page.goto('/#/step/packages');
+  await page.getByRole('combobox', { name: en.packages.add.search }).fill('htop');
+  await expect(page.getByRole('option', { name: /^htop\s/ })).toBeVisible();
+  expect(api.searches.at(-1)).toEqual({ q: 'htop', release: 'forky' });
+  await page.getByRole('combobox', { name: en.packages.remove.search }).fill('nano');
+  await expect(page.getByRole('option', { name: /^nano\s/ })).toBeVisible();
+  expect(api.searches.at(-1)).toEqual({ q: 'nano', release: 'forky' });
+});
+
 test('keyboard: arrows pick a result and Enter adds it', async ({ page }) => {
   await mockApi(page);
   await page.goto('/#/step/packages');

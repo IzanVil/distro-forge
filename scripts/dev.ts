@@ -6,7 +6,7 @@ import {
   createApp,
   JobRunner,
   JobStore,
-  PackageIndex,
+  PackageIndexes,
   resolveDataDir,
   runDoctor,
   validateScripts,
@@ -20,8 +20,8 @@ const dataDir = resolveDataDir();
 const store = new JobStore(dataDir);
 await store.recoverInterrupted();
 const runner = new JobRunner({ store, generate: generateTree, build: runBuild, test: bootTest, dataDir });
-const index = new PackageIndex({ cacheDir: join(dataDir, 'package-index') });
-const app = createApp({ store, runner, index, doctor: runDoctor, validateScripts });
+const indexes = new PackageIndexes({ cacheDir: join(dataDir, 'package-index') });
+const app = createApp({ store, runner, indexes, doctor: runDoctor, validateScripts });
 await app.listen({ host: '127.0.0.1', port });
 for (const job of (await store.list()).reverse()) {
   if (job.state === 'queued') runner.enqueue(job.id);

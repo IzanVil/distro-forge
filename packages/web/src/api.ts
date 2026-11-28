@@ -115,7 +115,8 @@ export const api = {
     }
   },
   preview: (bp: Blueprint): Promise<Record<string, string>> => request('POST', '/api/blueprint/preview', bp),
-  searchPackages: (q: string): Promise<PackageInfo[]> => request('GET', `/api/packages?q=${encodeURIComponent(q)}`),
+  searchPackages: (q: string, release: string): Promise<PackageInfo[]> =>
+    request('GET', `/api/packages?q=${encodeURIComponent(q)}&release=${encodeURIComponent(release)}`),
   createBuild: (bp: Blueprint): Promise<Job> => request('POST', '/api/builds', bp),
   getBuild: (id: string): Promise<Job> => request('GET', buildPath(id)),
   async cancelBuild(id: string): Promise<void> {

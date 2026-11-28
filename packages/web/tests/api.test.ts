@@ -31,7 +31,7 @@ describe('api over HTTP', () => {
 
   it('rejects with the server message and status when the server cannot answer', async () => {
     stubFetch(() => ({ status: 503, body: { error: 'The Debian package index is not available' } }));
-    const failure = (await api.searchPackages('htop').catch((error: unknown) => error)) as ApiError;
+    const failure = (await api.searchPackages('htop', 'trixie').catch((error: unknown) => error)) as ApiError;
     expect(failure).toBeInstanceOf(ApiError);
     expect(failure.status).toBe(503);
     expect(failure.message).toBe('The Debian package index is not available');
@@ -50,10 +50,10 @@ describe('api over HTTP', () => {
     expect(serverUnreachable(new Error('other'))).toBe(false);
   });
 
-  it('encodes the search query', async () => {
+  it('encodes the search query and sends the release to search in', async () => {
     const { calls } = stubFetch(() => ({ status: 200, body: [{ name: 'g++', description: 'GNU C++ compiler', sizeKb: 14 }] }));
-    expect(await api.searchPackages('g++ 14')).toEqual([{ name: 'g++', description: 'GNU C++ compiler', sizeKb: 14 }]);
-    expect(calls[0]?.url).toBe('/api/packages?q=g%2B%2B%2014');
+    expect(await api.searchPackages('g++ 14', 'forky')).toEqual([{ name: 'g++', description: 'GNU C++ compiler', sizeKb: 14 }]);
+    expect(calls[0]?.url).toBe('/api/packages?q=g%2B%2B%2014&release=forky');
   });
 
   it('cancelBuild posts to the cancel route without a body', async () => {

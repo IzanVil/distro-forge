@@ -22,6 +22,7 @@ function PackageList({ target }: { target: Target }) {
       <PackageSearch
         label={t(`packages.${target}.search`)}
         placeholder={t(`packages.${target}.placeholder`)}
+        release={blueprint.base.release}
         selected={names}
         onPick={(name) => update([...names, name])}
       />

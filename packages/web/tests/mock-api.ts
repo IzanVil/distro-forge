@@ -32,7 +32,7 @@ export interface MockOptions {
 export interface MockApi {
   validations: Blueprint[];
   previews: Blueprint[];
-  searches: string[];
+  searches: { q: string; release: string | null }[];
   builds: Blueprint[];
   cancels: string[];
 }
@@ -95,7 +95,7 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
     }
     if (path === '/api/packages') {
       const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-      calls.searches.push(q);
+      calls.searches.push({ q, release: url.searchParams.get('release') });
       const found = PACKAGES.filter((p) => p.name.includes(q) || p.description.toLowerCase().includes(q));
       found.sort((a, b) => Number(b.name === q) - Number(a.name === q) || a.name.localeCompare(b.name));
       return route.fulfill({ json: found });

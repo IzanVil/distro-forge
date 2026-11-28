@@ -2,7 +2,8 @@ import { existsSync, readdirSync, readFileSync, statSync, utimesSync } from 'nod
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { PackageIndex, type PackageIndexOptions } from '../src/package-index.js';
+import { DEFAULT_MIRROR } from '@distro-forge/core';
+import { PackageIndex, PackageIndexes, type PackageIndexOptions } from '../src/package-index.js';
 import { tempDir } from './helpers.js';
 
 const FIXTURE = readFileSync(new URL('./fixtures/Packages.gz', import.meta.url));
@@ -264,5 +265,29 @@ describe('PackageIndex.refresh', () => {
     expect(fetch.calls.map((call) => call.url)).toEqual([`${MIRROR}/dists/sid/main/binary-amd64/Packages.gz`]);
     expect(sid.unknownPackages(['only-in-sid', 'vim'])).toEqual(['vim']);
     expect(cacheFiles(cacheDir)).toHaveLength(2);
+  });
+});
+
+describe('PackageIndexes', () => {
+  it('keeps one index per release, reused on every call, each with its own cache file', async () => {
+    const cacheDir = tempDir();
+    const fetched = fakeFetch(FIXTURE);
+    const indexes = new PackageIndexes({ cacheDir, mirror: MIRROR, fetchImpl: fetched.impl });
+    const forky = indexes.forRelease('forky');
+    expect(indexes.forRelease('forky')).toBe(forky);
+    expect(forky.release).toBe('forky');
+    const trixie = indexes.forRelease('trixie');
+    expect(trixie).not.toBe(forky);
+    expect(trixie.release).toBe('trixie');
+    await forky.refresh();
+    await trixie.refresh();
+    expect(fetched.calls.map((call) => call.url)).toEqual([`${MIRROR}/dists/forky/main/binary-amd64/Packages.gz`, INDEX_URL]);
+    expect(cacheFiles(cacheDir).sort()).toEqual(['Packages-forky-amd64.gz', 'Packages-trixie-amd64.gz']);
+  });
+
+  it('downloads from the official Debian mirror unless told otherwise', async () => {
+    const fetched = fakeFetch(FIXTURE);
+    await new PackageIndexes({ cacheDir: tempDir(), fetchImpl: fetched.impl }).forRelease('bookworm').refresh();
+    expect(fetched.calls.map((call) => call.url)).toEqual([`${DEFAULT_MIRROR}/dists/bookworm/main/binary-amd64/Packages.gz`]);
   });
 });
