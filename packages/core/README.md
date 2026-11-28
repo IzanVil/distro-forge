@@ -42,7 +42,7 @@ fieldError(path: string, code: FieldErrorCode, params?: Record<string, string>):
 | `packages.add`, `packages.remove` | Debian package names; the same package in both is an error on `packages.remove[i]`. Whether a package exists is checked by the server against the Debian index. |
 | `appearance` | `theme`, `icons`, `font` (letters, digits, spaces and `._+-`) and `wallpaperColor` (`#rrggbb`). |
 | `system.hostname` | Lowercase letters, digits and hyphens, dot-separated, up to 63 characters. |
-| `system.liveUser` | Lowercase Unix user name up to 32 characters, never `root`. |
+| `system.liveUser` | Lowercase Unix user name up to 32 characters, never `root` nor another account every Debian system has (`daemon`, `bin`, `www-data`, `nobody`…). live-config creates no live user when the name already exists, so the build also stops, at the chroot hook `9900-check-live-user.chroot`, when an installed package created it (`sddm`, `lightdm`, `messagebus`…). |
 | `system.timezone`, `system.keyboard`, `system.locale` | A time zone of Debian's `tzdata`, an XKB layout of `xkb-data` and a locale of `/usr/share/i18n/SUPPORTED`, for example `Europe/Madrid`, `es`, `es_ES.UTF-8`. The live system replaces an unknown value without saying so (a misspelt time zone becomes UTC, an unknown locale leaves the system in `C`), so anything else is refused. The lists are in `src/debian-lists.ts`, taken from Debian trixie; `pnpm debian-lists` (from the root, needs Podman) regenerates them. |
 | `firstBoot.scripts` | `{ name, content }` in order; names are lowercase letters, digits, `_` and `-`. |
 
