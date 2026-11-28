@@ -66,22 +66,28 @@ describe('XFCE appearance', () => {
     expect(xml).toContain('<property name="FontName" type="string" value="Fira Sans 10"/>');
   });
 
-  it('points every xfdesktop backdrop at the wallpaper at login', () => {
+  it('creates the wallpaper setting for every active monitor at login, shared by all workspaces', () => {
     const tree = treeFor('xfce');
-    const listing = [
-      '/backdrop/screen0/monitorVirtual-1/workspace0/color-style',
-      '/backdrop/screen0/monitorVirtual-1/workspace0/last-image',
-      '/backdrop/screen0/monitorVirtual-1/workspace1/last-image',
+    const monitors = [
+      'Monitors: 2',
+      ' 0: +*Virtual-1 1280/325x800/203+0+0  Virtual-1',
+      ' 1: +HDMI-A-1 1920/530x1080/300+1280+0  HDMI-A-1',
       '',
     ].join('\n');
     const run = runWithFakeCommands(
       fileOf(tree, APPLY_WALLPAPER),
-      [{ name: 'xfconf-query', stdout: listing }, 'plasma-apply-wallpaperimage'],
+      ['xfconf-query', { name: 'xrandr', stdout: monitors }, 'plasma-apply-wallpaperimage'],
       { env: { XDG_CURRENT_DESKTOP: 'XFCE' } },
     );
-    expect(run.calls.slice(1)).toEqual([
-      { command: 'xfconf-query', args: ['-c', 'xfce4-desktop', '-p', '/backdrop/screen0/monitorVirtual-1/workspace0/last-image', '-s', WALLPAPER] },
-      { command: 'xfconf-query', args: ['-c', 'xfce4-desktop', '-p', '/backdrop/screen0/monitorVirtual-1/workspace1/last-image', '-s', WALLPAPER] },
+    const desktop = (property: string, type: string, value: string) => ({
+      command: 'xfconf-query',
+      args: ['-c', 'xfce4-desktop', '-p', property, '-n', '-t', type, '-s', value],
+    });
+    expect(run.calls).toEqual([
+      desktop('/backdrop/single-workspace-mode', 'bool', 'true'),
+      { command: 'xrandr', args: ['--listactivemonitors'] },
+      desktop('/backdrop/screen0/monitorVirtual-1/workspace0/last-image', 'string', WALLPAPER),
+      desktop('/backdrop/screen0/monitorHDMI-A-1/workspace0/last-image', 'string', WALLPAPER),
     ]);
   });
 
