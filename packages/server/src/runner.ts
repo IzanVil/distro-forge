@@ -153,13 +153,14 @@ export class JobRunner {
     };
   }
 
-  private testOptions(isoPath: string, workDir: string): BootTestOptions {
+  private testOptions(isoPath: string, workDir: string, signal: AbortSignal): BootTestOptions {
     const { kvm, qemuBin } = this.deps;
     return {
       isoPath,
       marker: BOOT_MARKER,
       timeoutMs: this.deps.bootTimeoutMs ?? DEFAULT_BOOT_TIMEOUT_MS,
       workDir,
+      signal,
       ...(kvm === undefined ? {} : { kvm }),
       ...(qemuBin === undefined ? {} : { qemuBin }),
     };
@@ -201,7 +202,7 @@ export class JobRunner {
       phase = 'testing';
       await this.setState(job, 'testing');
       if (running.cancelled) return await this.setState(job, 'cancelled');
-      const result = await this.deps.test(this.testOptions(isoPath, join(paths.out, 'boot')));
+      const result = await this.deps.test(this.testOptions(isoPath, join(paths.out, 'boot'), running.controller.signal));
       if (running.cancelled) return await this.setState(job, 'cancelled');
       if (!result.ok) {
         const screenshot = result.screenshotPath === undefined ? '' : `; screenshot: ${result.screenshotPath}`;

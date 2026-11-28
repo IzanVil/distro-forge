@@ -48,6 +48,25 @@ describe('bootTest', () => {
     expect(isAlive(qemuPid(opts.workDir))).toBe(false);
   });
 
+  it('stops QEMU at once and reports the boot test as cancelled when its signal is aborted', async () => {
+    const controller = new AbortController();
+    const opts = options('fake-qemu-silent.mjs', { timeoutMs: 60_000, signal: controller.signal });
+    const started = Date.now();
+    setTimeout(() => controller.abort(), 800);
+    const result = await bootTest(opts);
+    expect(result).toMatchObject({ ok: false, reason: 'cancelled' });
+    expect(Date.now() - started).toBeLessThan(4000);
+    expect(isAlive(qemuPid(opts.workDir))).toBe(false);
+  });
+
+  it('does not start QEMU when its signal is already aborted', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const opts = options('fake-qemu-ok.mjs', { signal: controller.signal });
+    expect(await bootTest(opts)).toEqual({ ok: false, reason: 'cancelled', serialLog: '' });
+    expect(existsSync(join(opts.workDir, 'qemu.pid'))).toBe(false);
+  });
+
   it('times out when the marker never appears, keeping the serial log and a screenshot', async () => {
     const opts = options('fake-qemu-silent.mjs', { timeoutMs: 1200 });
     const result = await bootTest(opts);

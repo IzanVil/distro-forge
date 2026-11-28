@@ -14,13 +14,14 @@ export interface BootTestOptions {
   qemuBin?: string;
   workDir: string;
   kvm?: boolean;
+  signal?: AbortSignal;
 }
 
 export type BootTestResult =
   | { ok: true }
   | {
       ok: false;
-      reason: 'timeout' | 'qemu-error';
+      reason: 'timeout' | 'qemu-error' | 'cancelled';
       serialLog: string;
       screenshotPath?: string;
       qemuOutput?: string;
@@ -106,6 +107,7 @@ export async function bootTest(opts: BootTestOptions): Promise<BootTestResult> {
   const qmpPath = join(tmpdir(), `distro-forge-qmp-${randomUUID()}.sock`);
   await rm(serialPath, { force: true });
   await rm(screenshotPath, { force: true });
+  if (opts.signal?.aborted) return { ok: false, reason: 'cancelled', serialLog: '' };
 
   const useKvm = opts.kvm ?? (await kvmAvailable());
   const args = [
@@ -147,6 +149,7 @@ export async function bootTest(opts: BootTestOptions): Promise<BootTestResult> {
   try {
     const deadline = Date.now() + opts.timeoutMs;
     for (;;) {
+      if (opts.signal?.aborted) return { ok: false, reason: 'cancelled', serialLog: await readText(serialPath) };
       if ((await readText(serialPath)).includes(opts.marker)) return { ok: true };
       if (exited) {
         const result = await qemu;

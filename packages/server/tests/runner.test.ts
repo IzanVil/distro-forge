@@ -126,6 +126,7 @@ describe('JobRunner', () => {
       timeoutMs: 1234,
       workDir: join(store.paths(job.id).out, 'boot'),
       kvm: false,
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -276,6 +277,36 @@ describe('JobRunner', () => {
     await runner.whenIdle();
     expect(started).toBe(false);
     expect(states(events)).toEqual(['generating', 'building', 'cancelled']);
+    expect((await store.get(job.id))?.state).toBe('cancelled');
+  });
+
+  it('stops the boot test at once when the job is cancelled during it', async () => {
+    let aborted = false;
+    const { store, runner } = setup({
+      test: (opts) =>
+        new Promise((resolve) => {
+          const timer = setTimeout(() => resolve({ ok: true }), 2000);
+          opts.signal?.addEventListener(
+            'abort',
+            () => {
+              aborted = true;
+              clearTimeout(timer);
+              resolve({ ok: false, reason: 'cancelled', serialLog: '' });
+            },
+            { once: true },
+          );
+        }),
+    });
+    const job = await store.create(defaultBlueprint());
+    const events: JobEvent[] = [];
+    runner.subscribe(job.id, (event) => {
+      events.push(event);
+      if (event.type === 'state' && event.state === 'testing') setTimeout(() => runner.cancel(job.id), 5);
+    });
+    runner.enqueue(job.id);
+    await runner.whenIdle();
+    expect(aborted).toBe(true);
+    expect(states(events)).toEqual(['generating', 'building', 'testing', 'cancelled']);
     expect((await store.get(job.id))?.state).toBe('cancelled');
   });
 

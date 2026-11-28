@@ -16,12 +16,14 @@ bootTest(opts: BootTestOptions): Promise<BootTestResult>
 | `workDir` | Receives `serial.log` and, on timeout, `screenshot.png`. A stale `serial.log` is deleted first. |
 | `qemuBin` | QEMU executable. Default `qemu-system-x86_64`. |
 | `kvm` | Force KVM on or off. Default: on when `/dev/kvm` is readable and writable. |
+| `signal` | Aborting it stops QEMU at once. An already aborted signal does not start QEMU. |
 
 Results:
 
 - `{ ok: true }` as soon as the marker appears in the serial log.
 - `{ ok: false, reason: 'timeout', serialLog, screenshotPath? }` when the marker does not appear in time; the screenshot is taken through QMP `screendump` in PNG.
 - `{ ok: false, reason: 'qemu-error', serialLog, qemuOutput }` when QEMU exits before the marker appears.
+- `{ ok: false, reason: 'cancelled', serialLog }` when `signal` is aborted before the marker appears.
 
 QEMU always runs with `-display none`, 2 GB of memory, 2 CPUs, `-no-reboot`, the serial console in `workDir/serial.log` and a QMP socket in the system temp directory (Unix socket paths are limited to 108 bytes). QEMU is always stopped before `bootTest` returns: SIGTERM, then SIGKILL after 3 seconds.
 
