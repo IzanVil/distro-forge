@@ -90,6 +90,20 @@ export function openInBrowser(url: string): void {
   child.unref();
 }
 
+export interface SignalOptions {
+  signals?: Pick<NodeJS.EventEmitter, 'on'>;
+  exit?: (code: number) => void;
+}
+
+export function stopOnSignals(stop: () => Promise<void>, opts: SignalOptions = {}): void {
+  const signals = opts.signals ?? process;
+  const exit = opts.exit ?? ((code: number) => process.exit(code));
+  const quit = (): void => {
+    void stop().then(() => exit(0));
+  };
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) signals.on(signal, quit);
+}
+
 async function main(): Promise<void> {
   let started: Started;
   const dataDir = resolveDataDir();
@@ -100,11 +114,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   console.log(`Distro Forge is running on ${started.url} with its data in ${dataDir}. Press Ctrl+C to stop it.`);
-  const quit = (): void => {
-    void started.stop().then(() => process.exit(0));
-  };
-  process.on('SIGINT', quit);
-  process.on('SIGTERM', quit);
+  stopOnSignals(() => started.stop());
 }
 
 if (isEntryPoint(process.argv[1], import.meta.url)) await main();

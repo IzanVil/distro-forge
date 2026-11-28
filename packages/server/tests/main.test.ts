@@ -1,10 +1,11 @@
 import { chmodSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { defaultBlueprint } from '@distro-forge/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_WEB_DIR, isEntryPoint, portFromEnv, start, type Started } from '../src/main.js';
+import { DEFAULT_WEB_DIR, isEntryPoint, portFromEnv, start, stopOnSignals, type Started } from '../src/main.js';
 import { JobStore } from '../src/store.js';
 import { FAKE_PODMAN, fakePodmanLog, tempDir } from './helpers.js';
 
@@ -160,6 +161,18 @@ describe('start', () => {
 
   it('serves the web build of this repository by default', () => {
     expect(DEFAULT_WEB_DIR).toBe(join(import.meta.dirname, '..', '..', 'web', 'dist'));
+  });
+});
+
+describe('stopOnSignals', () => {
+  it.each(['SIGINT', 'SIGTERM', 'SIGHUP'])('stops the server once and exits with 0 on %s', async (signal) => {
+    const signals = new EventEmitter();
+    const stop = vi.fn(async () => {});
+    const exit = vi.fn();
+    stopOnSignals(stop, { signals, exit });
+    signals.emit(signal);
+    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 });
 
