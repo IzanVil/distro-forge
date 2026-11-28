@@ -368,6 +368,8 @@
     "interrupted": "Distro Forge se detuvo mientras esta build estaba en marcha, así que la build se marcó como fallida. Vuelve a lanzarla cuando quieras.",
     "kept": "La carpeta de trabajo de esta build se conserva para que puedas revisarla.",
     "tail": "Últimas líneas del log",
+    "bootScreen": "Lo que mostraba la pantalla cuando la prueba de arranque se rindió",
+    "serialLog": "Abrir el log serie completo",
     "log": "Log de la build",
     "logEmpty": "El log aparece aquí en cuanto la build empieza a escribirlo.",
     "logTruncated": "Se muestran las últimas {{shown}} de {{total}} líneas.",

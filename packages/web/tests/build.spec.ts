@@ -53,6 +53,33 @@ test('an error event shows the failed phase and the last log lines', async ({ pa
   await expect(tail).toContainText('E: Unable to locate package htopp');
   await expect(tail).toContainText('P: Begin unmounting filesystems...');
   await expect(phases(page).locator('[data-state="failed"]')).toContainText(en.progress.phase.building);
+  await expect(page.getByRole('img', { name: en.progress.bootScreen })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: en.progress.serialLog })).toHaveCount(0);
+});
+
+test('a boot test that gave up shows what the screen showed and links to the whole serial log', async ({ page }) => {
+  const { send } = await openProgress(page, { bootScreenshot: true });
+  send({ type: 'state', state: 'testing' });
+  send({ type: 'error', phase: 'testing', tail: ['Begin: Loading essential drivers ... done.'] });
+  send({ type: 'state', state: 'failed' });
+
+  await expect(page.getByText(en.progress.failed.testing)).toBeVisible();
+  const screen = page.getByRole('img', { name: en.progress.bootScreen });
+  await expect(screen).toBeVisible();
+  await expect.poll(() => screen.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+  await expect(screen).toHaveAttribute('src', `/api/builds/${JOB_ID}/boot/screenshot.png`);
+  const serial = page.getByRole('link', { name: en.progress.serialLog });
+  await expect(serial).toHaveAttribute('href', `/api/builds/${JOB_ID}/boot/serial.log`);
+  await expect(serial).toHaveAttribute('target', '_blank');
+});
+
+test('a boot test that left no screenshot still links to the serial log', async ({ page }) => {
+  const { send } = await openProgress(page);
+  send({ type: 'error', phase: 'testing', tail: ['qemu-system-x86_64: -cdrom /x.iso: Could not open'] });
+  send({ type: 'state', state: 'failed' });
+
+  await expect(page.getByRole('link', { name: en.progress.serialLog })).toBeVisible();
+  await expect(page.getByRole('img', { name: en.progress.bootScreen })).toHaveCount(0);
 });
 
 test('a build stopped by a server restart says so', async ({ page }) => {

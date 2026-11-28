@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   DEFAULT_RELEASE,
   fieldError,
@@ -29,6 +29,12 @@ export interface AppDeps {
 }
 
 type IdParams = { Params: { id: string } };
+type BootFileParams = { Params: { id: string; file: string } };
+
+const BOOT_FILES = new Map([
+  ['screenshot.png', 'image/png'],
+  ['serial.log', 'text/plain; charset=utf-8'],
+]);
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const FINISHED: ReadonlySet<JobState> = new Set(['done', 'failed', 'cancelled']);
@@ -218,6 +224,20 @@ export function createApp(deps: AppDeps): FastifyInstance {
         .header('content-length', size)
         .header('content-disposition', `attachment; filename="${basename(job.isoPath)}"`)
         .send(createReadStream(job.isoPath));
+    });
+
+    api.get<BootFileParams>('/api/builds/:id/boot/:file', async (request, reply) => {
+      const type = BOOT_FILES.get(request.params.file);
+      const job = type === undefined ? undefined : await deps.store.get(request.params.id);
+      if (type === undefined || job === undefined) return reply.code(404).send(NOT_FOUND);
+      const path = join(deps.store.paths(job.id).out, 'boot', request.params.file);
+      let size: number;
+      try {
+        size = (await stat(path)).size;
+      } catch {
+        return reply.code(404).send({ error: `The boot test left no ${request.params.file}` });
+      }
+      return reply.header('content-type', type).header('content-length', size).send(createReadStream(path));
     });
 
     api.get('/api/doctor', async () => deps.doctor(undefined, { dataDir: deps.store.dataDir }));

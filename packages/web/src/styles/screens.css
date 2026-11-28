@@ -587,6 +587,21 @@
   max-height: 22rem;
 }
 
+.boot-files {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.boot-screen {
+  display: block;
+  width: min(100%, 40rem);
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #000;
+}
+
 .log-section {
   display: grid;
   gap: var(--space-3);

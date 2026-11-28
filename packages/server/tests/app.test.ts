@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -10,7 +10,7 @@ import type { WebSocket } from 'ws';
 import { createApp } from '../src/app.js';
 import type { DoctorCheck, runDoctor } from '../src/doctor.js';
 import { PackageIndexes } from '../src/package-index.js';
-import { JobRunner, type JobEvent } from '../src/runner.js';
+import { JobRunner, type JobEvent, type JobRunnerDeps } from '../src/runner.js';
 import { validateScripts } from '../src/scripts-check.js';
 import { JobStore, type Job } from '../src/store.js';
 import { FAKE_PODMAN, fakePodmanLog, tempDir } from './helpers.js';
@@ -84,6 +84,7 @@ interface Setup {
   doctor?: typeof runDoctor;
   shellcheckBin?: string;
   indexes?: PackageIndexes;
+  test?: JobRunnerDeps['test'];
 }
 
 let current: { app: FastifyInstance; runner: JobRunner; sockets: WebSocket[] } | undefined;
@@ -96,7 +97,7 @@ function setup(opts: Setup = {}) {
     store,
     generate: generateTree,
     build: opts.build ?? isoBuild(),
-    test: async () => ({ ok: true }),
+    test: opts.test ?? (async () => ({ ok: true })),
     dataDir,
   });
   const fetch = fixtureFetch();
@@ -459,6 +460,42 @@ describe('GET /api/builds/:id/iso', () => {
   it('returns 404 for an unknown job', async () => {
     const { app } = setup();
     expect((await get(app, '/api/builds/00000000-0000-4000-8000-000000000000/iso')).statusCode).toBe(404);
+  });
+});
+
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01]);
+
+describe('GET /api/builds/:id/boot/:file', () => {
+  it('serves the screenshot and the whole serial log of a boot test that gave up', async () => {
+    const serial = Array.from({ length: 80 }, (_, i) => `serial line ${i + 1}`).join('\n');
+    const { app, runner } = setup({
+      test: async (opts) => {
+        mkdirSync(opts.workDir, { recursive: true });
+        writeFileSync(join(opts.workDir, 'serial.log'), serial);
+        writeFileSync(join(opts.workDir, 'screenshot.png'), PNG);
+        return { ok: false, reason: 'timeout', serialLog: serial, screenshotPath: join(opts.workDir, 'screenshot.png') };
+      },
+    });
+    const job = (await post(app, '/api/builds', blueprint())).json() as Job;
+    await runner.whenIdle();
+    const shot = await get(app, `/api/builds/${job.id}/boot/screenshot.png`);
+    expect(shot.statusCode).toBe(200);
+    expect(shot.headers['content-type']).toBe('image/png');
+    expect(shot.rawPayload.equals(PNG)).toBe(true);
+    const log = await get(app, `/api/builds/${job.id}/boot/serial.log`);
+    expect(log.statusCode).toBe(200);
+    expect(log.headers['content-type']).toBe('text/plain; charset=utf-8');
+    expect(log.body).toBe(serial);
+  });
+
+  it('returns 404 for a file the boot test did not leave, another file name or an unknown build', async () => {
+    const { app, runner } = setup();
+    const job = (await post(app, '/api/builds', blueprint())).json() as Job;
+    await runner.whenIdle();
+    expect((await get(app, `/api/builds/${job.id}/boot/screenshot.png`)).statusCode).toBe(404);
+    expect((await get(app, `/api/builds/${job.id}/boot/..%2Fjob.json`)).statusCode).toBe(404);
+    expect((await get(app, `/api/builds/${job.id}/boot/job.json`)).statusCode).toBe(404);
+    expect((await get(app, '/api/builds/00000000-0000-4000-8000-000000000000/boot/serial.log')).statusCode).toBe(404);
   });
 });
 

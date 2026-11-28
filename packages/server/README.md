@@ -45,6 +45,7 @@ Every request must be addressed to `localhost`, `127.0.0.1` or `[::1]`, a reques
 | `GET /api/builds/:id` | `Job`, or `404`. |
 | `POST /api/builds/:id/cancel` | `202 Job`; `409` when the build already finished. |
 | `GET /api/builds/:id/iso` | The ISO as a download when the build is `done`; `409` before, `404` when the file is gone. |
+| `GET /api/builds/:id/boot/screenshot.png`, `GET /api/builds/:id/boot/serial.log` | The screenshot QEMU took when the boot test gave up and the whole serial log, as `image/png` and `text/plain`; `404` when the boot test left no such file. |
 | `GET /api/doctor` | `DoctorCheck[]`: `podman`, `podman-rootless`, `qemu`, `kvm`, `disk` (20 GB free in the data directory) and `shellcheck`, each with a Fedora `hint` when it fails. |
 | `GET /api/builds/:id/events` (WebSocket) | `JobEvent`s, see below. |
 

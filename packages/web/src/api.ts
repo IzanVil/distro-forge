@@ -65,6 +65,10 @@ export function isoUrl(id: string): string {
   return `${buildPath(id)}/iso`;
 }
 
+export function bootFileUrl(id: string, file: 'screenshot.png' | 'serial.log'): string {
+  return `${buildPath(id)}/boot/${file}`;
+}
+
 function eventsUrl(id: string): string {
   const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
   return `${scheme}://${window.location.host}${buildPath(id)}/events`;

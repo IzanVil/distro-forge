@@ -27,7 +27,10 @@ export interface MockOptions {
   job?: Partial<Job>;
   jobMissing?: boolean;
   rejectBuild?: FieldError[];
+  bootScreenshot?: boolean;
 }
+
+const ONE_PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
 export interface MockApi {
   validations: Blueprint[];
@@ -108,6 +111,12 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
       calls.builds.push(input as Blueprint);
       const job: Job = { id: JOB_ID, blueprint: input as Blueprint, state: 'queued', createdAt: new Date().toISOString(), ...options.job };
       return route.fulfill({ status: 201, json: job });
+    }
+    const boot = /^\/api\/builds\/[^/]+\/boot\/(screenshot\.png|serial\.log)$/.exec(path);
+    if (boot !== null) {
+      if (boot[1] === 'serial.log') return route.fulfill({ contentType: 'text/plain; charset=utf-8', body: 'serial line 1\nserial line 2\n' });
+      if (options.bootScreenshot === true) return route.fulfill({ contentType: 'image/png', body: ONE_PIXEL_PNG });
+      return route.fulfill({ status: 404, json: { error: 'The boot test left no screenshot.png' } });
     }
     const build = /^\/api\/builds\/([^/]+)(\/cancel)?$/.exec(path);
     if (build !== null) {

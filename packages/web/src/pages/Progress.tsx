@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, isoUrl, serverUnreachable, type Job, type JobEvent } from '../api';
+import { api, ApiError, bootFileUrl, isoUrl, serverUnreachable, type Job, type JobEvent } from '../api';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
 import { useDoctor } from '../doctor';
@@ -179,6 +179,21 @@ function CancelControl({ id, onCancelled }: { id: string; onCancelled: () => voi
   );
 }
 
+function BootTestFiles({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const [screenshot, setScreenshot] = useState(true);
+  return (
+    <div className="boot-files">
+      {screenshot && (
+        <img className="boot-screen" src={bootFileUrl(id, 'screenshot.png')} alt={t('progress.bootScreen')} onError={() => setScreenshot(false)} />
+      )}
+      <a className="button button-quiet" href={bootFileUrl(id, 'serial.log')} target="_blank" rel="noreferrer">
+        {t('progress.serialLog')}
+      </a>
+    </div>
+  );
+}
+
 function Outcome({ job, view }: { job: Job; view: BuildView }) {
   const { t } = useTranslation();
   const [retrying, setRetrying] = useState(false);
@@ -241,6 +256,7 @@ function Outcome({ job, view }: { job: Job; view: BuildView }) {
             </pre>
           </section>
         )}
+        {view.error?.phase === 'testing' && <BootTestFiles id={job.id} />}
         <div className="outcome-actions">
           <button type="button" className="button button-primary" disabled={retrying} onClick={retry}>
             {retrying && <span className="spinner" aria-hidden="true" />}

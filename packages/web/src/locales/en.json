@@ -368,6 +368,8 @@
     "interrupted": "Distro Forge stopped while this build was running, so the build was marked as failed. Start it again when you are ready.",
     "kept": "The work folder of this build is kept so you can look into it.",
     "tail": "Last lines of the log",
+    "bootScreen": "What the screen showed when the boot test gave up",
+    "serialLog": "Open the whole serial log",
     "log": "Build log",
     "logEmpty": "The log appears here as soon as the build starts writing it.",
     "logTruncated": "Showing the last {{shown}} of {{total}} lines.",
