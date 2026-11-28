@@ -1,9 +1,10 @@
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { defaultBlueprint } from '@distro-forge/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_WEB_DIR, portFromEnv, start, type Started } from '../src/main.js';
+import { DEFAULT_WEB_DIR, isEntryPoint, portFromEnv, start, type Started } from '../src/main.js';
 import { JobStore } from '../src/store.js';
 import { FAKE_PODMAN, fakePodmanLog, tempDir } from './helpers.js';
 
@@ -178,3 +179,24 @@ describe('portFromEnv', () => {
     );
   });
 });
+
+describe('isEntryPoint', () => {
+  it('recognises the script node was started with, also through a symbolic link', () => {
+    const real = join(tempDir(), 'main.js');
+    writeFileSync(real, '');
+    const link = join(tempDir(), 'linked-main.js');
+    symlinkSync(real, link);
+    expect(isEntryPoint(real, pathToFileURL(real).href)).toBe(true);
+    expect(isEntryPoint(link, pathToFileURL(real).href)).toBe(true);
+  });
+
+  it('is false when node was started with another script or none', () => {
+    const real = join(tempDir(), 'main.js');
+    const other = join(tempDir(), 'other.js');
+    writeFileSync(real, '');
+    writeFileSync(other, '');
+    expect(isEntryPoint(other, pathToFileURL(real).href)).toBe(false);
+    expect(isEntryPoint(undefined, pathToFileURL(real).href)).toBe(false);
+  });
+});
+

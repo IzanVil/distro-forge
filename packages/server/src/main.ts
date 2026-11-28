@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { runBuild } from '@distro-forge/builder';
 import { generateTree } from '@distro-forge/core';
 import { bootTest } from '@distro-forge/tester';
@@ -75,6 +75,15 @@ export async function start(opts: StartOptions): Promise<Started> {
   return { url, stop: () => (stopping ??= stop()) };
 }
 
+export function isEntryPoint(scriptPath: string | undefined, moduleUrl: string): boolean {
+  if (scriptPath === undefined) return false;
+  try {
+    return realpathSync(scriptPath) === realpathSync(fileURLToPath(moduleUrl));
+  } catch {
+    return false;
+  }
+}
+
 export function openInBrowser(url: string): void {
   const child = spawn('xdg-open', [url], { detached: true, stdio: 'ignore' });
   child.on('error', () => console.log(`Open ${url} in your browser.`));
@@ -98,4 +107,4 @@ async function main(): Promise<void> {
   process.on('SIGTERM', quit);
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (isEntryPoint(process.argv[1], import.meta.url)) await main();
