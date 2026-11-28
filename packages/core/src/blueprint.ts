@@ -16,6 +16,7 @@ const KEYBOARD_PATTERN = /^[a-z][a-z0-9_-]{0,31}$/;
 const LOCALE_PATTERN = /^[a-z]{2,3}(?:_[A-Z]{2})?(?:\.[A-Za-z0-9-]+)?(?:@[a-z]+)?$/;
 const APPEARANCE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,63}$/;
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const DEBIAN_SYSTEM_ACCOUNTS = new Set(['root', 'daemon', 'bin', 'sys', 'sync', 'games', 'man', 'lp', 'mail', 'news', 'uucp', 'proxy', 'www-data', 'backup', 'list', 'irc', '_apt', 'nobody']);
 const MIRROR_PATTERN = /^https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!&'()*+,;=%]+$/;
 
 const packageName = z
@@ -85,7 +86,12 @@ export const BlueprintSchema = z.object({
     liveUser: z
       .string()
       .regex(LIVE_USER_PATTERN, 'liveUser' satisfies FieldErrorCode)
-      .refine((user) => user !== 'root', 'liveUserRoot' satisfies FieldErrorCode),
+      .refine((user) => user !== 'root', 'liveUserRoot' satisfies FieldErrorCode)
+      .superRefine((name, ctx) => {
+        if (name !== 'root' && DEBIAN_SYSTEM_ACCOUNTS.has(name)) {
+          ctx.addIssue({ code: 'custom', message: 'liveUserSystem' satisfies FieldErrorCode, params: { name } });
+        }
+      }),
     timezone: z.string().regex(TIMEZONE_PATTERN, 'timezone' satisfies FieldErrorCode),
     keyboard: z.string().regex(KEYBOARD_PATTERN, 'keyboard' satisfies FieldErrorCode),
     locale: z.string().regex(LOCALE_PATTERN, 'locale' satisfies FieldErrorCode),

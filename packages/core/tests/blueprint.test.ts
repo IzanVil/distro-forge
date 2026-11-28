@@ -84,6 +84,16 @@ describe('parseBlueprint', () => {
     expect(parseBlueprint(variant((bp) => { bp.system.liveUser = '_live-user1'; })).ok).toBe(true);
   });
 
+  it('rejects the accounts every Debian system already has, since live-config would create no live user', () => {
+    const accounts = ['daemon', 'bin', 'sys', 'sync', 'games', 'man', 'lp', 'mail', 'news', 'uucp', 'proxy', 'www-data', 'backup', 'list', 'irc', '_apt', 'nobody'];
+    for (const name of accounts) {
+      expect(errorsOf(variant((bp) => { bp.system.liveUser = name; })), name).toEqual([
+        { path: 'system.liveUser', code: 'liveUserSystem', message: `Debian already has a system account called "${name}"`, params: { name } },
+      ]);
+    }
+    expect(parseBlueprint(variant((bp) => { bp.system.liveUser = 'mailer'; })).ok).toBe(true);
+  });
+
   it('rejects a package that is both added and removed, naming it', () => {
     const errors = errorsOf(variant((bp) => {
       bp.packages.add = ['htop', 'vim'];

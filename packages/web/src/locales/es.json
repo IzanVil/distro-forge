@@ -408,6 +408,7 @@
     "hostname": "Usa minúsculas, dígitos y guiones, separados por puntos, hasta 63 caracteres",
     "liveUser": "Usa minúsculas, dígitos, _ y -, empezando por una letra o _ (hasta 32)",
     "liveUserRoot": "El usuario live no puede ser root",
+    "liveUserSystem": "Debian ya tiene una cuenta del sistema llamada «{{name}}»",
     "timezone": "Tiene que ser una zona horaria, como Europe/Madrid",
     "keyboard": "Tiene que ser una distribución de teclado, como es",
     "locale": "Tiene que ser un idioma y región, como es_ES.UTF-8",

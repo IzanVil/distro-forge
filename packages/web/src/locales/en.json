@@ -408,6 +408,7 @@
     "hostname": "Use lowercase letters, digits and hyphens, dot-separated, up to 63 characters",
     "liveUser": "Use lowercase letters, digits, _ and -, starting with a letter or _ (up to 32)",
     "liveUserRoot": "The live user cannot be root",
+    "liveUserSystem": "Debian already has a system account called \"{{name}}\"",
     "timezone": "Must be a timezone such as Europe/Madrid",
     "keyboard": "Must be a keyboard layout such as es",
     "locale": "Must be a locale such as es_ES.UTF-8",
