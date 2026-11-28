@@ -38,6 +38,17 @@ podman run --rm --privileged --name distro-forge-build-<id> \
   sh -c "exec 2>&1; mkdir -p cache && cp -a --reflink=auto '/cache'/. cache/ && lb config && lb build; status=\$?; cp -a --reflink=auto cache/. '/cache'/; exit \$status"
 ```
 
+## End-to-end check
+
+`pnpm test:iso` (from the repository root) builds a minimal Debian trixie ISO without a desktop with this package, boots it with `@distro-forge/tester` and waits for `BOOT_MARKER`, with nobody pressing a key. It works in `<data dir>/e2e` (`DISTRO_FORGE_DATA` or `~/.local/share/distro-forge`), writes the live-build log to `e2e/build.log`, keeps its own cache in `e2e/cache` so it never touches the cache of real builds, and removes the work directory when it passes. Ctrl+C stops the container. Remove everything with `podman unshare rm -rf <data dir>/e2e`.
+
+Measured on 2026-11-28 (Fedora, KVM):
+
+| Cache | Build | Boot to marker | Total |
+|---|---|---|---|
+| Empty | 7:58 (bootstrap 3:08, chroot 2:33, binary 2:17) | 0:29 | 8:29 |
+| Warm | 4:32 (bootstrap restored in 0:09) | 0:28 | 5:03 |
+
 ## Rootless spike (2026-11-06, Fedora 44, Podman 5.8.9, SELinux enforcing)
 
 A minimal `lb config && lb build` (Debian trixie, amd64, `iso-hybrid`, no desktop) inside `podman run --rm --privileged` **as a normal user** works:
