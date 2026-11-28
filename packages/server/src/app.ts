@@ -1,12 +1,12 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { basename } from 'node:path';
-import { generateTree, parseBlueprint, type Blueprint, type FieldError, type ParseResult } from '@distro-forge/core';
+import { DEFAULT_RELEASE, generateTree, parseBlueprint, type Blueprint, type FieldError, type ParseResult } from '@distro-forge/core';
 import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import type { runDoctor } from './doctor.js';
-import type { PackageIndex } from './package-index.js';
+import type { PackageIndexes } from './package-index.js';
 import type { JobEvent, JobRunner } from './runner.js';
 import type { validateScripts } from './scripts-check.js';
 import type { Job, JobState, JobStore } from './store.js';
@@ -14,7 +14,7 @@ import type { Job, JobState, JobStore } from './store.js';
 export interface AppDeps {
   store: JobStore;
   runner: JobRunner;
-  index: PackageIndex;
+  indexes: PackageIndexes;
   doctor: typeof runDoctor;
   validateScripts: typeof validateScripts;
 }
@@ -54,9 +54,10 @@ function localAccess(request: FastifyRequest): boolean {
   }
 }
 
-async function unknownPackageErrors(index: PackageIndex, bp: Blueprint): Promise<FieldError[]> {
+async function unknownPackageErrors(indexes: PackageIndexes, bp: Blueprint): Promise<FieldError[]> {
   const { add, remove } = bp.packages;
-  if (add.length + remove.length === 0 || bp.base.release !== index.release) return [];
+  if (add.length + remove.length === 0) return [];
+  const index = indexes.forRelease(bp.base.release);
   try {
     await index.refresh();
   } catch (error) {
@@ -83,7 +84,7 @@ async function scriptErrors(deps: AppDeps, bp: Blueprint): Promise<FieldError[]>
 async function validate(deps: AppDeps, input: unknown): Promise<ParseResult> {
   const parsed = parseBlueprint(input);
   if (!parsed.ok) return parsed;
-  const errors = [...(await unknownPackageErrors(deps.index, parsed.value)), ...(await scriptErrors(deps, parsed.value))];
+  const errors = [...(await unknownPackageErrors(deps.indexes, parsed.value)), ...(await scriptErrors(deps, parsed.value))];
   return errors.length === 0 ? parsed : { ok: false, errors };
 }
 
@@ -155,12 +156,13 @@ export function createApp(deps: AppDeps): FastifyInstance {
       if (q.trim() === '') return [];
       const requested = Number.parseInt(request.query.limit ?? '', 10);
       const limit = Number.isNaN(requested) ? DEFAULT_SEARCH_LIMIT : Math.min(Math.max(requested, 1), MAX_SEARCH_LIMIT);
+      const index = deps.indexes.forRelease(DEFAULT_RELEASE);
       try {
-        await deps.index.refresh();
+        await index.refresh();
       } catch (error) {
         throw new Unavailable(`The Debian package index is not available: ${message(error)}`);
       }
-      return deps.index.search(q, limit);
+      return index.search(q, limit);
     });
 
     api.post('/api/builds', async (request, reply) => {

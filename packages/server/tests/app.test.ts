@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import type { BuildEvent, BuildOptions } from '@distro-forge/builder';
 import { defaultBlueprint, generateTree, type Blueprint } from '@distro-forge/core';
 import type { FastifyInstance } from 'fastify';
@@ -8,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
 import { createApp } from '../src/app.js';
 import type { DoctorCheck, runDoctor } from '../src/doctor.js';
-import { PackageIndex } from '../src/package-index.js';
+import { PackageIndexes } from '../src/package-index.js';
 import { JobRunner, type JobEvent } from '../src/runner.js';
 import { validateScripts } from '../src/scripts-check.js';
 import { JobStore, type Job } from '../src/store.js';
@@ -59,6 +60,18 @@ function fixtureFetch() {
   return { impl, calls };
 }
 
+function releaseFetch(byRelease: Record<string, string>) {
+  const calls: string[] = [];
+  const impl = (async (input: string | URL | Request) => {
+    const url = String(input);
+    calls.push(url);
+    const content = byRelease[/\/dists\/([^/]+)\//.exec(url)?.[1] ?? ''];
+    if (content === undefined) return new Response('', { status: 404, statusText: 'Not Found' });
+    return new Response(new Uint8Array(gzipSync(content)));
+  }) as typeof fetch;
+  return { impl, calls };
+}
+
 const offlineFetch = (async () => {
   throw new TypeError('fetch failed');
 }) as typeof fetch;
@@ -70,7 +83,7 @@ interface Setup {
   fetchImpl?: typeof fetch;
   doctor?: typeof runDoctor;
   shellcheckBin?: string;
-  index?: PackageIndex;
+  indexes?: PackageIndexes;
 }
 
 let current: { app: FastifyInstance; runner: JobRunner; sockets: WebSocket[] } | undefined;
@@ -87,18 +100,17 @@ function setup(opts: Setup = {}) {
     dataDir,
   });
   const fetch = fixtureFetch();
-  const index =
-    opts.index ??
-    new PackageIndex({
+  const indexes =
+    opts.indexes ??
+    new PackageIndexes({
       cacheDir: join(dataDir, 'package-index'),
       mirror: 'http://mirror.test/debian',
-      release: 'trixie',
       fetchImpl: opts.fetchImpl ?? fetch.impl,
     });
   const app = createApp({
     store,
     runner,
-    index,
+    indexes,
     doctor: opts.doctor ?? (async () => HEALTHY),
     validateScripts: (bp) => validateScripts(bp, opts.shellcheckBin ?? FAKE_SHELLCHECK),
   });
@@ -259,12 +271,11 @@ describe('POST /api/builds', () => {
     expect(res.statusCode).toBe(201);
   });
 
-  it('checks packages of the default Blueprint with an index created without naming a release or a mirror', async () => {
+  it('checks packages of the default Blueprint with indexes created without naming a mirror', async () => {
     const fetched = fixtureFetch();
-    const index = new PackageIndex({ cacheDir: tempDir(), fetchImpl: fetched.impl });
+    const indexes = new PackageIndexes({ cacheDir: tempDir(), fetchImpl: fetched.impl });
     const { release, mirror } = defaultBlueprint().base;
-    expect(index.release).toBe(release);
-    const { app, store } = setup({ index });
+    const { app, store } = setup({ indexes });
     const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['vimm'])));
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
@@ -274,8 +285,8 @@ describe('POST /api/builds', () => {
     expect(await store.list()).toEqual([]);
   });
 
-  it('skips the package check for a release the index does not cover', async () => {
-    const { app, fetchCalls } = setup();
+  it('rejects a package that does not exist in a release other than the default one, before building', async () => {
+    const { app, store, fetchCalls } = setup();
     const res = await post(
       app,
       '/api/builds',
@@ -284,8 +295,56 @@ describe('POST /api/builds', () => {
         bp.packages.add = ['vimm'];
       }),
     );
-    expect(res.statusCode).toBe(201);
-    expect(fetchCalls).toEqual([]);
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({
+      errors: [{ path: 'packages.add[0]', message: 'Package "vimm" does not exist in Debian forky (main)' }],
+    });
+    expect(fetchCalls).toEqual(['http://mirror.test/debian/dists/forky/main/binary-amd64/Packages.gz']);
+    expect(await store.list()).toEqual([]);
+  });
+
+  it('checks each release against its own package index', async () => {
+    const fetched = releaseFetch({
+      trixie: 'Package: vim\nDescription: Vi IMproved\n\n',
+      forky: 'Package: forky-only\nDescription: Only in forky\n\n',
+    });
+    const { app } = setup({ fetchImpl: fetched.impl });
+    const check = (release: string, add: string[]) =>
+      post(
+        app,
+        '/api/blueprint/validate',
+        blueprint((bp) => {
+          bp.base.release = release;
+          bp.packages.add = add;
+        }),
+      );
+    expect((await check('trixie', ['vim'])).json()).toEqual({ errors: [] });
+    expect((await check('forky', ['forky-only'])).json()).toEqual({ errors: [] });
+    expect((await check('forky', ['vim'])).json()).toEqual({
+      errors: [{ path: 'packages.add[0]', message: 'Package "vim" does not exist in Debian forky (main)' }],
+    });
+    expect((await check('trixie', ['forky-only'])).json()).toEqual({
+      errors: [{ path: 'packages.add[0]', message: 'Package "forky-only" does not exist in Debian trixie (main)' }],
+    });
+    expect(fetched.calls).toEqual([
+      'http://mirror.test/debian/dists/trixie/main/binary-amd64/Packages.gz',
+      'http://mirror.test/debian/dists/forky/main/binary-amd64/Packages.gz',
+    ]);
+  });
+
+  it('returns 503 and creates nothing when the index of the Blueprint release cannot be downloaded', async () => {
+    const { app, store } = setup({ fetchImpl: releaseFetch({ trixie: 'Package: vim\n\n' }).impl });
+    const res = await post(
+      app,
+      '/api/builds',
+      blueprint((bp) => {
+        bp.base.release = 'forky';
+        bp.packages.add = ['vim'];
+      }),
+    );
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error).toMatch(/package index.*dists\/forky\/.*404/i);
+    expect(await store.list()).toEqual([]);
   });
 
   it('does not need the package index when no packages are added or removed', async () => {

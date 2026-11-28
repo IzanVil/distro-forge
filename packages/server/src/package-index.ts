@@ -215,3 +215,21 @@ export class PackageIndex {
     this.loadedAt = (await this.cacheTime()) ?? this.now();
   }
 }
+
+export class PackageIndexes {
+  private readonly opts: Omit<PackageIndexOptions, 'release'>;
+  private readonly byRelease = new Map<string, PackageIndex>();
+
+  constructor(opts: Omit<PackageIndexOptions, 'release'>) {
+    this.opts = opts;
+  }
+
+  forRelease(release: string): PackageIndex {
+    let index = this.byRelease.get(release);
+    if (index === undefined) {
+      index = new PackageIndex({ ...this.opts, release });
+      this.byRelease.set(release, index);
+    }
+    return index;
+  }
+}
