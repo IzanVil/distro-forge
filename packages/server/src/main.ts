@@ -9,6 +9,7 @@ import fastifyStatic from '@fastify/static';
 import { createApp } from './app.js';
 import { resolveDataDir } from './data-dir.js';
 import { runDoctor } from './doctor.js';
+import { lockDataDir } from './instance-lock.js';
 import { PackageIndexes } from './package-index.js';
 import { JobRunner } from './runner.js';
 import { validateScripts } from './scripts-check.js';
@@ -44,14 +45,21 @@ export async function start(opts: StartOptions): Promise<Started> {
   if (opts.webDir !== undefined && !existsSync(join(opts.webDir, 'index.html'))) {
     throw new Error(`The web interface is not built: ${join(opts.webDir, 'index.html')} is missing. Run pnpm build first.`);
   }
+  const unlock = await lockDataDir(opts.dataDir);
   const podman = opts.podmanBin === undefined ? {} : { podmanBin: opts.podmanBin };
   const store = new JobStore(opts.dataDir, podman);
-  await store.recoverInterrupted();
   const runner = new JobRunner({ store, generate: generateTree, build: runBuild, test: bootTest, dataDir: opts.dataDir, ...podman });
   const indexes = new PackageIndexes({ cacheDir: join(opts.dataDir, 'package-index') });
   const app = createApp({ store, runner, indexes, doctor: runDoctor, validateScripts });
-  if (opts.webDir !== undefined) await app.register(fastifyStatic, { root: opts.webDir });
-  await app.listen({ host: '127.0.0.1', port: opts.port });
+  try {
+    await store.recoverInterrupted();
+    if (opts.webDir !== undefined) await app.register(fastifyStatic, { root: opts.webDir });
+    await app.listen({ host: '127.0.0.1', port: opts.port });
+  } catch (error) {
+    await app.close();
+    await unlock();
+    throw error;
+  }
   const address = app.server.address();
   const url = `http://127.0.0.1:${typeof address === 'object' && address !== null ? address.port : opts.port}`;
   for (const job of (await store.list()).reverse()) {
@@ -62,6 +70,7 @@ export async function start(opts: StartOptions): Promise<Started> {
   const stop = async (): Promise<void> => {
     await runner.stop();
     await app.close();
+    await unlock();
   };
   return { url, stop: () => (stopping ??= stop()) };
 }

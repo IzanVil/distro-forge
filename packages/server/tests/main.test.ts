@@ -76,7 +76,34 @@ describe('start', () => {
     expect(recovered.error?.reason).toBe('interrupted');
   });
 
+  it('refuses a second start on the same data directory and leaves the running builds of the first alone', async () => {
+    const dataDir = tempDir();
+    await launch({ dataDir });
+    const store = new JobStore(dataDir, { podmanBin: FAKE_PODMAN });
+    const job = await store.create(defaultBlueprint());
+    await store.update({ ...job, state: 'building' });
+    await expect(start({ port: 0, dataDir, webDir: webDir(), podmanBin: FAKE_PODMAN })).rejects.toThrow(
+      `Distro Forge is already running with the data directory ${dataDir} (process ${process.pid}).`,
+    );
+    expect((await store.get(job.id))?.state).toBe('building');
+  });
 
+  it('starts again on the same data directory once the first has stopped', async () => {
+    const dataDir = tempDir();
+    const first = await launch({ dataDir });
+    await first.stop();
+    const second = await launch({ dataDir });
+    expect((await fetch(`${second.url}/api/builds`)).status).toBe(200);
+  });
+
+  it('frees the data directory when it cannot listen, so a later start works', async () => {
+    const dataDir = tempDir();
+    const busy = await launch();
+    const port = Number(new URL(busy.url).port);
+    await expect(start({ port, dataDir, webDir: webDir(), podmanBin: FAKE_PODMAN })).rejects.toThrow('EADDRINUSE');
+    const later = await start({ port: 0, dataDir, webDir: webDir(), podmanBin: FAKE_PODMAN });
+    await later.stop();
+  });
 
   it('builds the jobs left queued, oldest first', async () => {
     const dataDir = tempDir();
