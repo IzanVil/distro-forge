@@ -13,6 +13,7 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "test:iso": "pnpm --filter \"@distro-forge/server...\" build && node scripts/e2e-iso.ts",
+    "capture:readme": "node scripts/capture-readme.ts",
     "test:hook": "bash scripts/test-hook.sh"
   },
   "devDependencies": {
