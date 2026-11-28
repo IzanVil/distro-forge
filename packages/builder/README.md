@@ -15,7 +15,7 @@ runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGenerator<BuildEvent>
 | `workDir` | Directory the tree is written to and mounted at `/build`. The ISO ends up here. |
 | `cacheDir` | Cache shared between builds of the same release, architecture and mirror, mounted at `/cache`, copied into `/build/cache` before the build and saved back afterwards (also on failure). Never share one directory between different releases, architectures or mirrors. |
 | `id` | Names the container `distro-forge-build-<id>`, so `podman ps` shows the caller's id (the server passes the job id). Default: a random UUID. |
-| `image` | Builder image. Default `localhost/distro-forge-builder:latest`; built from `containers/Containerfile` when missing. |
+| `image` | Builder image. Default `DEFAULT_IMAGE`, `localhost/distro-forge-builder:<first 12 hex digits of the Containerfile's SHA-256>`; built from `containers/Containerfile` when missing, so a changed Containerfile gets a new image. Older tags are left behind; remove them with `podman rmi`. |
 | `lbCommand` | Replaces the whole container command (used by tests with a fake `lb`). |
 | `podmanBin` | Podman executable. Default `podman`. |
 | `signal` | Aborting it kills the process group and force-removes the container. |

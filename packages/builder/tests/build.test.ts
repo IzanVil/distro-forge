@@ -1,11 +1,12 @@
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { containerScript } from '../src/build.js';
-import { runBuild, type BuildEvent, type BuildOptions } from '../src/index.js';
+import { CONTAINERFILE, DEFAULT_IMAGE, runBuild, type BuildEvent, type BuildOptions } from '../src/index.js';
 
 const FAKE_LB = fileURLToPath(new URL('./fixtures/fake-lb.sh', import.meta.url));
 const FAKE_PODMAN = fileURLToPath(new URL('./fixtures/fake-podman.sh', import.meta.url));
@@ -231,6 +232,13 @@ describe('runBuild with podman', () => {
     const name = run[run.indexOf('--name') + 1];
     expect(name).toMatch(/^distro-forge-build-/);
     expect(calls).toContainEqual(['rm', '--force', '--time', '0', name]);
+  });
+});
+
+describe('DEFAULT_IMAGE', () => {
+  it('is tagged with a hash of the Containerfile, so a changed Containerfile builds a new image', () => {
+    const hash = createHash('sha256').update(readFileSync(CONTAINERFILE)).digest('hex').slice(0, 12);
+    expect(DEFAULT_IMAGE).toBe(`localhost/distro-forge-builder:${hash}`);
   });
 });
 

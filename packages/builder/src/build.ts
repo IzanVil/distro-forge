@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { chmod, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,9 +17,9 @@ export interface BuildOptions {
   signal?: AbortSignal;
 }
 
-export const DEFAULT_IMAGE = 'localhost/distro-forge-builder:latest';
 export const CONTAINER_PREFIX = 'distro-forge-build-';
 export const CONTAINERFILE = fileURLToPath(new URL('../containers/Containerfile', import.meta.url));
+export const DEFAULT_IMAGE = `localhost/distro-forge-builder:${createHash('sha256').update(readFileSync(CONTAINERFILE)).digest('hex').slice(0, 12)}`;
 
 const TAIL_LINES = 50;
 const KILL_GRACE_MS = 5000;
