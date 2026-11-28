@@ -38,6 +38,7 @@ process.on('SIGTERM', () => controller.abort());
 const draft = defaultBlueprint();
 draft.name = 'Distro Forge e2e';
 draft.desktop = { environment: 'none', displayManager: 'none' };
+draft.firstBoot.scripts = [{ name: 'slow', content: 'sleep 900' }];
 const parsed = parseBlueprint(draft);
 if (!parsed.ok) {
   console.error(`The end-to-end Blueprint is invalid: ${parsed.errors.map((e) => `${e.path}: ${e.message}`).join('; ')}`);
@@ -49,7 +50,7 @@ removeWorkDir();
 await mkdir(workDir, { recursive: true });
 const cacheDir = buildCacheDir(root, blueprint.base);
 const log = createWriteStream(logPath);
-say(`building a minimal Debian ${blueprint.base.release} ISO without a desktop; log in ${logPath}`);
+say(`building a minimal Debian ${blueprint.base.release} ISO without a desktop, with a first-boot script that sleeps through the boot test; log in ${logPath}`);
 
 let isoPath: string | undefined;
 const buildStarted = Date.now();

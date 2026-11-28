@@ -34,7 +34,7 @@ const UNIT = [
   '[Unit]',
   'Description=Distro Forge first-boot scripts',
   'Wants=network-online.target',
-  'After=network-online.target',
+  'After=network-online.target multi-user.target',
   `ConditionPathExists=!${DONE_FLAG}`,
   '',
   '[Service]',

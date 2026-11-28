@@ -40,7 +40,7 @@ podman run --rm --privileged --name distro-forge-build-<id> \
 
 ## End-to-end check
 
-`pnpm test:iso` (from the repository root) builds a minimal Debian trixie ISO without a desktop with this package, boots it with `@distro-forge/tester` and waits for `BOOT_MARKER`, with nobody pressing a key. It works in `<data dir>/e2e` (`DISTRO_FORGE_DATA` or `~/.local/share/distro-forge`), writes the live-build log to `e2e/build.log`, keeps its own cache in `e2e/cache` so it never touches the cache of real builds, and removes the work directory when it passes. Ctrl+C stops the container. Remove everything with `podman unshare rm -rf <data dir>/e2e`.
+`pnpm test:iso` (from the repository root) builds a minimal Debian trixie ISO without a desktop with this package, boots it with `@distro-forge/tester` and waits for `BOOT_MARKER`, with nobody pressing a key. Its Blueprint has a first-boot script that sleeps for 15 minutes, so the run also proves that first-boot scripts never hold up the boot. It works in `<data dir>/e2e` (`DISTRO_FORGE_DATA` or `~/.local/share/distro-forge`), writes the live-build log to `e2e/build.log`, keeps its own cache in `e2e/cache` so it never touches the cache of real builds, and removes the work directory when it passes. Ctrl+C stops the container. Remove everything with `podman unshare rm -rf <data dir>/e2e`.
 
 Measured on 2026-11-28 (Fedora, KVM):
 

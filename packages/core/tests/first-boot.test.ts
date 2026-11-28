@@ -93,6 +93,14 @@ describe('first-boot scripts', () => {
     expect(run.calls[0]?.args).toContain('distro-forge-first-boot.service');
   });
 
+  it('starts after multi-user.target, so a slow script never holds up the boot or the boot marker', () => {
+    const unit = fileOf(treeOf(scripts(['a', 'sleep 900\n'])), UNIT);
+    const after = [...unit.matchAll(/^After=(.*)$/gm)].flatMap((line) => (line[1] ?? '').split(/\s+/));
+    const before = [...unit.matchAll(/^Before=(.*)$/gm)].flatMap((line) => (line[1] ?? '').split(/\s+/));
+    expect(after).toContain('multi-user.target');
+    expect(before).not.toContain('multi-user.target');
+  });
+
   it('adds no first-boot machinery when there are no scripts', () => {
     const tree = treeOf();
     expect(scriptPaths(tree)).toEqual([]);

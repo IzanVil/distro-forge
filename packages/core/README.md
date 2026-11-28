@@ -71,7 +71,7 @@ x config/includes.chroot/usr/local/lib/distro-forge/first-boot.d/01-welcome.sh
 
 Without a desktop the tree has five files.
 
-First-boot scripts are normalised with `normalizeScript`, so no `\r` reaches the ISO. `distro-forge-first-boot.service` runs them in order once the network is up; a failing script is reported and the next one still runs. The unit marks itself done in `/var/lib/distro-forge`, but a live system without persistence forgets that on shutdown, so in practice they run on every boot. Their output goes to the journal, not to the serial console.
+First-boot scripts are normalised with `normalizeScript`, so no `\r` reaches the ISO. `distro-forge-first-boot.service` runs them in order once the network is up and the system has reached `multi-user.target`, so a slow script never holds up the boot or the boot marker; a failing script is reported and the next one still runs. The unit marks itself done in `/var/lib/distro-forge`, but a live system without persistence forgets that on shutdown, so in practice they run on every boot. Their output goes to the journal, not to the serial console.
 
 ## Tests
 
