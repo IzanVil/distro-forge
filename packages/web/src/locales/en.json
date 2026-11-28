@@ -282,7 +282,7 @@
       },
       "kvm": {
         "name": "KVM acceleration",
-        "purpose": "Lets the boot test run at full speed.",
+        "purpose": "Without it the boot test cannot start each ISO in time, so builds need it.",
         "fix": "Turn on virtualization (VT-x or AMD-V) in the firmware settings and let your user open /dev/kvm, then log out and back in:"
       },
       "disk": {

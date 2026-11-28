@@ -282,7 +282,7 @@
       },
       "kvm": {
         "name": "Aceleración KVM",
-        "purpose": "Permite que la prueba de arranque vaya a toda velocidad.",
+        "purpose": "Sin KVM la prueba de arranque no llega a arrancar cada ISO a tiempo, así que las builds lo necesitan.",
         "fix": "Activa la virtualización (VT-x o AMD-V) en la configuración del firmware y deja que tu usuario abra /dev/kvm; después cierra la sesión y vuelve a entrar:"
       },
       "disk": {

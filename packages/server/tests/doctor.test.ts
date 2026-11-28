@@ -74,6 +74,14 @@ describe('runDoctor', () => {
     }
   });
 
+  it('says that builds need KVM, since without it the boot test cannot finish in time', async () => {
+    const dataDir = tempDir();
+    const reply = { 'sh -c test -r /dev/kvm && test -w /dev/kvm': { code: 1, out: '' } };
+    const checks = byId(await runDoctor(fakeRun({ ...healthy(dataDir), ...reply }).run, { dataDir }));
+    expect(checks.kvm?.hint).toContain('Distro Forge needs KVM');
+    expect(checks.kvm?.hint).not.toMatch(/without KVM the boot test still runs/i);
+  });
+
   it('treats a command that throws as a failed check without failing the whole doctor', async () => {
     const dataDir = tempDir();
     const checks = byId(await runDoctor(fakeRun({ ...healthy(dataDir), 'qemu-system-x86_64 --version': new Error('spawn failed') }).run, { dataDir }));

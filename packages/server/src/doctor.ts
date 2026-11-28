@@ -25,7 +25,7 @@ const HINTS = {
   'podman-rootless':
     'Run Distro Forge as your normal user, not as root, and give that user subordinate IDs: sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $USER && podman system migrate',
   qemu: 'Install QEMU: sudo dnf install qemu-system-x86',
-  kvm: 'Enable virtualization (VT-x or AMD-V) in the firmware settings and allow your user to use /dev/kvm: sudo usermod -aG kvm $USER, then log out and back in. Without KVM the boot test still runs, but much more slowly.',
+  kvm: 'Distro Forge needs KVM to boot-test each ISO in time. Enable virtualization (VT-x or AMD-V) in the firmware settings and allow your user to use /dev/kvm: sudo usermod -aG kvm $USER, then log out and back in.',
   shellcheck: 'Install ShellCheck: sudo dnf install ShellCheck',
 } as const;
 

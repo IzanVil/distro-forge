@@ -26,7 +26,7 @@ Distro Forge is developed and tested on Fedora (KDE Plasma). When it starts, it 
 | pnpm 10 | see [pnpm.io/installation](https://pnpm.io/installation) |
 | Podman, run as your normal user | `sudo dnf install podman` |
 | QEMU | `sudo dnf install qemu-system-x86` |
-| KVM (optional, makes the boot test much faster) | virtualization on in the firmware, and `sudo usermod -aG kvm $USER` |
+| KVM (the boot test needs it to start each ISO in time) | virtualization on in the firmware, and `sudo usermod -aG kvm $USER` |
 | ShellCheck, which checks first-boot scripts | `sudo dnf install ShellCheck` |
 | 10 GB free where Distro Forge keeps its data | |
 
