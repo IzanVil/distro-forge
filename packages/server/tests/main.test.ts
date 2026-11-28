@@ -174,6 +174,18 @@ describe('stopOnSignals', () => {
     await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
     expect(stop).toHaveBeenCalledTimes(1);
   });
+
+  it('exits at once on a second signal when stopping hangs', () => {
+    const signals = new EventEmitter();
+    const stop = vi.fn(() => new Promise<void>(() => {}));
+    const exit = vi.fn();
+    stopOnSignals(stop, { signals, exit });
+    signals.emit('SIGINT');
+    expect(exit).not.toHaveBeenCalled();
+    signals.emit('SIGINT');
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('portFromEnv', () => {

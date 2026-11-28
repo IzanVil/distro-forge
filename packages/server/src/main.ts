@@ -98,7 +98,10 @@ export interface SignalOptions {
 export function stopOnSignals(stop: () => Promise<void>, opts: SignalOptions = {}): void {
   const signals = opts.signals ?? process;
   const exit = opts.exit ?? ((code: number) => process.exit(code));
+  let stopping = false;
   const quit = (): void => {
+    if (stopping) return exit(1);
+    stopping = true;
     void stop().then(() => exit(0));
   };
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) signals.on(signal, quit);
