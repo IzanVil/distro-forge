@@ -8,6 +8,7 @@ import { optionValue, runWithFakeCommands } from './helpers/shell.js';
 const AUTO_CONFIG = 'auto/config';
 const PACKAGE_LIST = 'config/package-lists/forge.list.chroot';
 const REMOVE_HOOK = 'config/hooks/live/9000-remove-packages.chroot';
+const LIVE_USER_HOOK = 'config/hooks/live/9900-check-live-user.chroot';
 
 function blueprint(change: (bp: Blueprint) => void = () => {}): Blueprint {
   const bp = defaultBlueprint();
@@ -60,6 +61,18 @@ describe('generateTree base tree', () => {
     const bp = blueprint((b) => { b.packages.remove = ['nano', 'vim-tiny', 'nano']; });
     const run = runWithFakeCommands(file(bp, REMOVE_HOOK), ['apt-get']);
     expect(run.calls).toEqual([{ command: 'apt-get', args: ['purge', '-y', 'nano', 'vim-tiny'] }]);
+  });
+
+  it('stops the build when an installed package already created the live user, since live-config would then create none', () => {
+    const taken = blueprint((b) => { b.system.liveUser = 'sddm'; });
+    const stopped = runWithFakeCommands(file(taken, LIVE_USER_HOOK), [{ name: 'getent', stdout: 'sddm:x:110:118::/var/lib/sddm:/bin/false\n' }], { allowFailure: true });
+    expect(stopped.calls).toEqual([{ command: 'getent', args: ['passwd', 'sddm'] }]);
+    expect(stopped.status).toBe(1);
+    expect(stopped.stdout).toBe('E: An installed package already created an account called "sddm", so live-config would not create the live user. Choose another name for the live user.\n');
+    const free = blueprint((b) => { b.system.liveUser = 'ana'; });
+    const passed = runWithFakeCommands(file(free, LIVE_USER_HOOK), [{ name: 'getent', stdout: '', status: 2 }]);
+    expect(passed.calls).toEqual([{ command: 'getent', args: ['passwd', 'ana'] }]);
+    expect(passed.stdout).toBe('');
   });
 
   it('omits the remove hook when nothing is removed', () => {

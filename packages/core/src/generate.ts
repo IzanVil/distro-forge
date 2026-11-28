@@ -53,6 +53,15 @@ function addBase(tree: ConfigTree, bp: Blueprint): void {
   }
 }
 
+function addLiveUserCheck(tree: ConfigTree, bp: Blueprint): void {
+  const user = bp.system.liveUser;
+  const error = `E: An installed package already created an account called "${user}", so live-config would not create the live user. Choose another name for the live user.`;
+  tree.set(
+    `${HOOKS_DIR}/9900-check-live-user.chroot`,
+    shellScript([`if getent passwd ${shellQuote(user)} >/dev/null`, 'then', `  echo ${shellQuote(error)}`, '  exit 1', 'fi']),
+  );
+}
+
 function addServiceEnableHook(tree: ConfigTree): void {
   const unitDir = `${include(SYSTEMD_DIR)}/`;
   const units = [...tree.keys()]
@@ -70,6 +79,7 @@ function sortTree(tree: ConfigTree): ConfigTree {
 export function generateTree(bp: Blueprint): ConfigTree {
   const tree: ConfigTree = new Map();
   addBase(tree, bp);
+  addLiveUserCheck(tree, bp);
   addDesktop(tree, bp);
   addAppearance(tree, bp);
   addFirstBoot(tree, bp);

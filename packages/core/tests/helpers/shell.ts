@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 
 export type FakeCall = { command: string; args: string[] };
 
-export type FakeCommand = string | { name: string; stdout: string };
+export type FakeCommand = string | { name: string; stdout: string; status?: number };
 
 export type ScriptFile = { content: string; executable?: boolean };
 
@@ -33,6 +33,7 @@ function installFake(bin: string, command: FakeCommand): void {
     const out = join(bin, `${name}.stdout`);
     writeFileSync(out, command.stdout);
     lines.push(`cat '${out}'`);
+    if (command.status !== undefined) lines.push(`exit ${command.status}`);
   }
   writeFileSync(fake, `${lines.join('\n')}\n`);
   chmodSync(fake, 0o755);
