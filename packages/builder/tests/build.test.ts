@@ -207,6 +207,15 @@ describe('runBuild with podman', () => {
     expect(podmanCalls(opts.log)).toContainEqual(['rm', '--force', '--time', '0', 'distro-forge-build-job-1']);
   });
 
+  it('removes the container when the caller stops reading before the build ends', async () => {
+    vi.stubEnv('FAKE_PODMAN_MODE', 'hang');
+    const opts = podmanOptions({ id: 'job-2' });
+    for await (const event of runBuild(TREE, opts)) {
+      if (event.type === 'phase' && event.phase === 'building') break;
+    }
+    expect(podmanCalls(opts.log)).toContainEqual(['rm', '--force', '--time', '0', 'distro-forge-build-job-2']);
+  });
+
   it('removes the named container when cancelled', async () => {
     vi.stubEnv('FAKE_PODMAN_MODE', 'hang');
     const controller = new AbortController();

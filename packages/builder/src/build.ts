@@ -42,10 +42,16 @@ function launch(file: string, args: readonly string[], cwd: string) {
 type Subprocess = ReturnType<typeof launch>;
 
 async function* outputLines(subprocess: Subprocess): AsyncGenerator<string> {
-  try {
-    for await (const line of subprocess.iterable({ from: 'all' })) yield line;
-  } catch {
-    return;
+  const lines = subprocess.iterable({ from: 'all' })[Symbol.asyncIterator]();
+  for (;;) {
+    let next: IteratorResult<string>;
+    try {
+      next = await lines.next();
+    } catch {
+      return;
+    }
+    if (next.done === true) return;
+    yield next.value;
   }
 }
 
@@ -208,6 +214,12 @@ export async function* runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGene
     yield { type: 'done', isoPath };
   } finally {
     opts.signal?.removeEventListener('abort', onAbort);
-    if (current !== undefined) terminate();
+    if (current !== undefined) {
+      terminate();
+      if (containerName !== undefined) {
+        removal ??= execa(podman, ['rm', '--force', '--time', '0', containerName], { reject: false, stdin: 'ignore' });
+        await removal;
+      }
+    }
   }
 }
