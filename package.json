@@ -14,6 +14,7 @@
     "test": "pnpm -r test",
     "test:iso": "pnpm --filter \"@distro-forge/server...\" build && node scripts/e2e-iso.ts",
     "capture:readme": "node scripts/capture-readme.ts",
+    "debian-lists": "node scripts/update-debian-lists.ts",
     "test:hook": "bash scripts/test-hook.sh"
   },
   "devDependencies": {

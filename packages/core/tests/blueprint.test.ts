@@ -94,6 +94,36 @@ describe('parseBlueprint', () => {
     expect(parseBlueprint(variant((bp) => { bp.system.liveUser = 'mailer'; })).ok).toBe(true);
   });
 
+  it('rejects time zones, keyboard layouts and locales that Debian does not have, which the live system would silently replace', () => {
+    const cases: [keyof Blueprint['system'], string][] = [
+      ['timezone', 'Europe/Madird'],
+      ['timezone', 'Factory'],
+      ['timezone', 'posixrules'],
+      ['keyboard', 'sp'],
+      ['locale', 'es_ES.UTF8'],
+      ['locale', 'es_XX.UTF-8'],
+    ];
+    for (const [field, value] of cases) {
+      expect(paths(variant((bp) => { bp.system[field] = value; })), value).toEqual([`system.${field}`]);
+    }
+  });
+
+  it('accepts the time zones, keyboard layouts and locales of Debian trixie', () => {
+    const cases: [keyof Blueprint['system'], string][] = [
+      ['timezone', 'UTC'],
+      ['timezone', 'Etc/GMT+5'],
+      ['timezone', 'America/Argentina/Buenos_Aires'],
+      ['keyboard', 'gb'],
+      ['keyboard', 'latam'],
+      ['locale', 'es_ES'],
+      ['locale', 'ca_ES@valencia'],
+      ['locale', 'sr_RS@latin'],
+    ];
+    for (const [field, value] of cases) {
+      expect(parseBlueprint(variant((bp) => { bp.system[field] = value; })).ok, value).toBe(true);
+    }
+  });
+
   it('rejects a package that is both added and removed, naming it', () => {
     const errors = errorsOf(variant((bp) => {
       bp.packages.add = ['htop', 'vim'];
