@@ -9,6 +9,7 @@ const AUTO_CONFIG = 'auto/config';
 const PACKAGE_LIST = 'config/package-lists/forge.list.chroot';
 const REMOVE_HOOK = 'config/hooks/live/9000-remove-packages.chroot';
 const LIVE_USER_HOOK = 'config/hooks/live/9900-check-live-user.chroot';
+const TIMEZONE_HOOK = 'config/hooks/live/9010-timezone.chroot';
 
 function blueprint(change: (bp: Blueprint) => void = () => {}): Blueprint {
   const bp = defaultBlueprint();
@@ -97,7 +98,7 @@ describe('generateTree base tree', () => {
     expect(run.calls[0]?.args.slice(-2)).toEqual(['--debug', '--verbose']);
   });
 
-  it('puts hostname, user, locale, keyboard and timezone in bootappend-live', () => {
+  it('puts hostname, user, locale and keyboard in bootappend-live and keeps live-config away from the time zone', () => {
     const bp = blueprint((b) => {
       b.system = {
         hostname: 'box.lan',
@@ -111,14 +112,23 @@ describe('generateTree base tree', () => {
     expect(params).toEqual(
       expect.arrayContaining([
         'boot=live',
-        'components',
+        'nocomponents=tzdata',
         'hostname=box.lan',
         'username=ana',
         'locales=es_ES.UTF-8',
         'keyboard-layouts=es',
-        'timezone=Europe/Madrid',
       ]),
     );
+    expect(params).not.toContain('components');
+    expect(params.filter((param) => param.startsWith('timezone='))).toEqual([]);
+  });
+
+  it('sets the time zone in the image, also one with three parts that live-config would cut to two', () => {
+    for (const timezone of ['Europe/Madrid', 'America/Argentina/Buenos_Aires', 'UTC']) {
+      const bp = blueprint((b) => { b.system.timezone = timezone; });
+      const run = runWithFakeCommands(file(bp, TIMEZONE_HOOK), ['ln']);
+      expect(run.calls, timezone).toEqual([{ command: 'ln', args: ['-sf', `/usr/share/zoneinfo/${timezone}`, '/etc/localtime'] }]);
+    }
   });
 
   it('keeps shell metacharacters in the mirror inert', () => {

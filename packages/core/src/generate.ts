@@ -12,12 +12,11 @@ export { isExecutablePath, type ConfigTree } from './tree.js';
 export function bootParameters(bp: Blueprint): string[] {
   return [
     'boot=live',
-    'components',
+    'nocomponents=tzdata',
     `hostname=${bp.system.hostname}`,
     `username=${bp.system.liveUser}`,
     `locales=${bp.system.locale}`,
     `keyboard-layouts=${bp.system.keyboard}`,
-    `timezone=${bp.system.timezone}`,
     ...SERIAL_CONSOLE_PARAMETERS,
   ];
 }
@@ -53,6 +52,13 @@ function addBase(tree: ConfigTree, bp: Blueprint): void {
   }
 }
 
+function addTimezone(tree: ConfigTree, bp: Blueprint): void {
+  tree.set(
+    `${HOOKS_DIR}/9010-timezone.chroot`,
+    shellScript([`ln -sf ${shellQuote(`/usr/share/zoneinfo/${bp.system.timezone}`)} /etc/localtime`]),
+  );
+}
+
 function addLiveUserCheck(tree: ConfigTree, bp: Blueprint): void {
   const user = bp.system.liveUser;
   const error = `E: An installed package already created an account called "${user}", so live-config would not create the live user. Choose another name for the live user.`;
@@ -79,6 +85,7 @@ function sortTree(tree: ConfigTree): ConfigTree {
 export function generateTree(bp: Blueprint): ConfigTree {
   const tree: ConfigTree = new Map();
   addBase(tree, bp);
+  addTimezone(tree, bp);
   addLiveUserCheck(tree, bp);
   addDesktop(tree, bp);
   addAppearance(tree, bp);
