@@ -1,4 +1,4 @@
-import { mkdir, rename } from 'node:fs/promises';
+import { mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { runBuild, BuildOptions } from '@distro-forge/builder';
 import { BOOT_MARKER, type generateTree } from '@distro-forge/core';
@@ -161,10 +161,19 @@ export class JobRunner {
     }
   }
 
+  private async removeOutput(id: string): Promise<void> {
+    try {
+      await rm(this.deps.store.paths(id).out, { recursive: true, force: true });
+    } catch (error) {
+      await this.log(id, `distro-forge: could not remove the output directory: ${message(error)}`);
+    }
+  }
+
   private async halt(job: Job, phase: JobState, running: Running): Promise<void> {
     if (!running.stopping) {
       await this.setState(job, 'cancelled');
-      return this.removeWork(job.id);
+      await this.removeWork(job.id);
+      return this.removeOutput(job.id);
     }
     await this.log(job.id, interruptedNote(phase));
     await this.fail(job, phase, (await this.deps.store.readLog(job.id)).slice(-TAIL_LINES), 'interrupted');

@@ -352,6 +352,25 @@ describe('JobRunner', () => {
     expect(saved?.isoPath).toBeUndefined();
   });
 
+  it('removes the ISO of a build cancelled during the boot test, since it can never be downloaded', async () => {
+    const { store, runner } = setup({
+      test: async (opts) => {
+        mkdirSync(opts.workDir, { recursive: true });
+        writeFileSync(join(opts.workDir, 'serial.log'), 'booting');
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return { ok: true };
+      },
+    });
+    const job = await store.create(defaultBlueprint());
+    runner.subscribe(job.id, (event) => {
+      if (event.type === 'state' && event.state === 'testing') setTimeout(() => runner.cancel(job.id), 5);
+    });
+    runner.enqueue(job.id);
+    await runner.whenIdle();
+    expect((await store.get(job.id))?.state).toBe('cancelled');
+    expect(existsSync(store.paths(job.id).out)).toBe(false);
+  });
+
   it('cancels a queued job without ever building it', async () => {
     let release: () => void = () => {};
     const built: string[] = [];
