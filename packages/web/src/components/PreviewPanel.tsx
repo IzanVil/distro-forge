@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError } from '../api';
+import { api, ApiError, serverUnreachable } from '../api';
 import type { StepId } from '../route';
 import { useBlueprint } from '../state';
 import { Icon } from './Icon';
@@ -63,7 +63,7 @@ export function PreviewPanel({ step }: { step: StepId }) {
         (error: unknown) => {
           if (ticket !== latest.current) return;
           if (error instanceof ApiError && error.status === 400) setStatus('stale');
-          else setStatus(error instanceof ApiError && error.status === 0 ? 'offline' : 'failed');
+          else setStatus(serverUnreachable(error) ? 'offline' : 'failed');
         },
       );
     }, DEBOUNCE_MS);

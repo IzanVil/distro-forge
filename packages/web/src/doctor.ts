@@ -1,5 +1,5 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, ApiError, type DoctorCheck } from './api';
+import { api, serverUnreachable, type DoctorCheck } from './api';
 
 export const CHECK_IDS = ['podman', 'podman-rootless', 'qemu', 'kvm', 'disk', 'shellcheck'] as const satisfies readonly DoctorCheck['id'][];
 
@@ -44,7 +44,7 @@ export function DoctorProvider({ children }: { children?: ReactNode }) {
       },
       (error: unknown) => {
         if (ticket !== latest.current) return;
-        setOffline(error instanceof ApiError && error.status === 0);
+        setOffline(serverUnreachable(error));
         setStatus('failed');
       },
     );

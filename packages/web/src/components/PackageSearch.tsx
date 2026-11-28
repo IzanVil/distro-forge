@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, type PackageInfo } from '../api';
+import { api, serverUnreachable, type PackageInfo } from '../api';
 import { formatSize } from '../format';
 import { Icon } from './Icon';
 
@@ -51,7 +51,7 @@ export function PackageSearch({
           if (ticket === latest.current) setSearch({ status: 'done', results });
         },
         (error: unknown) => {
-          if (ticket === latest.current) setSearch({ status: 'failed', offline: error instanceof ApiError && error.status === 0 });
+          if (ticket === latest.current) setSearch({ status: 'failed', offline: serverUnreachable(error) });
         },
       );
     }, DEBOUNCE_MS);

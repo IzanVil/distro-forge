@@ -1,7 +1,7 @@
 import type { Blueprint } from '@distro-forge/core';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError } from '../api';
+import { api, ApiError, serverUnreachable } from '../api';
 import { Icon } from '../components/Icon';
 import { useDoctor } from '../doctor';
 import { navigate, routeHref, stepOfPath, type StepId } from '../route';
@@ -144,7 +144,7 @@ export function Review() {
     } catch (error) {
       setStarting(false);
       if (error instanceof ApiError && error.status === 400 && error.errors.length > 0) showErrors(error.errors);
-      else if (error instanceof ApiError && error.status === 0) setFailure(t('errors.offline'));
+      else if (serverUnreachable(error)) setFailure(t('errors.offline'));
       else setFailure(t('review.failed', { message: error instanceof Error ? error.message : String(error) }));
     }
   };
