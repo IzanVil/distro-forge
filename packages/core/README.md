@@ -55,8 +55,10 @@ x auto/config                                              lb config with releas
   config/bootloaders/grub-pc/config.cfg                    GRUB (UEFI) menu with a 5-second countdown
   config/bootloaders/isolinux/isolinux.cfg                 ISOLINUX (BIOS) menu with a 5-second countdown
 x config/hooks/live/9000-remove-packages.chroot            purges packages.remove
+x config/hooks/live/9010-timezone.chroot                   links /etc/localtime to system.timezone
 x config/hooks/live/9050-display-manager.chroot            links display-manager.service to the chosen one
 x config/hooks/live/9100-enable-services.chroot            enables the Distro Forge systemd units
+x config/hooks/live/9900-check-live-user.chroot            stops the build if a package took the live user name
   config/includes.chroot/etc/X11/default-display-manager   the chosen display manager's program
   config/includes.chroot/etc/skel/.config/kdeglobals       theme, icons and font for the live user
   config/includes.chroot/etc/systemd/system/distro-forge-boot-marker.service
@@ -71,7 +73,7 @@ x config/includes.chroot/usr/local/lib/distro-forge/first-boot.d/01-welcome.sh
   config/preseed/display-manager.cfg.chroot                default display manager
 ```
 
-Without a desktop the tree has five files.
+Without a desktop the tree has seven files.
 
 First-boot scripts are normalised with `normalizeScript`, so no `\r` reaches the ISO. `distro-forge-first-boot.service` runs them in order once the network is up and the system has reached `multi-user.target`, so a slow script never holds up the boot or the boot marker; a failing script is reported and the next one still runs. The unit marks itself done in `/var/lib/distro-forge`, but a live system without persistence forgets that on shutdown, so in practice they run on every boot. Their output goes to the journal, not to the serial console.
 
