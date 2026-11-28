@@ -1,0 +1,102 @@
+# Distro Forge
+
+[English](README.md) · **Español**
+
+Crea tu propia ISO live de Debian desde una página web. Elige escritorio, paquetes, tema y ajustes del sistema, añade scripts de primer arranque, y Distro Forge construye la imagen con live-build en Podman y la arranca en QEMU para demostrar que funciona.
+
+![Distro Forge: de la comprobación del sistema a la ISO terminada](docs/media/es/flow.gif)
+
+## Qué hace
+
+- **Un asistente de siete pasos**: Base, Escritorio, Paquetes, Apariencia, Sistema, Scripts y Revisar.
+- **Paquetes reales de Debian**: el buscador lee el índice del archivo de Debian de la versión que elijas y marca los nombres que no existen antes de construir nada.
+- **Vista previa en vivo**: cada cambio muestra los ficheros de live-build que Distro Forge va a generar.
+- **Construye sin root**: live-build se ejecuta en un contenedor de Podman sin root, con una caché de paquetes compartida entre las builds de la misma versión.
+- **Prueba de arranque automática**: cada ISO se arranca en QEMU sin ventana. La prueba pasa cuando el sistema live llega a `multi-user.target` y escribe una marca en la consola serie.
+- **Progreso que puedes dejar**: las fases y el log de live-build aparecen en la página. Cierra la pestaña y vuelve a abrir la build más tarde, o cancélala y el contenedor se detiene.
+- **Inglés y español**.
+
+## Requisitos
+
+Distro Forge se desarrolla y se prueba en Fedora (KDE Plasma). Al arrancar comprueba Podman, QEMU, KVM, ShellCheck y el espacio libre, y te enseña la orden que arregla lo que falte.
+
+| Necesitas | En Fedora |
+|---|---|
+| Node.js 22.18 o posterior | `sudo dnf install nodejs` |
+| pnpm 10 | mira [pnpm.io/installation](https://pnpm.io/installation) |
+| Podman, ejecutado con tu usuario normal | `sudo dnf install podman` |
+| QEMU | `sudo dnf install qemu-system-x86` |
+| KVM (opcional, hace la prueba de arranque mucho más rápida) | virtualización activada en el firmware y `sudo usermod -aG kvm $USER` |
+| ShellCheck, que revisa los scripts de primer arranque | `sudo dnf install ShellCheck` |
+| 10 GB libres donde Distro Forge guarda sus datos | |
+
+## Arrancar
+
+```sh
+git clone https://github.com/IzanVil/distro-forge.git
+cd distro-forge
+pnpm install
+pnpm start
+```
+
+`pnpm start` lo compila todo, arranca Distro Forge en <http://127.0.0.1:8484> y lo abre en tu navegador. Pulsa Ctrl+C en la terminal para pararlo. Si hay una build en marcha, también se para y aparece como interrumpida.
+
+| Variable | Para qué sirve | Por defecto |
+|---|---|---|
+| `DISTRO_FORGE_PORT` | Puerto de la interfaz web | `8484` |
+| `DISTRO_FORGE_DATA` | Dónde se guardan builds, ISOs y cachés | `~/.local/share/distro-forge` |
+
+Distro Forge solo escucha en 127.0.0.1 y solo responde a páginas dirigidas a este ordenador. Solo un Distro Forge a la vez puede usar un directorio de datos.
+
+### Cuánto tarda una build
+
+Una imagen mínima sin escritorio tardó 8,5 minutos la primera vez (con la caché vacía) y 5 minutos las siguientes, prueba de arranque incluida, en un Fedora con KVM. Las imágenes con escritorio tardan más.
+
+### Dónde quedan los ficheros
+
+Cada build tiene una carpeta en `~/.local/share/distro-forge/jobs/<id de la build>/` con sus ajustes, su log y, cuando termina, la ISO en `out/`. También puedes descargar la ISO desde la página de la build. Una build fallida conserva su carpeta de trabajo de live-build para poder revisarla; algunos de sus ficheros pertenecen al espacio de usuarios de Podman, así que borra la carpeta de una build con:
+
+```sh
+podman unshare rm -rf ~/.local/share/distro-forge/jobs/<id de la build>
+```
+
+## Capturas
+
+| | |
+|---|---|
+| ![Comprobación del sistema](docs/media/es/1-doctor.png) Comprobación del sistema | ![Base](docs/media/es/2-base.png) Base |
+| ![Escritorio](docs/media/es/3-desktop.png) Escritorio | ![Paquetes](docs/media/es/4-packages.png) Paquetes |
+| ![Apariencia](docs/media/es/5-appearance.png) Apariencia | ![Sistema](docs/media/es/6-system.png) Sistema |
+| ![Scripts](docs/media/es/7-scripts.png) Scripts de primer arranque | ![Revisar](docs/media/es/8-review.png) Revisar |
+| ![Construyendo](docs/media/es/9-progress.png) Construyendo | ![Lista](docs/media/es/10-done.png) Lista para descargar |
+
+Las capturas y el GIF los genera `pnpm capture:readme`, que maneja la interfaz real contra un servidor simulado, así que la build que aparece en ellos no es real.
+
+## Estado
+
+La versión 1 hace lo que se propuso: un solo comando la arranca, diseñas una imagen, la construyes, la descargas y la prueba de arranque confirma que arranca, en inglés o en español.
+
+No entra en la versión 1:
+
+- Bases distintas de Debian y arquitecturas distintas de amd64 (PC de 64 bits).
+- Instalar en disco: las imágenes son sistemas live.
+- Compartir perfiles, una galería o cuentas de usuario.
+- Una aplicación de escritorio; Distro Forge funciona en tu navegador.
+
+## Desarrollo
+
+| Orden | Qué hace |
+|---|---|
+| `pnpm dev` | El servidor real más el servidor de desarrollo de Vite en <http://localhost:5173> |
+| `pnpm test` | Todos los tests unitarios y de componentes; no construye ninguna ISO |
+| `pnpm --filter @distro-forge/web exec playwright test` | Los tests en el navegador contra un servidor simulado |
+| `pnpm test:iso` | Una build real de una ISO mínima y su prueba de arranque (entre 5 y 9 minutos) |
+| `pnpm capture:readme` | Vuelve a generar las capturas y los GIF de `docs/media` (necesita ffmpeg) |
+
+El código es un monorepo de pnpm en TypeScript: `core` convierte un Blueprint en ficheros de live-build, [`builder`](packages/builder/README.md) ejecuta live-build en Podman, [`tester`](packages/tester/README.md) arranca la ISO en QEMU, `server` pone las builds en cola y sirve la API, y `web` es la interfaz en React.
+
+## Licencia
+
+Distro Forge no es software libre. El código se publica para que se pueda leer y todos los derechos están reservados: copiarlo, modificarlo o redistribuirlo necesita el permiso expreso del autor. Mira [LICENSE](LICENSE). No se aceptan contribuciones de código externas.
+
+El texto de la licencia no lo ha revisado un abogado. Debería revisarlo uno antes de vender Distro Forge.

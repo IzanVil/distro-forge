@@ -1,0 +1,102 @@
+# Distro Forge
+
+**English** · [Español](README.es.md)
+
+Build your own Debian live ISO from a web page. Pick a desktop, packages, theme and system settings, add first-boot scripts, and Distro Forge builds the image with live-build in Podman and boots it in QEMU to prove that it starts.
+
+![Distro Forge: from the system check to a finished ISO](docs/media/en/flow.gif)
+
+## What it does
+
+- **A seven-step wizard**: Base, Desktop, Packages, Appearance, System, Scripts and Review.
+- **Real Debian packages**: the package search reads the Debian archive index of the release you chose and flags names that do not exist before anything is built.
+- **Live preview**: every change shows the live-build files Distro Forge will generate.
+- **Builds without root**: live-build runs inside a rootless Podman container, with a package cache shared between builds of the same release.
+- **Automatic boot test**: each ISO is booted in QEMU without a window. The test passes when the live system reaches `multi-user.target` and prints a marker on the serial console.
+- **Progress you can leave**: phases and the live-build log stream into the page. Close the tab and open the build again later, or cancel it and the container stops.
+- **English and Spanish**.
+
+## Requirements
+
+Distro Forge is developed and tested on Fedora (KDE Plasma). When it starts, it checks Podman, QEMU, KVM, ShellCheck and free space, and shows the command that fixes anything missing.
+
+| Need | On Fedora |
+|---|---|
+| Node.js 22.18 or newer | `sudo dnf install nodejs` |
+| pnpm 10 | see [pnpm.io/installation](https://pnpm.io/installation) |
+| Podman, run as your normal user | `sudo dnf install podman` |
+| QEMU | `sudo dnf install qemu-system-x86` |
+| KVM (optional, makes the boot test much faster) | virtualization on in the firmware, and `sudo usermod -aG kvm $USER` |
+| ShellCheck, which checks first-boot scripts | `sudo dnf install ShellCheck` |
+| 10 GB free where Distro Forge keeps its data | |
+
+## Start
+
+```sh
+git clone https://github.com/IzanVil/distro-forge.git
+cd distro-forge
+pnpm install
+pnpm start
+```
+
+`pnpm start` builds everything, starts Distro Forge on <http://127.0.0.1:8484> and opens it in your browser. Press Ctrl+C in the terminal to stop it. A build that is still running stops too and shows as interrupted.
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `DISTRO_FORGE_PORT` | Port of the web interface | `8484` |
+| `DISTRO_FORGE_DATA` | Where builds, ISOs and caches are kept | `~/.local/share/distro-forge` |
+
+Distro Forge only listens on 127.0.0.1 and only answers pages addressed to this computer. One Distro Forge at a time can use a data directory.
+
+### How long a build takes
+
+A minimal image without a desktop took 8.5 minutes the first time (empty cache) and 5 minutes after that, boot test included, on a Fedora machine with KVM. Images with a desktop take longer.
+
+### Where the files are
+
+Each build has a folder in `~/.local/share/distro-forge/jobs/<build id>/` with its settings, its log and, when it is done, the ISO in `out/`. You can also download the ISO from the build page. A failed build keeps its live-build work folder for inspection; some of its files belong to Podman's user namespace, so remove a build folder with:
+
+```sh
+podman unshare rm -rf ~/.local/share/distro-forge/jobs/<build id>
+```
+
+## Screenshots
+
+| | |
+|---|---|
+| ![System check](docs/media/en/1-doctor.png) System check | ![Base](docs/media/en/2-base.png) Base |
+| ![Desktop](docs/media/en/3-desktop.png) Desktop | ![Packages](docs/media/en/4-packages.png) Packages |
+| ![Appearance](docs/media/en/5-appearance.png) Appearance | ![System](docs/media/en/6-system.png) System |
+| ![Scripts](docs/media/en/7-scripts.png) First-boot scripts | ![Review](docs/media/en/8-review.png) Review |
+| ![Building](docs/media/en/9-progress.png) Building | ![Done](docs/media/en/10-done.png) Ready to download |
+
+The screenshots and the GIF are made by `pnpm capture:readme`, which drives the real interface against a simulated server, so the build in them is not real.
+
+## Status
+
+Version 1 does what it set out to do: one command starts it, you design an image, build it, download it, and the boot test confirms that it starts, in English or Spanish.
+
+Not in version 1:
+
+- Bases other than Debian, and architectures other than amd64 (64-bit PCs).
+- Installing to disk: the images are live systems.
+- Sharing profiles, a gallery or user accounts.
+- A desktop application; Distro Forge runs in your browser.
+
+## Development
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | The real server plus the Vite dev server on <http://localhost:5173> |
+| `pnpm test` | Every unit and component test; no ISO is built |
+| `pnpm --filter @distro-forge/web exec playwright test` | The browser tests against a simulated server |
+| `pnpm test:iso` | A real build of a minimal ISO and its boot test (about 5 to 9 minutes) |
+| `pnpm capture:readme` | Regenerates the screenshots and GIFs in `docs/media` (needs ffmpeg) |
+
+The code is a pnpm monorepo in TypeScript: `core` turns a Blueprint into live-build files, [`builder`](packages/builder/README.md) runs live-build in Podman, [`tester`](packages/tester/README.md) boots the ISO in QEMU, `server` queues the builds and serves the API, and `web` is the React interface.
+
+## License
+
+Distro Forge is not open source. The code is published so that it can be read, and all rights are reserved: copying, modifying or redistributing it needs the author's express permission. See [LICENSE](LICENSE). Code contributions from outside are not accepted.
+
+The license text has not been reviewed by a lawyer. It should be before Distro Forge is ever sold.
