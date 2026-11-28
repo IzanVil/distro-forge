@@ -5,6 +5,8 @@ import { runWithFakeCommands } from './helpers/shell.js';
 const DESKTOP_LIST = 'config/package-lists/desktop.list.chroot';
 const DM_PRESEED = 'config/preseed/display-manager.cfg.chroot';
 const NO_DM_HOOK = 'config/hooks/live/9050-console-boot.chroot';
+const DM_DEFAULT = 'config/includes.chroot/etc/X11/default-display-manager';
+const DM_HOOK = 'config/hooks/live/9050-display-manager.chroot';
 
 describe('desktop packages', () => {
   it.each([
@@ -32,10 +34,28 @@ describe('desktop packages', () => {
     expect(fileOf(tree, DM_PRESEED)).toBe('lightdm shared/default-x-display-manager select lightdm\n');
   });
 
+  it.each([
+    ['gnome', 'gdm3', '/usr/sbin/gdm3'],
+    ['xfce', 'lightdm', '/usr/sbin/lightdm'],
+    ['kde', 'sddm', '/usr/bin/sddm'],
+  ] as const)('%s with %s makes it the display manager systemd starts', (environment, displayManager, daemon) => {
+    const tree = treeOf((bp) => { bp.desktop = { environment, displayManager }; });
+    expect(fileOf(tree, DM_DEFAULT)).toBe(`${daemon}\n`);
+    const run = runWithFakeCommands(fileOf(tree, DM_HOOK), ['ln']);
+    expect(run.calls).toEqual([
+      {
+        command: 'ln',
+        args: ['-sf', `/usr/lib/systemd/system/${displayManager}.service`, '/etc/systemd/system/display-manager.service'],
+      },
+    ]);
+  });
+
   it('boots to the console when a desktop has no display manager', () => {
     const tree = treeOf((bp) => { bp.desktop = { environment: 'xfce', displayManager: 'none' }; });
     expect(fileOf(tree, DESKTOP_LIST)).toBe('task-xfce-desktop\n');
     expect(tree.has(DM_PRESEED)).toBe(false);
+    expect(tree.has(DM_DEFAULT)).toBe(false);
+    expect(tree.has(DM_HOOK)).toBe(false);
     const run = runWithFakeCommands(fileOf(tree, NO_DM_HOOK), ['systemctl']);
     expect(run.calls).toEqual([{ command: 'systemctl', args: ['set-default', 'multi-user.target'] }]);
   });

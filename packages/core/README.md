@@ -38,7 +38,7 @@ fieldError(path: string, code: FieldErrorCode, params?: Record<string, string>):
 | `base.arch` | `amd64` only. |
 | `base.mirror` | http or https URL. |
 | `desktop.environment` | `kde`, `gnome`, `xfce` or `none`. |
-| `desktop.displayManager` | `sddm`, `gdm3`, `lightdm` or `none`; must be `none` without a desktop. |
+| `desktop.displayManager` | `sddm`, `gdm3`, `lightdm` or `none`; must be `none` without a desktop. Besides preseeding it, the tree writes its program to `/etc/X11/default-display-manager` and the chroot hook `9050-display-manager.chroot` links it as `display-manager.service`: with the answer preseeded, gdm3 leaves both unset and the image boots to a text console. |
 | `packages.add`, `packages.remove` | Debian package names; the same package in both is an error on `packages.remove[i]`. Whether a package exists is checked by the server against the Debian index. |
 | `appearance` | `theme`, `icons`, `font` (letters, digits, spaces and `._+-`) and `wallpaperColor` (`#rrggbb`). |
 | `system.hostname` | Lowercase letters, digits and hyphens, dot-separated, up to 63 characters. |
@@ -55,7 +55,9 @@ x auto/config                                              lb config with releas
   config/bootloaders/grub-pc/config.cfg                    GRUB (UEFI) menu with a 5-second countdown
   config/bootloaders/isolinux/isolinux.cfg                 ISOLINUX (BIOS) menu with a 5-second countdown
 x config/hooks/live/9000-remove-packages.chroot            purges packages.remove
+x config/hooks/live/9050-display-manager.chroot            links display-manager.service to the chosen one
 x config/hooks/live/9100-enable-services.chroot            enables the Distro Forge systemd units
+  config/includes.chroot/etc/X11/default-display-manager   the chosen display manager's program
   config/includes.chroot/etc/skel/.config/kdeglobals       theme, icons and font for the live user
   config/includes.chroot/etc/systemd/system/distro-forge-boot-marker.service
   config/includes.chroot/etc/systemd/system/distro-forge-first-boot.service
