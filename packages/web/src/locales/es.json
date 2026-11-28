@@ -342,6 +342,34 @@
     "failed": "La build no pudo empezar: {{message}}",
     "lastBuild": "Abrir tu última build"
   },
+  "builds": {
+    "link": "Builds",
+    "title": "Tus builds",
+    "lead": "Todas las builds de este equipo, de la más nueva a la más antigua. Al borrar una se eliminan su ISO, su log y los archivos que conservaba.",
+    "loading": "Cargando tus builds…",
+    "loadFailed": "No se pudieron cargar las builds: {{message}}",
+    "retry": "Reintentar",
+    "download": "Descargar ISO",
+    "delete": "Borrar",
+    "deleteQuestion": "¿Borrar esta build, su ISO y su log?",
+    "confirmDelete": "Borrar build",
+    "keep": "Conservarla",
+    "deleting": "Borrando…",
+    "state": {
+      "queued": "En cola",
+      "generating": "Configurando",
+      "building": "Construyendo",
+      "testing": "Prueba de arranque",
+      "done": "Lista",
+      "failed": "Falló",
+      "cancelled": "Cancelada"
+    },
+    "empty": {
+      "title": "Todavía no hay builds",
+      "body": "Cuando construyas una ISO aparecerá aquí, para que puedas descargarla otra vez o borrarla.",
+      "action": "Empezar en el asistente"
+    }
+  },
   "progress": {
     "phases": "Fases de la build",
     "phase": {

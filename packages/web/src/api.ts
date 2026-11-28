@@ -45,7 +45,7 @@ function errorMessage(data: unknown, response: Response): string {
   return `${response.status} ${response.statusText}`.trim();
 }
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const init: RequestInit =
     body === undefined ? { method } : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
   let response: Response;
@@ -123,6 +123,10 @@ export const api = {
     request('GET', `/api/packages?q=${encodeURIComponent(q)}&release=${encodeURIComponent(release)}`),
   createBuild: (bp: Blueprint): Promise<Job> => request('POST', '/api/builds', bp),
   getBuild: (id: string): Promise<Job> => request('GET', buildPath(id)),
+  listBuilds: (): Promise<Job[]> => request('GET', '/api/builds'),
+  async deleteBuild(id: string): Promise<void> {
+    await request('DELETE', buildPath(id));
+  },
   async cancelBuild(id: string): Promise<void> {
     await request('POST', `${buildPath(id)}/cancel`);
   },

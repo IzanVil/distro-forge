@@ -54,7 +54,7 @@ Una imagen mínima sin escritorio tardó 8,5 minutos la primera vez (con la cach
 
 ### Dónde quedan los ficheros
 
-Cada build tiene una carpeta en `~/.local/share/distro-forge/jobs/<id de la build>/` con sus ajustes, su log y, cuando termina, la ISO en `out/`. También puedes descargar la ISO desde la página de la build. Una build fallida conserva su carpeta de trabajo de live-build para poder revisarla; algunos de sus ficheros pertenecen al espacio de usuarios de Podman, así que borra la carpeta de una build con:
+Cada build tiene una carpeta en `~/.local/share/distro-forge/jobs/<id de la build>/` con sus ajustes, su log y, cuando termina, la ISO en `out/`. También puedes descargar la ISO desde la página de la build. Una build fallida conserva su carpeta de trabajo de live-build para poder revisarla. **Builds**, en la cabecera, lista todas las builds, de la más nueva a la más antigua, con su ISO y un botón Borrar que elimina la carpeta entera. Algunos ficheros de una build fallida pertenecen al espacio de usuarios de Podman, así que para borrar la carpeta de una build a mano usa:
 
 ```sh
 podman unshare rm -rf ~/.local/share/distro-forge/jobs/<id de la build>

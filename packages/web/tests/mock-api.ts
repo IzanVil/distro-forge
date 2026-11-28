@@ -28,6 +28,8 @@ export interface MockOptions {
   jobMissing?: boolean;
   rejectBuild?: FieldError[];
   bootScreenshot?: boolean;
+  builds?: Job[];
+  deleteError?: string;
 }
 
 const ONE_PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -38,6 +40,7 @@ export interface MockApi {
   searches: { q: string; release: string | null }[];
   builds: Blueprint[];
   cancels: string[];
+  deletes: string[];
 }
 
 export const JOB_ID = '0d8f5c1e-6a2b-4c3d-9e8f-7a6b5c4d3e2f';
@@ -73,7 +76,7 @@ export async function seedDraft(page: Page, bp: Blueprint): Promise<void> {
 }
 
 export async function mockApi(page: Page, options: MockOptions = {}): Promise<MockApi> {
-  const calls: MockApi = { validations: [], previews: [], searches: [], builds: [], cancels: [] };
+  const calls: MockApi = { validations: [], previews: [], searches: [], builds: [], cancels: [], deletes: [] };
   await page.addInitScript(() => {
     if (localStorage.getItem('distro-forge.language') === null) localStorage.setItem('distro-forge.language', 'en');
   });
@@ -111,6 +114,13 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
       calls.builds.push(input as Blueprint);
       const job: Job = { id: JOB_ID, blueprint: input as Blueprint, state: 'queued', createdAt: new Date().toISOString(), ...options.job };
       return route.fulfill({ status: 201, json: job });
+    }
+    if (path === '/api/builds' && request.method() === 'GET') return route.fulfill({ json: options.builds ?? [] });
+    const removed = /^\/api\/builds\/([^/]+)$/.exec(path);
+    if (removed !== null && request.method() === 'DELETE') {
+      if (options.deleteError !== undefined) return route.fulfill({ status: 500, json: { error: options.deleteError } });
+      calls.deletes.push(decodeURIComponent(removed[1] ?? ''));
+      return route.fulfill({ status: 204 });
     }
     const boot = /^\/api\/builds\/[^/]+\/boot\/(screenshot\.png|serial\.log)$/.exec(path);
     if (boot !== null) {

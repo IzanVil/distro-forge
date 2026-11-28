@@ -342,6 +342,34 @@
     "failed": "The build could not start: {{message}}",
     "lastBuild": "Open your last build"
   },
+  "builds": {
+    "link": "Builds",
+    "title": "Your builds",
+    "lead": "Every build on this computer, newest first. Deleting one removes its ISO, its log and the files it kept.",
+    "loading": "Loading your builds…",
+    "loadFailed": "The builds could not be loaded: {{message}}",
+    "retry": "Try again",
+    "download": "Download ISO",
+    "delete": "Delete",
+    "deleteQuestion": "Delete this build, its ISO and its log?",
+    "confirmDelete": "Delete build",
+    "keep": "Keep it",
+    "deleting": "Deleting…",
+    "state": {
+      "queued": "Queued",
+      "generating": "Configuring",
+      "building": "Building",
+      "testing": "Boot test",
+      "done": "Ready",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "empty": {
+      "title": "No builds yet",
+      "body": "When you build an ISO it appears here, so you can download it again or delete it.",
+      "action": "Start in the wizard"
+    }
+  },
   "progress": {
     "phases": "Build phases",
     "phase": {

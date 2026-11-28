@@ -17,6 +17,7 @@ describe('routes', () => {
 
   it('parses steps, builds and the doctor', () => {
     expect(parseRoute('#/step/packages')).toEqual({ name: 'step', step: 'packages' });
+    expect(parseRoute('#/builds')).toEqual({ name: 'builds' });
     expect(parseRoute(`#/builds/${ID}`)).toEqual({ name: 'build', id: ID });
     expect(parseRoute('#/doctor')).toEqual({ name: 'doctor' });
   });
@@ -25,6 +26,7 @@ describe('routes', () => {
     for (const route of [
       { name: 'step', step: 'scripts' } as const,
       { name: 'build', id: ID } as const,
+      { name: 'builds' } as const,
       { name: 'doctor' } as const,
     ]) {
       expect(parseRoute(routeHref(route))).toEqual(route);

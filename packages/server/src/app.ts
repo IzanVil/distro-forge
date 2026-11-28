@@ -207,6 +207,18 @@ export function createApp(deps: AppDeps): FastifyInstance {
       return reply.code(202).send(job);
     });
 
+    api.delete<IdParams>('/api/builds/:id', async (request, reply) => {
+      const job = await deps.store.get(request.params.id);
+      if (job === undefined) return reply.code(404).send(NOT_FOUND);
+      if (!FINISHED.has(job.state)) return reply.code(409).send({ error: `The build is ${job.state}; cancel it before deleting it` });
+      try {
+        await deps.store.remove(job.id);
+      } catch (error) {
+        return reply.code(500).send({ error: message(error) });
+      }
+      return reply.code(204).send();
+    });
+
     api.get<IdParams>('/api/builds/:id/iso', async (request, reply) => {
       const job = await deps.store.get(request.params.id);
       if (job === undefined) return reply.code(404).send(NOT_FOUND);

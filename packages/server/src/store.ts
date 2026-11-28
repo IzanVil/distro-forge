@@ -168,6 +168,14 @@ export class JobStore {
     return notes;
   }
 
+  async remove(id: string): Promise<void> {
+    const { dir } = this.paths(id);
+    const result = await execa(this.podmanBin, ['unshare', 'rm', '-rf', dir], { reject: false, stdin: 'ignore' });
+    if (result.exitCode !== 0) {
+      throw new Error(`Could not remove ${dir}: ${result.stderr || result.shortMessage}`);
+    }
+  }
+
   async removeWorkDir(id: string): Promise<void> {
     const { work } = this.paths(id);
     if (!(await exists(work))) return;

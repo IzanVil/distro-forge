@@ -43,6 +43,7 @@ Every request must be addressed to `localhost`, `127.0.0.1` or `[::1]`, a reques
 | `POST /api/builds` | Validates like `/validate`, then `201 Job` (state `queued`). |
 | `GET /api/builds` | All builds, newest first. |
 | `GET /api/builds/:id` | `Job`, or `404`. |
+| `DELETE /api/builds/:id` | Removes the build's folder (with `podman unshare rm -rf`, since `work/` can hold files of Podman's user namespace) and answers `204`; `409` while the build is queued or running, `500` with the reason when the folder cannot be removed. |
 | `POST /api/builds/:id/cancel` | `202 Job`; `409` when the build already finished. |
 | `GET /api/builds/:id/iso` | The ISO as a download when the build is `done`; `409` before, `404` when the file is gone. |
 | `GET /api/builds/:id/boot/screenshot.png`, `GET /api/builds/:id/boot/serial.log` | The screenshot QEMU took when the boot test gave up and the whole serial log, as `image/png` and `text/plain`; `404` when the boot test left no such file. |
@@ -67,7 +68,7 @@ The events socket first replays the stored log as `{ type: 'log', line, seq }` w
   package-index/Packages-<release>-amd64.gz   Debian index, refreshed after 24 hours
 ```
 
-Files under `work/` can belong to Podman's user namespace; remove a build with `podman unshare rm -rf <dataDir>/jobs/<id>`.
+Files under `work/` can belong to Podman's user namespace; `DELETE /api/builds/:id` removes a build, or by hand `podman unshare rm -rf <dataDir>/jobs/<id>`.
 
 ## Other exports
 

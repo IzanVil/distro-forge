@@ -54,7 +54,7 @@ A minimal image without a desktop took 8.5 minutes the first time (empty cache) 
 
 ### Where the files are
 
-Each build has a folder in `~/.local/share/distro-forge/jobs/<build id>/` with its settings, its log and, when it is done, the ISO in `out/`. You can also download the ISO from the build page. A failed build keeps its live-build work folder for inspection; some of its files belong to Podman's user namespace, so remove a build folder with:
+Each build has a folder in `~/.local/share/distro-forge/jobs/<build id>/` with its settings, its log and, when it is done, the ISO in `out/`. You can also download the ISO from the build page. A failed build keeps its live-build work folder for inspection. **Builds** in the header lists every build, newest first, with its ISO and a Delete button that removes the whole folder. Some of a failed build's files belong to Podman's user namespace, so to remove a build folder by hand use:
 
 ```sh
 podman unshare rm -rf ~/.local/share/distro-forge/jobs/<build id>

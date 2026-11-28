@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -138,6 +138,10 @@ function blueprint(change: (bp: Blueprint) => void = () => {}): Blueprint {
 
 async function post(app: FastifyInstance, url: string, payload?: unknown, headers: Record<string, string> = {}) {
   return app.inject({ method: 'POST', url, headers: { ...HOST, ...headers }, ...(payload === undefined ? {} : { payload: payload as object }) });
+}
+
+async function remove(app: FastifyInstance, url: string) {
+  return app.inject({ method: 'DELETE', url, headers: HOST });
 }
 
 async function get(app: FastifyInstance, url: string, headers: Record<string, string> = {}) {
@@ -496,6 +500,53 @@ describe('GET /api/builds/:id/boot/:file', () => {
     expect((await get(app, `/api/builds/${job.id}/boot/..%2Fjob.json`)).statusCode).toBe(404);
     expect((await get(app, `/api/builds/${job.id}/boot/job.json`)).statusCode).toBe(404);
     expect((await get(app, '/api/builds/00000000-0000-4000-8000-000000000000/boot/serial.log')).statusCode).toBe(404);
+  });
+});
+
+describe('DELETE /api/builds/:id', () => {
+  it('deletes a finished build with its ISO, log and files, through podman unshare', async () => {
+    const { app, store, runner, dataDir } = setup();
+    const job = (await post(app, '/api/builds', blueprint())).json() as Job;
+    await runner.whenIdle();
+    const dir = join(dataDir, 'jobs', job.id);
+    mkdirSync(join(dir, 'work', 'chroot'), { recursive: true });
+    const res = await remove(app, `/api/builds/${job.id}`);
+    expect(res.statusCode).toBe(204);
+    expect(existsSync(dir)).toBe(false);
+    expect(await store.list()).toEqual([]);
+    expect((await get(app, `/api/builds/${job.id}`)).statusCode).toBe(404);
+    expect(readFileSync(process.env.FAKE_PODMAN_LOG ?? '', 'utf8')).toContain(`unshare rm -rf ${dir}`);
+  });
+
+  it('refuses to delete a build that is queued or running, so it has to be cancelled first', async () => {
+    const gated = gatedBuild();
+    const { app, store } = setup({ build: gated.build });
+    const running = (await post(app, '/api/builds', blueprint())).json() as Job;
+    const queued = (await post(app, '/api/builds', blueprint())).json() as Job;
+    await vi.waitFor(async () => expect((await store.get(running.id))?.state).toBe('building'));
+    for (const job of [running, queued]) {
+      const res = await remove(app, `/api/builds/${job.id}`);
+      expect(res.statusCode).toBe(409);
+      expect(await store.get(job.id)).toBeDefined();
+    }
+    gated.open();
+  });
+
+  it('keeps the build and says why when its files cannot be removed', async () => {
+    const { app, store, runner } = setup();
+    const job = (await post(app, '/api/builds', blueprint())).json() as Job;
+    await runner.whenIdle();
+    vi.stubEnv('FAKE_PODMAN_FAIL', '1');
+    const res = await remove(app, `/api/builds/${job.id}`);
+    vi.unstubAllEnvs();
+    expect(res.statusCode).toBe(500);
+    expect(res.json()).toEqual({ error: expect.stringMatching(/fake podman failure/) });
+    expect(await store.get(job.id)).toBeDefined();
+  });
+
+  it('returns 404 for an unknown build', async () => {
+    const { app } = setup();
+    expect((await remove(app, '/api/builds/00000000-0000-4000-8000-000000000000')).statusCode).toBe(404);
   });
 });
 

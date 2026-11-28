@@ -3,6 +3,7 @@ import { I18nextProvider, useTranslation } from 'react-i18next';
 import { Header } from './components/Header';
 import { DoctorProvider, useDoctor } from './doctor';
 import { i18n } from './i18n';
+import { Builds } from './pages/Builds';
 import { Doctor } from './pages/Doctor';
 import { Progress } from './pages/Progress';
 import { Wizard } from './pages/Wizard';
@@ -50,6 +51,7 @@ function Shell() {
       <Header />
       {route.name === 'step' && <Wizard step={route.step} />}
       {route.name === 'build' && <Progress id={route.id} />}
+      {route.name === 'builds' && <Builds />}
       {route.name === 'doctor' && <Doctor />}
     </div>
   );

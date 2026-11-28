@@ -56,6 +56,22 @@ describe('api over HTTP', () => {
     expect(calls[0]?.url).toBe('/api/packages?q=g%2B%2B%2014&release=forky');
   });
 
+  it('listBuilds gets every build and deleteBuild sends DELETE to the build, accepting an empty 204', async () => {
+    const { calls } = stubFetch((url, init) => (init?.method === 'DELETE' ? { status: 204 } : { status: 200, body: [{ id: ID, state: 'done' }] }));
+    expect(await api.listBuilds()).toEqual([{ id: ID, state: 'done' }]);
+    expect(calls[0]?.url).toBe('/api/builds');
+    await api.deleteBuild(ID);
+    expect(calls[1]?.url).toBe(`/api/builds/${ID}`);
+    expect(calls[1]?.init?.method).toBe('DELETE');
+  });
+
+  it('deleteBuild rejects with the reason the server gives', async () => {
+    stubFetch(() => ({ status: 409, body: { error: 'The build is building; cancel it before deleting it' } }));
+    const failure = await api.deleteBuild(ID).catch((error: unknown) => error);
+    expect((failure as ApiError).status).toBe(409);
+    expect((failure as ApiError).message).toBe('The build is building; cancel it before deleting it');
+  });
+
   it('cancelBuild posts to the cancel route without a body', async () => {
     const { calls } = stubFetch(() => ({ status: 202, body: { id: ID, state: 'building' } }));
     await api.cancelBuild(ID);
