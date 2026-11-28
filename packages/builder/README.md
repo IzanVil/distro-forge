@@ -35,8 +35,10 @@ The container runs:
 ```
 podman run --rm --privileged --name distro-forge-build-<id> \
   -v <workDir>:/build:Z -v <cacheDir>:/cache:z -w /build <image> \
-  sh -c "exec 2>&1; mkdir -p cache && cp -a --reflink=auto '/cache'/. cache/ && lb config && lb build; status=\$?; cp -a --reflink=auto cache/. '/cache'/; exit \$status"
+  sh -c "$(containerScript('/cache'))"
 ```
+
+`containerScript` copies the shared cache into `cache/`, runs `lb config` and `lb bootstrap`, bind-mounts the host's `null`, `zero`, `full`, `random`, `urandom` and `tty` into `chroot/dev` for `lb chroot`, removes them again, runs `lb installer` and `lb binary`, copies the cache back even when a stage failed, and exits with live-build's status.
 
 ## End-to-end check
 
@@ -62,6 +64,7 @@ Findings that shaped this package:
 - **Cache location.** live-build keeps its package cache in `<build>/cache` (`packages.bootstrap`, `packages.chroot`, `packages.binary`, about 500 MB), not in `/var/cache/apt`.
 - **No separate cache mount inside `/build`.** live-build restores cached packages with hard links (`cp -l`) from `cache/` into `chroot/`. Hard links cannot cross mount points, so mounting the shared cache at `/build/cache` fails with `Invalid cross-device link` as soon as the cache is warm. The shared cache is therefore mounted at `/cache` and copied in and out with `cp -a --reflink=auto` (nearly free on btrfs). Measured: cold cache 427 s, warm cache 265 s for a build without desktop.
 - **One cache per release, architecture and mirror.** The cache also holds live-build's bootstrap stage (`cache/bootstrap`, a whole base system), and `lb bootstrap_cache restore` copies it back whenever the directory exists, without checking which distribution it was made for. Reproduced: a `forky` build followed by a `trixie` build on the same cache produced a "trixie" ISO whose base system was forky (`/etc/os-release` forky/sid, libc6 and systemd from forky, only the kernel from trixie). The caller must pass a different `cacheDir` for each combination; the server does it with `buildCacheDir` (`<dataDir>/cache/<release>-<arch>-<hash>`).
+- **Device nodes.** Rootless Podman does not allow `mknod`, so debootstrap bind-mounts the host's devices into the chroot instead and unmounts them when it exits. `lb chroot` then installs every package in a chroot without `/dev/null`, where `command >/dev/null` creates a regular file. A build without desktop does not notice; the default KDE build failed after 15 minutes because `dictionaries-common`'s trigger wrote `/usr/bin/aspell` into that file and aspell then read it as its configuration (reproduced 2026-11-28; `dpkg --configure -a` in that chroot fails without the devices and succeeds with them). The container therefore binds the devices for `lb chroot` and removes them before `lb binary`, which copies the chroot and could not copy device nodes.
 - **SELinux.** Volumes need `:Z` (private) or `:z` (shared) labels on Fedora.
 - **Ownership.** `workDir/chroot` contains files owned by sub-UIDs that the host user cannot delete directly. Remove a work directory with `podman unshare rm -rf <workDir>`.
 - **Output order.** Container stdout and stderr travel on separate pipes, so the container command merges them at the source (`exec 2>&1`) to keep log lines in order.

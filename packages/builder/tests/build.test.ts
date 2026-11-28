@@ -244,15 +244,53 @@ describe('containerScript', () => {
     mkdirSync(join(shared, 'packages.chroot'), { recursive: true });
     mkdirSync(bin);
     writeFileSync(join(shared, 'packages.chroot', 'old.deb'), 'old');
-    writeFileSync(join(bin, 'lb'), `#!/bin/sh\n${lbBody}\n`);
-    chmodSync(join(bin, 'lb'), 0o755);
+    const log = join(root, 'calls.log');
+    writeFileSync(log, '');
+    const fakes: Record<string, string> = {
+      lb: `echo "lb $1" >> "$CALLS"\n${lbBody}`,
+      mount: 'echo "mount $*" >> "$CALLS"',
+      umount: 'echo "umount $*" >> "$CALLS"',
+    };
+    for (const [name, body] of Object.entries(fakes)) {
+      writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`);
+      chmodSync(join(bin, name), 0o755);
+    }
     const result = spawnSync('sh', ['-c', containerScript(shared)], {
       cwd: build,
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}` },
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, CALLS: log },
       encoding: 'utf8',
     });
-    return { result, build, shared };
+    const calls = readFileSync(log, 'utf8').split('\n').filter((line) => line !== '');
+    return { result, build, shared, calls };
   }
+
+  const DEVICES = ['null', 'zero', 'full', 'random', 'urandom', 'tty'];
+
+  it('binds the host devices into the chroot while lb chroot installs packages, and only then', () => {
+    const { result, build, calls } = runScript('exit 0');
+    expect(result.status).toBe(0);
+    expect(calls).toEqual([
+      'lb config',
+      'lb bootstrap',
+      ...DEVICES.map((device) => `mount --bind /dev/${device} chroot/dev/${device}`),
+      'lb chroot',
+      ...DEVICES.map((device) => `umount chroot/dev/${device}`),
+      'lb installer',
+      'lb binary',
+    ]);
+    expect(existsSync(join(build, 'chroot', 'dev', 'null'))).toBe(false);
+  });
+
+  it('unbinds the devices and stops when lb chroot fails, keeping its exit status', () => {
+    const { result, shared, calls } = runScript([
+      '[ "$1" = chroot ] || exit 0',
+      'printf partial > cache/packages.chroot/partial.deb',
+      'exit 5',
+    ].join('\n'));
+    expect(result.status).toBe(5);
+    expect(calls.slice(calls.indexOf('lb chroot') + 1)).toEqual(DEVICES.map((device) => `umount chroot/dev/${device}`));
+    expect(readFileSync(join(shared, 'packages.chroot', 'partial.deb'), 'utf8')).toBe('partial');
+  });
 
   it('restores the shared cache into the build tree before lb runs and saves new packages back', () => {
     const { result, shared } = runScript([
@@ -272,7 +310,7 @@ describe('containerScript', () => {
     expect(readFileSync(join(build, 'cache', 'packages.chroot', 'old.deb'), 'utf8')).toBe('old');
   });
 
-  it('saves the cache and propagates the exit status when lb build fails', () => {
+  it('saves the cache and propagates the exit status when live-build fails', () => {
     const { result, shared } = runScript([
       '[ "$1" = config ] && exit 0',
       'printf partial > cache/packages.chroot/partial.deb',
@@ -284,7 +322,7 @@ describe('containerScript', () => {
     expect(readFileSync(join(shared, 'packages.chroot', 'partial.deb'), 'utf8')).toBe('partial');
   });
 
-  it('does not run lb build when lb config fails', () => {
+  it('runs no live-build stage when lb config fails', () => {
     const { result } = runScript('[ "$1" = config ] && exit 6\necho "build ran"');
     expect(result.status).toBe(6);
     expect(result.stdout).not.toContain('build ran');

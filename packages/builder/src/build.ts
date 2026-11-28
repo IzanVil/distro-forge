@@ -24,11 +24,15 @@ const TAIL_LINES = 50;
 const KILL_GRACE_MS = 5000;
 const SHARED_CACHE_MOUNT = '/cache';
 
+const CHROOT_DEVICES = 'null zero full random urandom tty';
+
 export function containerScript(sharedCache: string): string {
   const shared = `'${sharedCache.replaceAll("'", `'\\''`)}'`;
   return [
     'exec 2>&1',
-    `mkdir -p cache && cp -a --reflink=auto ${shared}/. cache/ && lb config && lb build`,
+    `devices() { mkdir -p chroot/dev && for d in ${CHROOT_DEVICES}; do { [ -e "chroot/dev/$d" ] || touch "chroot/dev/$d"; } && mount --bind "/dev/$d" "chroot/dev/$d" || return 1; done; }`,
+    `undevices() { for d in ${CHROOT_DEVICES}; do umount "chroot/dev/$d" 2>/dev/null; rm -f "chroot/dev/$d"; done; }`,
+    `mkdir -p cache && cp -a --reflink=auto ${shared}/. cache/ && lb config && lb bootstrap && { devices && lb chroot; s=$?; undevices; (exit $s); } && lb installer && lb binary`,
     'status=$?',
     `cp -a --reflink=auto cache/. ${shared}/`,
     'exit $status',
