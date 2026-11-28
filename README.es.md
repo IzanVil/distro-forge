@@ -82,6 +82,7 @@ No entra en la versión 1:
 - Instalar en disco: las imágenes son sistemas live.
 - Compartir perfiles, una galería o cuentas de usuario.
 - Una aplicación de escritorio; Distro Forge funciona en tu navegador.
+- Firmware no libre: las imágenes solo usan `main` de Debian, así que arrancan en máquinas virtuales y en la mayoría de PC, pero algunas tarjetas Wi-Fi y gráficas necesitan firmware que no incluyen.
 
 ## Desarrollo
 

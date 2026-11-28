@@ -82,6 +82,7 @@ Not in version 1:
 - Installing to disk: the images are live systems.
 - Sharing profiles, a gallery or user accounts.
 - A desktop application; Distro Forge runs in your browser.
+- Non-free firmware: the images use only Debian `main`, so they boot in virtual machines and on most PCs, but some Wi-Fi and graphics cards need firmware they do not include.
 
 ## Development
 
