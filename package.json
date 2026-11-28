@@ -9,6 +9,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "dev": "pnpm --filter \"@distro-forge/server...\" build && node scripts/dev.ts",
+    "start": "pnpm -r build && node packages/server/dist/main.js",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "test:hook": "bash scripts/test-hook.sh"

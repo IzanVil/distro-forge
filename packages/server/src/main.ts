@@ -1,0 +1,92 @@
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { runBuild } from '@distro-forge/builder';
+import { generateTree } from '@distro-forge/core';
+import { bootTest } from '@distro-forge/tester';
+import fastifyStatic from '@fastify/static';
+import { createApp } from './app.js';
+import { resolveDataDir } from './data-dir.js';
+import { runDoctor } from './doctor.js';
+import { PackageIndexes } from './package-index.js';
+import { JobRunner } from './runner.js';
+import { validateScripts } from './scripts-check.js';
+import { JobStore } from './store.js';
+
+export const DEFAULT_PORT = 8484;
+export const DEFAULT_WEB_DIR = fileURLToPath(new URL('../../web/dist', import.meta.url));
+
+export interface StartOptions {
+  port: number;
+  dataDir: string;
+  webDir?: string;
+  podmanBin?: string;
+  open?: (url: string) => void;
+}
+
+export interface Started {
+  url: string;
+  stop(): Promise<void>;
+}
+
+export function portFromEnv(env: NodeJS.ProcessEnv = process.env): number {
+  const value = env.DISTRO_FORGE_PORT;
+  if (value === undefined || value === '') return DEFAULT_PORT;
+  const port = /^\d{1,5}$/.test(value) ? Number(value) : Number.NaN;
+  if (!(port >= 0 && port <= 65535)) {
+    throw new Error(`DISTRO_FORGE_PORT must be a port number from 0 to 65535, not "${value}"`);
+  }
+  return port;
+}
+
+export async function start(opts: StartOptions): Promise<Started> {
+  if (opts.webDir !== undefined && !existsSync(join(opts.webDir, 'index.html'))) {
+    throw new Error(`The web interface is not built: ${join(opts.webDir, 'index.html')} is missing. Run pnpm build first.`);
+  }
+  const podman = opts.podmanBin === undefined ? {} : { podmanBin: opts.podmanBin };
+  const store = new JobStore(opts.dataDir, podman);
+  await store.recoverInterrupted();
+  const runner = new JobRunner({ store, generate: generateTree, build: runBuild, test: bootTest, dataDir: opts.dataDir, ...podman });
+  const indexes = new PackageIndexes({ cacheDir: join(opts.dataDir, 'package-index') });
+  const app = createApp({ store, runner, indexes, doctor: runDoctor, validateScripts });
+  if (opts.webDir !== undefined) await app.register(fastifyStatic, { root: opts.webDir });
+  await app.listen({ host: '127.0.0.1', port: opts.port });
+  const address = app.server.address();
+  const url = `http://127.0.0.1:${typeof address === 'object' && address !== null ? address.port : opts.port}`;
+  for (const job of (await store.list()).reverse()) {
+    if (job.state === 'queued') runner.enqueue(job.id);
+  }
+  opts.open?.(url);
+  let stopping: Promise<void> | undefined;
+  const stop = async (): Promise<void> => {
+    await runner.stop();
+    await app.close();
+  };
+  return { url, stop: () => (stopping ??= stop()) };
+}
+
+export function openInBrowser(url: string): void {
+  const child = spawn('xdg-open', [url], { detached: true, stdio: 'ignore' });
+  child.on('error', () => console.log(`Open ${url} in your browser.`));
+  child.unref();
+}
+
+async function main(): Promise<void> {
+  let started: Started;
+  const dataDir = resolveDataDir();
+  try {
+    started = await start({ port: portFromEnv(), dataDir, webDir: DEFAULT_WEB_DIR, open: openInBrowser });
+  } catch (error) {
+    console.error(`Distro Forge could not start: ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
+  console.log(`Distro Forge is running on ${started.url} with its data in ${dataDir}. Press Ctrl+C to stop it.`);
+  const quit = (): void => {
+    void started.stop().then(() => process.exit(0));
+  };
+  process.on('SIGINT', quit);
+  process.on('SIGTERM', quit);
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

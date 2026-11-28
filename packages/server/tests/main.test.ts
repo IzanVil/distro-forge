@@ -1,0 +1,153 @@
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
+import { join } from 'node:path';
+import { defaultBlueprint } from '@distro-forge/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_WEB_DIR, portFromEnv, start, type Started } from '../src/main.js';
+import { JobStore } from '../src/store.js';
+import { FAKE_PODMAN, fakePodmanLog, tempDir } from './helpers.js';
+
+const INDEX_HTML = '<!doctype html><html><head><title>Distro Forge</title></head><body><div id="root"></div></body></html>';
+
+function webDir(): string {
+  const dir = tempDir('distro-forge-web-');
+  mkdirSync(join(dir, 'assets'));
+  writeFileSync(join(dir, 'index.html'), INDEX_HTML);
+  writeFileSync(join(dir, 'assets', 'app.js'), 'console.log("app");');
+  return dir;
+}
+
+function getWithHost(url: string, host: string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const req = request(url, { headers: { host } }, (res) => {
+      res.resume();
+      resolve(res.statusCode ?? 0);
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+let started: Started | undefined;
+
+async function launch(options: Partial<Parameters<typeof start>[0]> = {}): Promise<Started> {
+  fakePodmanLog();
+  started = await start({ port: 0, dataDir: tempDir(), webDir: webDir(), podmanBin: FAKE_PODMAN, ...options });
+  return started;
+}
+
+afterEach(async () => {
+  await started?.stop();
+  started = undefined;
+  vi.unstubAllEnvs();
+});
+
+describe('start', () => {
+  it('serves the built web interface at / and the API under /api on 127.0.0.1', async () => {
+    const { url } = await launch();
+    expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+    const page = await fetch(`${url}/`);
+    expect(page.status).toBe(200);
+    expect(page.headers.get('content-type')).toContain('text/html');
+    expect(await page.text()).toBe(INDEX_HTML);
+    const asset = await fetch(`${url}/assets/app.js`);
+    expect(asset.status).toBe(200);
+    expect(await asset.text()).toBe('console.log("app");');
+    const doctor = await fetch(`${url}/api/doctor`);
+    expect(doctor.status).toBe(200);
+    expect(Array.isArray(await doctor.json())).toBe(true);
+  });
+
+  it('answers the web interface only when it is addressed as this computer', async () => {
+    const { url } = await launch();
+    const port = new URL(url).port;
+    expect(await getWithHost(`${url}/`, `localhost:${port}`)).toBe(200);
+    expect(await getWithHost(`${url}/`, `evil.example:${port}`)).toBe(403);
+  });
+
+  it('marks the builds the stopped server left running as interrupted before answering', async () => {
+    const dataDir = tempDir();
+    const store = new JobStore(dataDir, { podmanBin: FAKE_PODMAN });
+    const job = await store.create(defaultBlueprint());
+    await store.update({ ...job, state: 'building' });
+    const { url } = await launch({ dataDir });
+    const recovered = (await (await fetch(`${url}/api/builds/${job.id}`)).json()) as { state: string; error?: { reason?: string } };
+    expect(recovered.state).toBe('failed');
+    expect(recovered.error?.reason).toBe('interrupted');
+  });
+
+
+
+  it('builds the jobs left queued, oldest first', async () => {
+    const dataDir = tempDir();
+    const store = new JobStore(dataDir, { podmanBin: FAKE_PODMAN });
+    const older = await store.create(defaultBlueprint());
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const newer = await store.create(defaultBlueprint());
+    const podman = join(tempDir('distro-forge-podman-'), 'podman');
+    writeFileSync(podman, '#!/bin/sh\nprintf \'%s %s\\n\' "$PWD" "$*" >> "$FAKE_PODMAN_LOG"\nexit 125\n');
+    chmodSync(podman, 0o755);
+    const log = fakePodmanLog();
+    started = await start({ port: 0, dataDir, webDir: webDir(), podmanBin: podman });
+    await vi.waitFor(async () => {
+      expect((await store.get(older.id))?.state).toBe('failed');
+      expect((await store.get(newer.id))?.state).toBe('failed');
+    }, { timeout: 10_000 });
+    const builtIn = readFileSync(log, 'utf8')
+      .split('\n')
+      .filter((line) => line.includes(' build -t '))
+      .map((line) => line.split(' ')[0]);
+    expect(builtIn).toEqual([store.paths(older.id).work, store.paths(newer.id).work]);
+  });
+
+  it('opens the browser at its address once it is listening', async () => {
+    const open = vi.fn<(url: string) => void>();
+    const { url } = await launch({ open });
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledWith(url);
+    expect((await fetch(`${url}/`)).status).toBe(200);
+  });
+
+  it('refuses to start when the web interface has not been built', async () => {
+    const dir = tempDir('distro-forge-web-');
+    await expect(start({ port: 0, dataDir: tempDir(), webDir: dir, podmanBin: FAKE_PODMAN })).rejects.toThrow(
+      `The web interface is not built: ${join(dir, 'index.html')} is missing. Run pnpm build first.`,
+    );
+  });
+
+  it('serves only the API when no web directory is given', async () => {
+    fakePodmanLog();
+    started = await start({ port: 0, dataDir: tempDir(), podmanBin: FAKE_PODMAN });
+    const { url } = started;
+    expect((await fetch(`${url}/`)).status).toBe(404);
+    expect((await fetch(`${url}/api/builds`)).status).toBe(200);
+  });
+
+  it('stops listening when stopped', async () => {
+    const { url, stop } = await launch();
+    await stop();
+    started = undefined;
+    await expect(fetch(`${url}/api/builds`)).rejects.toThrow();
+  });
+
+  it('serves the web build of this repository by default', () => {
+    expect(DEFAULT_WEB_DIR).toBe(join(import.meta.dirname, '..', '..', 'web', 'dist'));
+  });
+});
+
+describe('portFromEnv', () => {
+  it('uses 8484 when DISTRO_FORGE_PORT is not set or empty', () => {
+    expect(portFromEnv({})).toBe(8484);
+    expect(portFromEnv({ DISTRO_FORGE_PORT: '' })).toBe(8484);
+  });
+
+  it('uses the port DISTRO_FORGE_PORT names', () => {
+    expect(portFromEnv({ DISTRO_FORGE_PORT: '9000' })).toBe(9000);
+  });
+
+  it.each(['abc', '80a', '-1', '65536', '1.5'])('rejects DISTRO_FORGE_PORT=%s', (value) => {
+    expect(() => portFromEnv({ DISTRO_FORGE_PORT: value })).toThrow(
+      `DISTRO_FORGE_PORT must be a port number from 0 to 65535, not "${value}"`,
+    );
+  });
+});
