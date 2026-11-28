@@ -97,6 +97,6 @@ The code is a pnpm monorepo in TypeScript: [`core`](packages/core/README.md) tur
 
 ## License
 
-Distro Forge is not open source. The code is published so that it can be read, and all rights are reserved: copying, modifying or redistributing it needs the author's express permission. See [LICENSE](LICENSE). Code contributions from outside are not accepted.
+Distro Forge is not open source. The code is published so that it can be read, and you may download it and run it unmodified on your own computers for personal, non-commercial use, which is what the instructions above do. Any other use, modifying it or redistributing it needs the author's express permission. See [LICENSE](LICENSE). Code contributions from outside are not accepted.
 
 The license text has not been reviewed by a lawyer. It should be before Distro Forge is ever sold.

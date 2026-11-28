@@ -97,6 +97,6 @@ El código es un monorepo de pnpm en TypeScript: [`core`](packages/core/README.m
 
 ## Licencia
 
-Distro Forge no es software libre. El código se publica para que se pueda leer y todos los derechos están reservados: copiarlo, modificarlo o redistribuirlo necesita el permiso expreso del autor. Mira [LICENSE](LICENSE). No se aceptan contribuciones de código externas.
+Distro Forge no es software libre. El código se publica para que se pueda leer, y puedes descargarlo y ejecutarlo sin modificar en tus propios equipos para uso personal y no comercial, que es lo que hacen las instrucciones de arriba. Cualquier otro uso, modificarlo o redistribuirlo necesita el permiso expreso del autor. Mira [LICENSE](LICENSE). No se aceptan contribuciones de código externas.
 
 El texto de la licencia no lo ha revisado un abogado. Debería revisarlo uno antes de vender Distro Forge.
