@@ -1,4 +1,4 @@
-import { normalizeScript, type Blueprint, type FieldError } from '@distro-forge/core';
+import { fieldError, normalizeScript, type Blueprint, type FieldError } from '@distro-forge/core';
 import { execa } from 'execa';
 
 interface ShellcheckComment {
@@ -37,10 +37,13 @@ export async function validateScripts(bp: Blueprint, shellcheckBin = 'shellcheck
     const comments = await shellcheck(shellcheckBin, normalizeScript(script.content));
     for (const comment of comments) {
       if (comment.level !== 'error' || comment.code === UNSUPPORTED_SHELL) continue;
-      errors.push({
-        path: `firstBoot.scripts[${index}].content`,
-        message: `Line ${Math.max(1, comment.line - offset)}: ${comment.message} (SC${comment.code})`,
-      });
+      errors.push(
+        fieldError(`firstBoot.scripts[${index}].content`, 'scriptCheck', {
+          line: String(Math.max(1, comment.line - offset)),
+          message: comment.message,
+          check: String(comment.code),
+        }),
+      );
     }
   }
   return errors;

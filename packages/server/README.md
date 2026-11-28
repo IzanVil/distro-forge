@@ -37,7 +37,7 @@ Every request must be addressed to `localhost`, `127.0.0.1` or `[::1]`, and a re
 
 | Request | Answer |
 |---|---|
-| `POST /api/blueprint/validate` | `200 { errors: [] }`, or `400 { errors: FieldError[] }` with schema errors, packages missing from the Debian index of the Blueprint's release and ShellCheck errors in first-boot scripts. `503` when the index or ShellCheck is not available. |
+| `POST /api/blueprint/validate` | `200 { errors: [] }`, or `400 { errors: FieldError[] }` with schema errors, packages missing from the Debian index of the Blueprint's release (`packageUnknown`, with `name` and `release`) and ShellCheck errors in first-boot scripts (`scriptCheck`, with `line`, `message` and `check`). `503` when the index or ShellCheck is not available. |
 | `POST /api/blueprint/preview` | `200 { [path]: content }` from `generateTree`, or `400 { errors }`. |
 | `GET /api/packages?q=&release=&limit=` | Up to `limit` (default 50, at most 200) `{ name, description, sizeKb }` from Debian `main` of `release` (default trixie). `400` for an invalid release, `503` when the index cannot be downloaded. |
 | `POST /api/builds` | Validates like `/validate`, then `201 Job` (state `queued`). |

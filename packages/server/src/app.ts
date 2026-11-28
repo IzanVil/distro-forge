@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import {
   DEFAULT_RELEASE,
+  fieldError,
   generateTree,
   parseBlueprint,
   RELEASE_PATTERN,
@@ -75,7 +76,7 @@ async function unknownPackageErrors(indexes: PackageIndexes, bp: Blueprint): Pro
   const errorsFor = (names: string[], field: 'add' | 'remove'): FieldError[] =>
     names.flatMap((name, i) =>
       unknown.has(name)
-        ? [{ path: `packages.${field}[${i}]`, message: `Package "${name}" does not exist in Debian ${bp.base.release} (main)` }]
+        ? [fieldError(`packages.${field}[${i}]`, 'packageUnknown', { name, release: bp.base.release })]
         : [],
     );
   return [...errorsFor(add, 'add'), ...errorsFor(remove, 'remove')];

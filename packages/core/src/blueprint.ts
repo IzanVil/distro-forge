@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fieldError, isFieldErrorCode, type FieldError, type FieldErrorCode } from './field-errors.js';
 
 export const BLUEPRINT_VERSION = 1;
 export const DEFAULT_RELEASE = 'trixie';
@@ -18,11 +19,11 @@ const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
 const packageName = z
   .string()
-  .regex(PACKAGE_PATTERN, 'Must be a valid Debian package name (lowercase letters, digits, + - .)');
+  .regex(PACKAGE_PATTERN, 'packageName' satisfies FieldErrorCode);
 
 const appearanceName = z
   .string()
-  .regex(APPEARANCE_NAME_PATTERN, 'Use letters, digits, spaces and . _ + - (up to 64 characters)');
+  .regex(APPEARANCE_NAME_PATTERN, 'appearanceName' satisfies FieldErrorCode);
 
 const PackagesSchema = z
   .object({
@@ -36,7 +37,8 @@ const PackagesSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['remove', index],
-          message: `Package "${name}" cannot be both added and removed`,
+          message: 'packageAddedAndRemoved' satisfies FieldErrorCode,
+          params: { name },
         });
       }
     });
@@ -52,18 +54,22 @@ const DesktopSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['displayManager'],
-        message: 'Without a desktop environment the display manager must be "none"',
+        message: 'displayManagerWithoutDesktop' satisfies FieldErrorCode,
       });
     }
   });
 
 export const BlueprintSchema = z.object({
   version: z.literal(BLUEPRINT_VERSION),
-  name: z.string().trim().min(1, 'Name is required').max(64, 'Name must be at most 64 characters'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'nameRequired' satisfies FieldErrorCode)
+    .max(64, 'nameTooLong' satisfies FieldErrorCode),
   base: z.object({
-    release: z.string().regex(RELEASE_PATTERN, 'Must be a Debian release name such as "trixie"'),
+    release: z.string().regex(RELEASE_PATTERN, 'release' satisfies FieldErrorCode),
     arch: z.literal('amd64'),
-    mirror: z.url({ protocol: /^https?$/, error: 'Must be an http or https URL' }),
+    mirror: z.url({ protocol: /^https?$/, error: 'mirror' satisfies FieldErrorCode }),
   }),
   desktop: DesktopSchema,
   packages: PackagesSchema,
@@ -71,26 +77,22 @@ export const BlueprintSchema = z.object({
     theme: appearanceName,
     icons: appearanceName,
     font: appearanceName,
-    wallpaperColor: z.string().regex(HEX_COLOR_PATTERN, 'Must be a hex colour such as #1e1e2e'),
+    wallpaperColor: z.string().regex(HEX_COLOR_PATTERN, 'wallpaperColor' satisfies FieldErrorCode),
   }),
   system: z.object({
-    hostname: z
-      .string()
-      .regex(HOSTNAME_PATTERN, 'Use lowercase letters, digits and hyphens, dot-separated, up to 63 characters'),
+    hostname: z.string().regex(HOSTNAME_PATTERN, 'hostname' satisfies FieldErrorCode),
     liveUser: z
       .string()
-      .regex(LIVE_USER_PATTERN, 'Use lowercase letters, digits, _ and -, starting with a letter or _ (up to 32)')
-      .refine((user) => user !== 'root', 'The live user cannot be root'),
-    timezone: z.string().regex(TIMEZONE_PATTERN, 'Must be a timezone such as Europe/Madrid'),
-    keyboard: z.string().regex(KEYBOARD_PATTERN, 'Must be a keyboard layout such as es'),
-    locale: z.string().regex(LOCALE_PATTERN, 'Must be a locale such as es_ES.UTF-8'),
+      .regex(LIVE_USER_PATTERN, 'liveUser' satisfies FieldErrorCode)
+      .refine((user) => user !== 'root', 'liveUserRoot' satisfies FieldErrorCode),
+    timezone: z.string().regex(TIMEZONE_PATTERN, 'timezone' satisfies FieldErrorCode),
+    keyboard: z.string().regex(KEYBOARD_PATTERN, 'keyboard' satisfies FieldErrorCode),
+    locale: z.string().regex(LOCALE_PATTERN, 'locale' satisfies FieldErrorCode),
   }),
   firstBoot: z.object({
     scripts: z.array(
       z.object({
-        name: z
-          .string()
-          .regex(SCRIPT_NAME_PATTERN, 'Use lowercase letters, digits, _ and -, up to 64 characters'),
+        name: z.string().regex(SCRIPT_NAME_PATTERN, 'scriptName' satisfies FieldErrorCode),
         content: z.string(),
       }),
     ),
@@ -98,8 +100,6 @@ export const BlueprintSchema = z.object({
 });
 
 export type Blueprint = z.infer<typeof BlueprintSchema>;
-
-export type FieldError = { path: string; message: string };
 
 export type ParseResult = { ok: true; value: Blueprint } | { ok: false; errors: FieldError[] };
 
@@ -111,12 +111,23 @@ function formatPath(path: readonly PropertyKey[]): string {
   }, '');
 }
 
+function stringParams(issue: z.core.$ZodIssue): Record<string, string> {
+  if (issue.code !== 'custom' || issue.params === undefined) return {};
+  return Object.fromEntries(Object.entries(issue.params).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+}
+
+function toFieldError(issue: z.core.$ZodIssue): FieldError {
+  const path = formatPath(issue.path);
+  if (!isFieldErrorCode(issue.message)) return { path, code: 'invalid', message: issue.message };
+  return fieldError(path, issue.message, stringParams(issue));
+}
+
 export function parseBlueprint(input: unknown): ParseResult {
   const result = BlueprintSchema.safeParse(input);
   if (result.success) return { ok: true, value: result.data };
   return {
     ok: false,
-    errors: result.error.issues.map((issue) => ({ path: formatPath(issue.path), message: issue.message })),
+    errors: result.error.issues.map(toFieldError),
   };
 }
 

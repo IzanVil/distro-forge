@@ -42,8 +42,18 @@ describe('validateScripts with a fake shellcheck', () => {
   it('returns one field error per shellcheck error, at the content of the failing script', async () => {
     const errors = await validateScripts(withScripts('#!/bin/sh\necho ok\n', '#!/bin/sh\n# BROKEN\necho "x\n'), FAKE_SHELLCHECK);
     expect(errors).toEqual([
-      { path: 'firstBoot.scripts[1].content', message: "Line 3: Couldn't parse this double quoted string. (SC1073)" },
-      { path: 'firstBoot.scripts[1].content', message: 'Line 4: Expected end of double quoted string. (SC1072)' },
+      {
+        path: 'firstBoot.scripts[1].content',
+        code: 'scriptCheck',
+        message: "Line 3: Couldn't parse this double quoted string. (SC1073)",
+        params: { line: '3', message: "Couldn't parse this double quoted string.", check: '1073' },
+      },
+      {
+        path: 'firstBoot.scripts[1].content',
+        code: 'scriptCheck',
+        message: 'Line 4: Expected end of double quoted string. (SC1072)',
+        params: { line: '4', message: 'Expected end of double quoted string.', check: '1072' },
+      },
     ]);
   });
 

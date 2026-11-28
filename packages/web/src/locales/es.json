@@ -392,5 +392,26 @@
     },
     "loadFailed": "No se pudo cargar esta build: {{message}}",
     "unreachable": "Reintentar"
+  },
+  "fieldErrors": {
+    "invalid": "Este valor no es válido",
+    "nameRequired": "El nombre es obligatorio",
+    "nameTooLong": "El nombre puede tener como mucho 64 caracteres",
+    "release": "Tiene que ser el nombre de una versión de Debian, como \"trixie\"",
+    "mirror": "Tiene que ser una URL http o https",
+    "displayManagerWithoutDesktop": "Sin entorno de escritorio no puede haber pantalla de inicio de sesión (tiene que ser \"none\")",
+    "packageName": "Tiene que ser un nombre de paquete de Debian válido (minúsculas, dígitos, + - .)",
+    "packageAddedAndRemoved": "El paquete \"{{name}}\" no puede estar a la vez entre los que se añaden y los que se quitan",
+    "packageUnknown": "El paquete \"{{name}}\" no existe en Debian {{release}} (main)",
+    "appearanceName": "Usa letras, dígitos, espacios y . _ + - (hasta 64 caracteres)",
+    "wallpaperColor": "Tiene que ser un color hexadecimal, como #1e1e2e",
+    "hostname": "Usa minúsculas, dígitos y guiones, separados por puntos, hasta 63 caracteres",
+    "liveUser": "Usa minúsculas, dígitos, _ y -, empezando por una letra o _ (hasta 32)",
+    "liveUserRoot": "El usuario live no puede ser root",
+    "timezone": "Tiene que ser una zona horaria, como Europe/Madrid",
+    "keyboard": "Tiene que ser una distribución de teclado, como es",
+    "locale": "Tiene que ser un idioma y región, como es_ES.UTF-8",
+    "scriptName": "Usa minúsculas, dígitos, _ y -, hasta 64 caracteres",
+    "scriptCheck": "Línea {{line}}: {{message}} (SC{{check}})"
   }
 }

@@ -1,4 +1,4 @@
-import { defaultBlueprint, generateTree, parseBlueprint, type Blueprint, type FieldError } from '@distro-forge/core';
+import { defaultBlueprint, fieldError, generateTree, parseBlueprint, type Blueprint, type FieldError } from '@distro-forge/core';
 import type { Page } from '@playwright/test';
 import type { DoctorCheck, Job, PackageInfo } from '../src/api';
 
@@ -48,7 +48,7 @@ function serverErrors(input: unknown): FieldError[] {
     names.flatMap((name, i) =>
       known.has(name)
         ? []
-        : [{ path: `packages.${field}[${i}]`, message: `Package "${name}" does not exist in Debian ${parsed.value.base.release} (main)` }],
+        : [fieldError(`packages.${field}[${i}]`, 'packageUnknown', { name, release: parsed.value.base.release })],
     );
   return [...missing(add, 'add'), ...missing(remove, 'remove')];
 }

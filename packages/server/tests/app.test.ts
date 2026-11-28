@@ -277,7 +277,7 @@ describe('POST /api/builds', () => {
     const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['vim', 'vimm'])));
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
-      errors: [{ path: 'packages.add[1]', message: 'Package "vimm" does not exist in Debian trixie (main)' }],
+      errors: [{ path: 'packages.add[1]', code: 'packageUnknown', message: 'Package "vimm" does not exist in Debian trixie (main)', params: { name: 'vimm', release: 'trixie' } }],
     });
     expect(await store.list()).toEqual([]);
   });
@@ -303,7 +303,7 @@ describe('POST /api/builds', () => {
     const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['vimm'])));
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
-      errors: [{ path: 'packages.add[0]', message: `Package "vimm" does not exist in Debian ${release} (main)` }],
+      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: `Package "vimm" does not exist in Debian ${release} (main)`, params: { name: 'vimm', release } }],
     });
     expect(fetched.calls).toEqual([`${mirror}/dists/${release}/main/binary-amd64/Packages.gz`]);
     expect(await store.list()).toEqual([]);
@@ -321,7 +321,7 @@ describe('POST /api/builds', () => {
     );
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
-      errors: [{ path: 'packages.add[0]', message: 'Package "vimm" does not exist in Debian forky (main)' }],
+      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "vimm" does not exist in Debian forky (main)', params: { name: 'vimm', release: 'forky' } }],
     });
     expect(fetchCalls).toEqual(['http://mirror.test/debian/dists/forky/main/binary-amd64/Packages.gz']);
     expect(await store.list()).toEqual([]);
@@ -345,10 +345,10 @@ describe('POST /api/builds', () => {
     expect((await check('trixie', ['vim'])).json()).toEqual({ errors: [] });
     expect((await check('forky', ['forky-only'])).json()).toEqual({ errors: [] });
     expect((await check('forky', ['vim'])).json()).toEqual({
-      errors: [{ path: 'packages.add[0]', message: 'Package "vim" does not exist in Debian forky (main)' }],
+      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "vim" does not exist in Debian forky (main)', params: { name: 'vim', release: 'forky' } }],
     });
     expect((await check('trixie', ['forky-only'])).json()).toEqual({
-      errors: [{ path: 'packages.add[0]', message: 'Package "forky-only" does not exist in Debian trixie (main)' }],
+      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "forky-only" does not exist in Debian trixie (main)', params: { name: 'forky-only', release: 'trixie' } }],
     });
     expect(fetched.calls).toEqual([
       'http://mirror.test/debian/dists/trixie/main/binary-amd64/Packages.gz',
@@ -394,7 +394,9 @@ describe('POST /api/builds', () => {
     expect(res.statusCode).toBe(400);
     expect(res.json().errors[0]).toEqual({
       path: 'firstBoot.scripts[0].content',
+      code: 'scriptCheck',
       message: "Line 3: Couldn't parse this double quoted string. (SC1073)",
+      params: { line: '3', message: "Couldn't parse this double quoted string.", check: '1073' },
     });
     expect(await store.list()).toEqual([]);
   });

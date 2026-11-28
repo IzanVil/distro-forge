@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
+import es from '../src/locales/es.json' with { type: 'json' };
 import { draft, mockApi, seedDraft } from './mock-api';
 
 const HOSTNAME_MESSAGE = 'Use lowercase letters, digits and hyphens, dot-separated, up to 63 characters';
@@ -111,6 +112,23 @@ test('a package that does not exist is flagged with the server message', async (
 
   await expect(page.getByText('Package "htopp" does not exist in Debian trixie (main)')).toBeVisible();
   await expect(page.getByRole('navigation', { name: en.wizard.steps }).getByRole('link', { name: new RegExp(`${en.steps.packages.nav}.*${en.wizard.hasErrors}`) })).toBeVisible();
+});
+
+test('in Spanish, field errors are shown in Spanish', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('distro-forge.language', 'es'));
+  await mockApi(page);
+  await page.goto('/#/step/system');
+  const hostname = page.getByLabel(es.system.hostname.label);
+  await hostname.fill('Bad Host');
+  await expect(page.getByText('Usa minúsculas, dígitos y guiones, separados por puntos, hasta 63 caracteres')).toBeVisible();
+  await expect(page.getByText(HOSTNAME_MESSAGE)).toHaveCount(0);
+  await hostname.fill('forge');
+  await expect(hostname).not.toHaveAttribute('aria-invalid', 'true');
+
+  await page.goto('/#/step/packages');
+  await page.getByRole('combobox', { name: es.packages.add.search }).fill('htopp');
+  await page.getByRole('option', { name: es.packages.search.addAnyway.replace('{{name}}', 'htopp') }).click();
+  await expect(page.getByText('El paquete "htopp" no existe en Debian trixie (main)')).toBeVisible();
 });
 
 test('the same package in add and remove shows the error on the Packages step', async ({ page }) => {

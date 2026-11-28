@@ -23,7 +23,7 @@ The header shows the system check as a chip, the language (EN or ES) and the the
 
 `src/api.ts` is the only place that calls the server; the types come from `@distro-forge/core` and `@distro-forge/server`.
 
-- Every edit is validated with `POST /api/blueprint/validate` and previewed with `POST /api/blueprint/preview` after typing stops; server errors appear under the field they name and mark the step that needs attention.
+- Every edit is validated with `POST /api/blueprint/validate` and previewed with `POST /api/blueprint/preview` after typing stops; server errors appear under the field they name, in the current language (`fieldErrors.<code>` in the locale files), and mark the step that needs attention. A code the interface does not know shows the server's English message.
 - Package searches send the Blueprint's release.
 - The build page loads `GET /api/builds/:id`, then follows the events WebSocket. When the connection drops it reconnects after 1, 2, 4… up to 10 seconds and ignores log lines it already has.
 - `serverUnreachable(error)` is true for a network failure and for the 502 or 504 the Vite proxy answers when the API is down; those screens say the server cannot be reached instead of showing their own failure.

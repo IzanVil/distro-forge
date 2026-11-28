@@ -1,5 +1,7 @@
-import { BLUEPRINT_VERSION, defaultBlueprint, type Blueprint, type FieldError } from '@distro-forge/core';
+import { BLUEPRINT_VERSION, defaultBlueprint, isFieldErrorCode, type Blueprint, type FieldError } from '@distro-forge/core';
+import type { TFunction } from 'i18next';
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from './api';
 import { readStored, writeStored } from './storage';
 
@@ -65,9 +67,16 @@ function loadDraft(): Blueprint {
   }
 }
 
-function byPath(errors: FieldError[]): Record<string, string> {
+function textOf(error: FieldError, t: TFunction): string {
+  return isFieldErrorCode(error.code) ? t(`fieldErrors.${error.code}`, { replace: error.params ?? {} }) : error.message;
+}
+
+function byPath(errors: FieldError[], t: TFunction): Record<string, string> {
   const map: Record<string, string> = {};
-  for (const { path, message } of errors) map[path] = map[path] === undefined ? message : `${map[path]}\n${message}`;
+  for (const error of errors) {
+    const text = textOf(error, t);
+    map[error.path] = map[error.path] === undefined ? text : `${map[error.path]}\n${text}`;
+  }
   return map;
 }
 
@@ -81,7 +90,9 @@ export function BlueprintProvider({
   validateDelayMs?: number;
 }) {
   const [blueprint, setBlueprint] = useState<Blueprint>(loadDraft);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const { t } = useTranslation();
+  const [found, setFound] = useState<FieldError[]>([]);
+  const errors = useMemo(() => byPath(found, t), [found, t]);
   const [validation, setValidation] = useState<Validation>('pending');
   const latest = useRef(0);
 
@@ -94,10 +105,10 @@ export function BlueprintProvider({
     setValidation('pending');
     const timer = setTimeout(() => {
       validate(blueprint).then(
-        (found) => {
+        (result) => {
           if (ticket !== latest.current) return;
-          setErrors(byPath(found));
-          setValidation(found.length === 0 ? 'valid' : 'invalid');
+          setFound(result);
+          setValidation(result.length === 0 ? 'valid' : 'invalid');
         },
         () => {
           if (ticket === latest.current) setValidation('unavailable');
@@ -109,10 +120,10 @@ export function BlueprintProvider({
 
   const set = useCallback((patch: DeepPartial<Blueprint>) => setBlueprint((current) => merge(current, patch)), []);
   const reset = useCallback(() => setBlueprint(defaultBlueprint()), []);
-  const showErrors = useCallback((found: FieldError[]) => {
+  const showErrors = useCallback((result: FieldError[]) => {
     latest.current += 1;
-    setErrors(byPath(found));
-    setValidation(found.length === 0 ? 'valid' : 'invalid');
+    setFound(result);
+    setValidation(result.length === 0 ? 'valid' : 'invalid');
   }, []);
 
   const value = useMemo<BlueprintState>(

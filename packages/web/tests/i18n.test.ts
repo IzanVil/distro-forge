@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { FIELD_ERROR_MESSAGES } from '@distro-forge/core';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App';
@@ -36,6 +37,13 @@ const esTexts = new Map(leaves(es));
 describe('locale files', () => {
   it('English and Spanish have exactly the same keys', () => {
     expect([...esTexts.keys()].sort()).toEqual([...enTexts.keys()].sort());
+  });
+
+  it('every field error code has a text in both languages, and the English one matches the server', () => {
+    for (const [code, message] of Object.entries(FIELD_ERROR_MESSAGES)) {
+      expect(enTexts.get(`fieldErrors.${code}`), code).toBe(message);
+      expect(esTexts.get(`fieldErrors.${code}`), code).toBeTruthy();
+    }
   });
 
   it('every text is a non-empty string', () => {

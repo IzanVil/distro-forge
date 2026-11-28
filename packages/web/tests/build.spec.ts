@@ -1,3 +1,4 @@
+import { fieldError } from '@distro-forge/core';
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
 import type { JobEvent } from '../src/api';
@@ -189,7 +190,7 @@ test('review summarises the blueprint and Build ISO opens the progress page', as
 
 test('a build the server rejects lists the errors with a link to the step that fixes them', async ({ page }) => {
   await mockApi(page, {
-    rejectBuild: [{ path: 'packages.add[0]', message: 'Package "htop" does not exist in Debian trixie (main)' }],
+    rejectBuild: [fieldError('packages.add[0]', 'packageUnknown', { name: 'htop', release: 'trixie' })],
   });
   await page.goto('/#/step/review');
   await page.getByRole('button', { name: en.review.build }).click();

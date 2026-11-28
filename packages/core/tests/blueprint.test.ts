@@ -133,3 +133,37 @@ describe('parseBlueprint', () => {
     })).sort()).toEqual(['packages.remove[0]', 'system.hostname', 'system.liveUser']);
   });
 });
+
+describe('field error codes', () => {
+  it('gives every error a stable code with its English message, so the interface can translate it', () => {
+    const errors = errorsOf(variant((bp) => {
+      bp.name = '  ';
+      bp.system.hostname = 'Bad Host';
+      bp.system.liveUser = 'root';
+    }));
+    expect(errors).toEqual([
+      { path: 'name', code: 'nameRequired', message: 'Name is required' },
+      { path: 'system.hostname', code: 'hostname', message: 'Use lowercase letters, digits and hyphens, dot-separated, up to 63 characters' },
+      { path: 'system.liveUser', code: 'liveUserRoot', message: 'The live user cannot be root' },
+    ]);
+  });
+
+  it('passes the name of a package that is both added and removed as a parameter', () => {
+    const errors = errorsOf(variant((bp) => {
+      bp.packages.add = ['vim'];
+      bp.packages.remove = ['vim'];
+    }));
+    expect(errors).toEqual([
+      { path: 'packages.remove[0]', code: 'packageAddedAndRemoved', message: 'Package "vim" cannot be both added and removed', params: { name: 'vim' } },
+    ]);
+  });
+
+  it('reports input without the right shape as invalid and keeps the schema explanation', () => {
+    const errors = errorsOf(variant((bp) => {
+      (bp as { name: unknown }).name = 42;
+    }));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatchObject({ path: 'name', code: 'invalid' });
+    expect(errors[0]?.message).not.toBe('');
+  });
+});
