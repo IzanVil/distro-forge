@@ -126,33 +126,42 @@ export class JobStore {
   async recoverInterrupted(): Promise<void> {
     const interrupted = (await this.list()).filter((job) => RUNNING_STATES.includes(job.state));
     if (interrupted.length === 0) return;
-    const cleanup = await this.stopLeftoverContainers();
+    const cleanup = await this.stopLeftoverContainers(interrupted);
     for (const job of interrupted) {
       await this.appendLog(job.id, `distro-forge: interrupted while ${job.state} because the server stopped`);
-      if (cleanup !== undefined) await this.appendLog(job.id, cleanup);
+      const note = cleanup.get(job.id);
+      if (note !== undefined) await this.appendLog(job.id, note);
       const tail = (await this.readLog(job.id)).slice(-TAIL_LINES);
       await this.update({ ...job, state: 'failed', error: { phase: job.state, tail, reason: 'interrupted' } });
     }
   }
 
-  private async stopLeftoverContainers(): Promise<string | undefined> {
+  private async stopLeftoverContainers(jobs: Job[]): Promise<Map<string, string>> {
+    const notes = new Map<string, string>();
     const listed = await execa(
       this.podmanBin,
       ['ps', '--all', '--filter', `name=^${CONTAINER_PREFIX}`, '--format', '{{.Names}}'],
       { reject: false, stdin: 'ignore' },
     );
     if (listed.exitCode !== 0) {
-      return `distro-forge: could not look for a leftover build container: ${listed.stderr || listed.shortMessage}`;
+      const note = `distro-forge: could not look for a leftover build container: ${listed.stderr || listed.shortMessage}`;
+      for (const job of jobs) notes.set(job.id, note);
+      return notes;
     }
-    const names = listed.stdout
-      .split('\n')
-      .map((name) => name.trim())
-      .filter((name) => name.startsWith(CONTAINER_PREFIX));
-    if (names.length === 0) return undefined;
+    const existing = new Set(listed.stdout.split('\n').map((name) => name.trim()));
+    const leftovers = jobs.map((job) => ({ id: job.id, name: `${CONTAINER_PREFIX}${job.id}` })).filter(({ name }) => existing.has(name));
+    if (leftovers.length === 0) return notes;
+    const names = leftovers.map(({ name }) => name);
     const removed = await execa(this.podmanBin, ['rm', '--force', '--time', '0', ...names], { reject: false, stdin: 'ignore' });
-    return removed.exitCode === 0
-      ? `distro-forge: stopped the leftover build container ${names.join(', ')}`
-      : `distro-forge: could not stop the leftover build container ${names.join(', ')}: ${removed.stderr || removed.shortMessage}`;
+    for (const { id, name } of leftovers) {
+      notes.set(
+        id,
+        removed.exitCode === 0
+          ? `distro-forge: stopped the leftover build container ${name}`
+          : `distro-forge: could not stop the leftover build container ${name}: ${removed.stderr || removed.shortMessage}`,
+      );
+    }
+    return notes;
   }
 
   async removeWorkDir(id: string): Promise<void> {

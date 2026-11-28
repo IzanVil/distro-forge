@@ -9,6 +9,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+const OTHER_CONTAINER = 'distro-forge-build-0d8f5c1e-6a2b-4c3d-9e8f-7a6b5c4d3e2f';
+
 describe('JobStore', () => {
   it('persists jobs across instances', async () => {
     const dataDir = tempDir();
@@ -79,22 +81,35 @@ describe('JobStore', () => {
     }
   });
 
-  it('stops the build container left running by the stopped server when recovering', async () => {
+  it('stops only the build containers of its own interrupted jobs when recovering', async () => {
     const log = fakePodmanLog();
-    vi.stubEnv('FAKE_PODMAN_PS', 'distro-forge-build-1111\ndistro-forge-build-2222\n');
+    const store = new JobStore(tempDir(), { podmanBin: FAKE_PODMAN });
+    const building = await store.create(defaultBlueprint());
+    await store.update({ ...building, state: 'building' });
+    const testing = await store.create(defaultBlueprint());
+    await store.update({ ...testing, state: 'testing' });
+    vi.stubEnv('FAKE_PODMAN_PS', `${OTHER_CONTAINER}\ndistro-forge-build-${building.id}\n`);
+    await store.recoverInterrupted();
+    expect(readFileSync(log, 'utf8')).toBe(
+      'ps --all --filter name=^distro-forge-build- --format {{.Names}}\n' + `rm --force --time 0 distro-forge-build-${building.id}\n`,
+    );
+    expect((await store.get(building.id))?.error?.tail.at(-1)).toBe(
+      `distro-forge: stopped the leftover build container distro-forge-build-${building.id}`,
+    );
+    expect((await store.get(testing.id))?.error?.tail.at(-1)).toBe('distro-forge: interrupted while testing because the server stopped');
+  });
+
+  it('leaves the build containers of other Distro Forge instances running', async () => {
+    const log = fakePodmanLog();
+    vi.stubEnv('FAKE_PODMAN_PS', `${OTHER_CONTAINER}\n`);
     const store = new JobStore(tempDir(), { podmanBin: FAKE_PODMAN });
     const job = await store.create(defaultBlueprint());
     await store.update({ ...job, state: 'building' });
     await store.recoverInterrupted();
-    expect(readFileSync(log, 'utf8')).toBe(
-      'ps --all --filter name=^distro-forge-build- --format {{.Names}}\n' +
-        'rm --force --time 0 distro-forge-build-1111 distro-forge-build-2222\n',
-    );
+    expect(readFileSync(log, 'utf8')).toBe('ps --all --filter name=^distro-forge-build- --format {{.Names}}\n');
     const recovered = await store.get(job.id);
     expect(recovered?.error?.reason).toBe('interrupted');
-    expect(recovered?.error?.tail.at(-1)).toBe(
-      'distro-forge: stopped the leftover build container distro-forge-build-1111, distro-forge-build-2222',
-    );
+    expect(recovered?.error?.tail.at(-1)).toBe('distro-forge: interrupted while building because the server stopped');
   });
 
   it('does not touch podman when no job was interrupted', async () => {
