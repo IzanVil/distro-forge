@@ -33,7 +33,7 @@ In order, `start` takes the data directory lock, marks builds left running by a 
 
 ## API
 
-Every request must be addressed to `localhost`, `127.0.0.1` or `[::1]`, and a request with an `Origin` header must come from that same host and port; anything else gets `403`. This keeps other web sites, including DNS rebinding, away from the API.
+Every request must be addressed to `localhost`, `127.0.0.1` or `[::1]`, a request with an `Origin` header must come from that same host and port, and a browser request whose `Sec-Fetch-Site` is not `same-origin` or `none` (an image or link on another site sends no `Origin`) is refused too; anything else gets `403`. This keeps other web sites, including DNS rebinding, away from the API.
 
 | Request | Answer |
 |---|---|

@@ -54,6 +54,8 @@ function localAccess(request: FastifyRequest): boolean {
   const host = request.headers.host;
   const target = host === undefined ? undefined : authority(host);
   if (target === undefined || !LOCAL_HOSTS.has(target.hostname)) return false;
+  const site = request.headers['sec-fetch-site'];
+  if (site !== undefined && site !== 'same-origin' && site !== 'none') return false;
   const origin = request.headers.origin;
   if (origin === undefined) return true;
   try {

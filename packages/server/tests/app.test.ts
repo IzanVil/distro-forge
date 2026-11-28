@@ -615,4 +615,15 @@ describe('local-only access', () => {
     expect(await store.list()).toEqual([]);
     expect((await post(app, '/api/builds', blueprint(), { origin: 'http://localhost:4173' })).statusCode).toBe(201);
   });
+
+  it('refuses requests another site makes without an Origin header, such as an image, before any work', async () => {
+    const { app, fetchCalls } = setup();
+    const res = await get(app, '/api/packages?q=vim&release=forky', { 'sec-fetch-site': 'cross-site' });
+    expect(res.statusCode).toBe(403);
+    expect(fetchCalls).toEqual([]);
+    expect((await get(app, '/api/builds', { 'sec-fetch-site': 'same-site' })).statusCode).toBe(403);
+    for (const site of ['same-origin', 'none']) {
+      expect((await get(app, '/api/builds', { 'sec-fetch-site': site })).statusCode).toBe(200);
+    }
+  });
 });
