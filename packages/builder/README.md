@@ -28,12 +28,12 @@ runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGenerator<BuildEvent>
 
 Files for which `isExecutablePath` from core returns `true` are written with mode `0755`, the rest with `0644`. Tree paths that resolve outside `workDir` are refused.
 
-Containers are named `<CONTAINER_PREFIX><uuid>`; `CONTAINER_PREFIX` (`distro-forge-build-`) is exported. Podman runs detached from the calling process, so if that process dies mid-build the container keeps running; the server uses the prefix to stop such leftovers when it recovers interrupted jobs.
+Containers are named `<CONTAINER_PREFIX><id>`; `CONTAINER_PREFIX` (`distro-forge-build-`) is exported. Podman runs detached from the calling process, so if that process dies mid-build the container keeps running; when the server recovers its interrupted jobs it stops `distro-forge-build-<job id>` of those jobs only, never the containers of another Distro Forge instance.
 
 The container runs:
 
 ```
-podman run --rm --privileged --name distro-forge-build-<uuid> \
+podman run --rm --privileged --name distro-forge-build-<id> \
   -v <workDir>:/build:Z -v <cacheDir>:/cache:z -w /build <image> \
   sh -c "exec 2>&1; mkdir -p cache && cp -a --reflink=auto '/cache'/. cache/ && lb config && lb build; status=\$?; cp -a --reflink=auto cache/. '/cache'/; exit \$status"
 ```
