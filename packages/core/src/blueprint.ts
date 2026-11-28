@@ -16,6 +16,7 @@ const KEYBOARD_PATTERN = /^[a-z][a-z0-9_-]{0,31}$/;
 const LOCALE_PATTERN = /^[a-z]{2,3}(?:_[A-Z]{2})?(?:\.[A-Za-z0-9-]+)?(?:@[a-z]+)?$/;
 const APPEARANCE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,63}$/;
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const MIRROR_PATTERN = /^https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!&'()*+,;=%]+$/;
 
 const packageName = z
   .string()
@@ -69,7 +70,7 @@ export const BlueprintSchema = z.object({
   base: z.object({
     release: z.string().regex(RELEASE_PATTERN, 'release' satisfies FieldErrorCode),
     arch: z.literal('amd64'),
-    mirror: z.url({ protocol: /^https?$/, error: 'mirror' satisfies FieldErrorCode }),
+    mirror: z.url({ protocol: /^https?$/, error: 'mirror' satisfies FieldErrorCode }).regex(MIRROR_PATTERN, 'mirror' satisfies FieldErrorCode),
   }),
   desktop: DesktopSchema,
   packages: PackagesSchema,

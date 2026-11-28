@@ -100,6 +100,27 @@ describe('parseBlueprint', () => {
     expect(parseBlueprint(variant((bp) => { bp.packages.add = ['g++', 'libc6-dev', 'python3.12']; })).ok).toBe(true);
   });
 
+  it('rejects a mirror with characters that live-build would run as shell code', () => {
+    const mirrors = [
+      'http://deb.debian.org/debian"; touch /build/pwned; "',
+      'http://deb.debian.org/$(id)/debian',
+      'http://deb.debian.org/`id`/debian',
+      'http://deb.debian.org/debian\\',
+      'http://deb.debian.org/de bian',
+    ];
+    for (const mirror of mirrors) {
+      expect(errorsOf(variant((bp) => { bp.base.mirror = mirror; })), mirror).toEqual([
+        { path: 'base.mirror', code: 'mirror', message: 'Must be an http or https URL' },
+      ]);
+    }
+  });
+
+  it('accepts ordinary mirrors, with a port, a path or a trailing slash', () => {
+    for (const mirror of ['http://deb.debian.org/debian', 'https://ftp.es.debian.org:443/debian/', 'http://192.168.1.10:3142/debian', 'http://mirror.example/debian-archive/debian']) {
+      expect(parseBlueprint(variant((bp) => { bp.base.mirror = mirror; })).ok, mirror).toBe(true);
+    }
+  });
+
   it('rejects any version other than 1', () => {
     expect(paths(variant((bp) => { (bp as { version: number }).version = 2; }))).toEqual(['version']);
   });
