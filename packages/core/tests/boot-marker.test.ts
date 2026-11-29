@@ -18,9 +18,13 @@ describe('boot marker', () => {
     const unit = fileOf(tree, MARKER_UNIT);
     expect(unit).toMatch(/^After=multi-user\.target$/m);
     expect(unit).toMatch(/^WantedBy=multi-user\.target$/m);
-    expect(unit).toMatch(/^ExecStart=\/bin\/sh -c 'echo DISTRO-FORGE-BOOT-OK > \/dev\/ttyS0'$/m);
+    expect(unit).toMatch(/^ExecStart=.*\/bin\/sh -c 'echo DISTRO-FORGE-BOOT-OK > \/dev\/ttyS0'$/m);
     const run = runWithFakeCommands(fileOf(tree, SERVICES_HOOK), ['systemctl']);
     expect(run.calls).toEqual([{ command: 'systemctl', args: ['enable', 'distro-forge-boot-marker.service'] }]);
+  });
+
+  it('ignores a failed write, so a machine without a serial port does not boot with a failed unit', () => {
+    expect(fileOf(treeOf(), MARKER_UNIT)).toMatch(/^ExecStart=-\/bin\/sh /m);
   });
 
   it('enables the serial console in bootappend-live', () => {

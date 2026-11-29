@@ -11,7 +11,7 @@ const UNIT = [
   '',
   '[Service]',
   'Type=oneshot',
-  `ExecStart=/bin/sh -c 'echo ${BOOT_MARKER} > /dev/ttyS0'`,
+  `ExecStart=-/bin/sh -c 'echo ${BOOT_MARKER} > /dev/ttyS0'`,
   '',
   '[Install]',
   'WantedBy=multi-user.target',
