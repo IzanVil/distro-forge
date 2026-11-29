@@ -50,7 +50,7 @@ Distro Forge solo escucha en 127.0.0.1 y solo responde a páginas dirigidas a es
 
 ### Cuánto tarda una build
 
-Una imagen mínima sin escritorio tardó 8,5 minutos la primera vez (con la caché vacía) y 5 minutos las siguientes, prueba de arranque incluida, en un Fedora con KVM. La imagen KDE por defecto tardó 20 minutos con la caché ya llena, da una ISO de 2,2 GB y pasó la prueba de arranque en menos de un minuto.
+Una imagen mínima sin escritorio tardó 7,5 minutos la primera vez (con la caché vacía) y menos de 5 minutos las siguientes, prueba de arranque incluida, en un Fedora con KVM. La imagen KDE por defecto tardó 20 minutos con la caché ya llena, da una ISO de 2,2 GB y pasó la prueba de arranque en menos de un minuto.
 
 ### Dónde quedan los ficheros
 
@@ -91,7 +91,7 @@ No entra en la versión 1:
 | `pnpm dev` | El servidor real más el servidor de desarrollo de Vite en <http://localhost:5173> |
 | `pnpm test` | Todos los tests unitarios y de componentes; no construye ninguna ISO |
 | `pnpm --filter @distro-forge/web exec playwright test` | Los tests en el navegador contra un servidor simulado |
-| `pnpm test:iso` | Una build real de una ISO mínima y su prueba de arranque (entre 5 y 9 minutos) |
+| `pnpm test:iso` | Una build real de una ISO mínima y su prueba de arranque (entre 5 y 8 minutos) |
 | `pnpm capture:readme` | Vuelve a generar las capturas y los GIF de `docs/media` (necesita ffmpeg) |
 
 El código es un monorepo de pnpm en TypeScript: [`core`](packages/core/README.md) convierte un Blueprint en ficheros de live-build, [`builder`](packages/builder/README.md) ejecuta live-build en Podman, [`tester`](packages/tester/README.md) arranca la ISO en QEMU, [`server`](packages/server/README.md) pone las builds en cola y sirve la API, y [`web`](packages/web/README.md) es la interfaz en React.
