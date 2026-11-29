@@ -31,19 +31,22 @@ export function containerScript(sharedCache: string): string {
   const shared = `'${sharedCache.replaceAll("'", `'\\''`)}'`;
   return [
     'exec 2>&1',
+    "trap 'abandoned=1' USR1",
+    'exec 3<&0 </dev/null',
+    '( cat <&3 >/dev/null; [ "$$" != 1 ] || { kill -USR1 $$; kill -KILL -$$; } ) & exec 3<&-',
     `devices() { mkdir -p chroot/dev && for d in ${CHROOT_DEVICES}; do { [ -e "chroot/dev/$d" ] || touch "chroot/dev/$d"; } && mount --bind "/dev/$d" "chroot/dev/$d" || return 1; done; }`,
     `undevices() { for d in ${CHROOT_DEVICES}; do umount "chroot/dev/$d" 2>/dev/null; rm -f "chroot/dev/$d"; done; }`,
     `restore() { mkdir -p cache && for e in ${shared}/*; do [ -e "$e" ] || continue; case "$e" in *.saving|*.old) continue ;; esac; cp -a --reflink=auto "$e" cache/ || return 1; done; }`,
     `save() { for e in cache/*; do [ -e "$e" ] || continue; t=${shared}/"\${e#cache/}"; rm -rf "$t.saving" "$t.old" && cp -a --reflink=auto "$e" "$t.saving" && { [ ! -e "$t" ] || mv "$t" "$t.old"; } && mv "$t.saving" "$t" && rm -rf "$t.old" || rm -rf "$t.saving"; done; }`,
     `restore && lb config && lb bootstrap && { devices && lb chroot; s=$?; undevices; (exit $s); } && lb installer && lb binary`,
     'status=$?',
-    'save',
+    '[ -n "$abandoned" ] || save',
     'exit $status',
   ].join('; ');
 }
 
-function launch(file: string, args: readonly string[], cwd: string) {
-  return execa(file, args, { cwd, all: true, buffer: false, reject: false, detached: true, stdin: 'ignore' });
+function launch(file: string, args: readonly string[], cwd: string, stdin: 'ignore' | 'pipe' = 'ignore') {
+  return execa(file, args, { cwd, all: true, buffer: false, reject: false, detached: true, stdin });
 }
 
 type Subprocess = ReturnType<typeof launch>;
@@ -95,6 +98,7 @@ function containerRunArgs(opts: BuildOptions, name: string, image: string): stri
     'run',
     '--rm',
     '--privileged',
+    '--interactive',
     '--name',
     name,
     '-v',
@@ -190,7 +194,7 @@ export async function* runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGene
 
     const [file, ...args] = command;
     if (file === undefined) throw new Error('lbCommand must not be empty');
-    current = launch(file, args, opts.workDir);
+    current = launch(file, args, opts.workDir, 'pipe');
     for await (const line of outputLines(current)) {
       remember(line);
       const next = phaseFromLine(line);

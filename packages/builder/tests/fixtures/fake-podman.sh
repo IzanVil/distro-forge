@@ -22,6 +22,9 @@ case "$1" in
       esac
     done
     cd "$workdir" || exit 2
+    if [ -n "${FAKE_PODMAN_STDIN:-}" ]; then
+      if [ -p /dev/stdin ] || [ -S /dev/stdin ]; then echo stream; else echo other; fi > "$FAKE_PODMAN_STDIN"
+    fi
     echo "[2026-11-06 22:04:42] lb bootstrap "
     echo "[2026-11-06 22:07:20] lb chroot "
     if [ "${FAKE_PODMAN_MODE:-ok}" = "hang" ]; then

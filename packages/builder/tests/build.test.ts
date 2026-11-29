@@ -1,5 +1,5 @@
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -174,6 +174,17 @@ describe('runBuild with podman', () => {
     expect(existsSync(opts.cacheDir)).toBe(true);
   });
 
+  it('keeps a pipe from the caller open as the container stdin, so the container notices when the caller is gone', async () => {
+    const opts = podmanOptions();
+    const stdinLog = join(opts.workDir, '..', 'stdin.log');
+    vi.stubEnv('FAKE_PODMAN_STDIN', stdinLog);
+    const events = await collect(runBuild(TREE, opts));
+    expect(events.at(-1)?.type).toBe('done');
+    const run = podmanCalls(opts.log).find((call) => call[0] === 'run') ?? [];
+    expect(run).toContain('--interactive');
+    expect(readFileSync(stdinLog, 'utf8')).toBe('stream\n');
+  });
+
   it('builds the image from the Containerfile when it is missing', async () => {
     vi.stubEnv('FAKE_PODMAN_IMAGE_MISSING', '1');
     const opts = podmanOptions();
@@ -243,7 +254,7 @@ describe('DEFAULT_IMAGE', () => {
 });
 
 describe('containerScript', () => {
-  function runScript(lbBody: string, extraFakes: Record<string, string> = {}, prepare: (shared: string) => void = () => {}) {
+  function prepareScript(lbBody: string, extraFakes: Record<string, string> = {}, prepare: (shared: string) => void = () => {}) {
     const root = mkdtempSync(join(tmpdir(), 'distro-forge-script-'));
     const build = join(root, 'build');
     const shared = join(root, 'shared');
@@ -265,14 +276,54 @@ describe('containerScript', () => {
       writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`);
       chmodSync(join(bin, name), 0o755);
     }
-    const result = spawnSync('sh', ['-c', containerScript(shared)], {
-      cwd: build,
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, CALLS: log },
-      encoding: 'utf8',
-    });
-    const calls = readFileSync(log, 'utf8').split('\n').filter((line) => line !== '');
-    return { result, build, shared, calls };
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, CALLS: log };
+    const calls = () => readFileSync(log, 'utf8').split('\n').filter((line) => line !== '');
+    return { build, shared, env, calls };
   }
+
+  function runScript(lbBody: string, extraFakes: Record<string, string> = {}, prepare: (shared: string) => void = () => {}) {
+    const { build, shared, env, calls } = prepareScript(lbBody, extraFakes, prepare);
+    const result = spawnSync('sh', ['-c', containerScript(shared)], { cwd: build, env, encoding: 'utf8' });
+    return { result, build, shared, calls: calls() };
+  }
+
+  async function runScriptAsPidOne(lbBody: string, closeStdinWhen: (calls: string[]) => boolean) {
+    const { build, shared, env, calls } = prepareScript(lbBody);
+    const started = Date.now();
+    const child = spawn(
+      'unshare',
+      ['--user', '--map-root-user', '--pid', '--fork', '--mount-proc', 'sh', '-c', containerScript(shared)],
+      { cwd: build, env, stdio: ['pipe', 'ignore', 'ignore'] },
+    );
+    const exited = new Promise<number | null>((done) => child.on('exit', (code) => done(code)));
+    const poll = setInterval(() => {
+      if (closeStdinWhen(calls())) {
+        clearInterval(poll);
+        child.stdin.end();
+      }
+    }, 50);
+    const timeout = setTimeout(() => child.kill('SIGKILL'), 20_000);
+    const status = await exited;
+    clearInterval(poll);
+    clearTimeout(timeout);
+    return { status, seconds: (Date.now() - started) / 1000, build, shared, calls: calls() };
+  }
+
+  it('stops the build without saving the cache when the server closes its stdin', async () => {
+    const lb = 'if [ "$1" = bootstrap ]; then mkdir -p cache/bootstrap && echo partial > cache/bootstrap/half; sleep 60; fi';
+    const run = await runScriptAsPidOne(lb, (calls) => calls.includes('lb bootstrap'));
+    expect(run.seconds).toBeLessThan(10);
+    expect(run.status).not.toBe(0);
+    expect(run.calls).not.toContain('lb chroot');
+    expect(existsSync(join(run.shared, 'bootstrap'))).toBe(false);
+  }, 30_000);
+
+  it('ignores a closed stdin when it is not PID 1, as when run outside a container', () => {
+    const { result, shared, calls } = runScript('mkdir -p cache/bootstrap && echo done > cache/bootstrap/full');
+    expect(result.status).toBe(0);
+    expect(calls).toContain('lb binary');
+    expect(readFileSync(join(shared, 'bootstrap', 'full'), 'utf8')).toBe('done\n');
+  });
 
   const DEVICES = ['null', 'zero', 'full', 'random', 'urandom', 'tty'];
 

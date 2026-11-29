@@ -28,17 +28,17 @@ runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGenerator<BuildEvent>
 
 Files for which `isExecutablePath` from core returns `true` are written with mode `0755`, the rest with `0644`. Tree paths that resolve outside `workDir` are refused.
 
-Containers are named `<CONTAINER_PREFIX><id>`; `CONTAINER_PREFIX` (`distro-forge-build-`) is exported. Podman runs detached from the calling process, so if that process dies mid-build the container keeps running; when the server recovers its interrupted jobs it stops `distro-forge-build-<job id>` of those jobs only, never the containers of another Distro Forge instance.
+Containers are named `<CONTAINER_PREFIX><id>`; `CONTAINER_PREFIX` (`distro-forge-build-`) is exported. Podman runs detached from the calling process, so a caller that dies without cleaning up (SIGKILL, the OOM killer, a crash) cannot stop the container itself. Instead the container's stdin is a pipe from the caller that nobody writes to: when the caller dies the pipe closes, and the container stops the build and exits without saving the cache. Reproduced 2026-11-29 with the server killed by SIGKILL: before, the container was still running 20 seconds later; now it is gone. When the server recovers its interrupted jobs it also stops `distro-forge-build-<job id>` of those jobs only, never the containers of another Distro Forge instance.
 
 The container runs:
 
 ```
-podman run --rm --privileged --name distro-forge-build-<id> \
+podman run --rm --privileged --interactive --name distro-forge-build-<id> \
   -v <workDir>:/build:Z -v <cacheDir>:/cache:z -w /build <image> \
   sh -c "$(containerScript('/cache'))"
 ```
 
-`containerScript` copies the shared cache into `cache/`, runs `lb config` and `lb bootstrap`, bind-mounts the host's `null`, `zero`, `full`, `random`, `urandom` and `tty` into `chroot/dev` for `lb chroot`, removes them again, runs `lb installer` and `lb binary`, saves the cache back even when a stage failed, and exits with live-build's status. Each top-level entry of the cache is saved as `<entry>.saving` and only then renamed into place, the old one moved to `<entry>.old` first and removed after, so a build stopped while saving leaves the previous complete entry; `.saving` and `.old` leftovers are never copied into a build.
+`containerScript` first moves stdin to a watchdog that waits for it to close and then, only when the script is PID 1 as in the container, kills every other process in the container; the build itself reads `/dev/null`. It then copies the shared cache into `cache/`, runs `lb config` and `lb bootstrap`, bind-mounts the host's `null`, `zero`, `full`, `random`, `urandom` and `tty` into `chroot/dev` for `lb chroot`, removes them again, runs `lb installer` and `lb binary`, saves the cache back even when a stage failed (but not when the watchdog stopped the build, since a stage killed midway can leave a half-copied `cache/bootstrap`), and exits with live-build's status. Each top-level entry of the cache is saved as `<entry>.saving` and only then renamed into place, the old one moved to `<entry>.old` first and removed after, so a build stopped while saving leaves the previous complete entry; `.saving` and `.old` leftovers are never copied into a build.
 
 ## End-to-end check
 
