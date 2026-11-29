@@ -25,6 +25,10 @@ const FONT_PACKAGES: Record<string, string> = {
   'Noto Sans': 'fonts-noto-core',
 };
 
+function own(map: Record<string, string>, name: string): string | undefined {
+  return Object.hasOwn(map, name) ? map[name] : undefined;
+}
+
 function xmlEscape(value: string): string {
   return value
     .replaceAll('&', '&amp;')
@@ -47,7 +51,7 @@ function wallpaperSvg(color: string): string {
 }
 
 function kdeColorScheme(theme: string): string {
-  return KDE_COLOR_SCHEME_ALIASES[theme] ?? theme.replaceAll(' ', '');
+  return own(KDE_COLOR_SCHEME_ALIASES, theme) ?? theme.replaceAll(' ', '');
 }
 
 function addAppearanceAutostart(tree: ConfigTree, kdeLines: string[]): void {
@@ -151,7 +155,7 @@ export function addAppearance(tree: ConfigTree, bp: Blueprint): void {
   if (environment === 'none') return;
   tree.set(include(WALLPAPER), wallpaperSvg(bp.appearance.wallpaperColor));
   const { theme, icons, font } = bp.appearance;
-  const packages = [THEME_PACKAGES[theme], ICON_PACKAGES[icons], FONT_PACKAGES[font]].filter((name) => name !== undefined);
+  const packages = [own(THEME_PACKAGES, theme), own(ICON_PACKAGES, icons), own(FONT_PACKAGES, font)].filter((name) => name !== undefined);
   if (packages.length > 0) tree.set('config/package-lists/appearance.list.chroot', lines(sortedUnique(packages)));
   if (environment === 'kde') addKde(tree, bp.appearance);
   if (environment === 'xfce') addXfce(tree, bp.appearance);

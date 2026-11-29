@@ -59,6 +59,14 @@ describe('appearance packages', () => {
     expect(treeFor('xfce').has(APPEARANCE_LIST)).toBe(false);
   });
 
+  it.each(['kde', 'gnome', 'xfce'] as const)('treats names that are also object properties as unknown names on %s', (environment) => {
+    const tree = treeOf((bp) => {
+      bp.desktop = { environment, displayManager: 'lightdm' };
+      bp.appearance = { ...appearance, theme: 'toString', icons: 'constructor', font: 'hasOwnProperty' };
+    });
+    expect(tree.has(APPEARANCE_LIST)).toBe(false);
+  });
+
   it('installs nothing without a desktop environment', () => {
     const tree = treeOf((bp) => {
       bp.desktop = { environment: 'none', displayManager: 'none' };
