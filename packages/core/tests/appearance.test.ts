@@ -111,6 +111,18 @@ describe('GNOME appearance', () => {
     expect(tree.has(AUTOSTART)).toBe(false);
   });
 
+  it.each([
+    ['Adwaita-dark', 'prefer-dark'],
+    ['Nordic-Dark', 'prefer-dark'],
+    ['Adwaita', 'default'],
+  ])('asks GNOME apps for the dark style only with a dark theme: %s gives %s', (theme, scheme) => {
+    const tree = treeOf((bp) => {
+      bp.desktop = { environment: 'gnome', displayManager: 'gdm3' };
+      bp.appearance = { ...appearance, theme };
+    });
+    expect(fileOf(tree, DCONF_DB)).toMatch(new RegExp(`^color-scheme='${scheme}'$`, 'm'));
+  });
+
   it('compiles the dconf database in a chroot hook', () => {
     const run = runWithFakeCommands(fileOf(treeFor('gnome'), DCONF_HOOK), ['dconf']);
     expect(run.calls).toEqual([{ command: 'dconf', args: ['update'] }]);

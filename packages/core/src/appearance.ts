@@ -111,6 +111,7 @@ function addGnome(tree: ConfigTree, appearance: Appearance): void {
     [
       '[org/gnome/desktop/interface]',
       `gtk-theme=${gvariantString(appearance.theme)}`,
+      `color-scheme=${gvariantString(/-dark$/i.test(appearance.theme) ? 'prefer-dark' : 'default')}`,
       `icon-theme=${gvariantString(appearance.icons)}`,
       `font-name=${gvariantString(`${appearance.font} 11`)}`,
       '',
