@@ -72,12 +72,13 @@ x config/includes.chroot/usr/local/lib/distro-forge/first-boot.d/01-welcome.sh
 x config/includes.chroot/usr/local/lib/distro-forge/wait-for-network       waits for a route and a name server before the scripts
   config/includes.chroot/usr/share/backgrounds/distro-forge/wallpaper.svg
   config/package-lists/appearance.list.chroot              packages that provide the theme, icons and font
+  config/package-lists/console.list.chroot                 console-setup, which applies system.keyboard to the console
   config/package-lists/desktop.list.chroot                 the desktop's packages
   config/package-lists/forge.list.chroot                   packages.add
   config/preseed/display-manager.cfg.chroot                default display manager
 ```
 
-Without a desktop the tree has seven files.
+Without a desktop the tree has eight files.
 
 First-boot scripts are normalised with `normalizeScript`, so no `\r` reaches the ISO. `distro-forge-first-boot.service` runs them in order once the network is up and the system has reached `multi-user.target`, so a slow script never holds up the boot or the boot marker. `network-online.target` alone is not enough: without NetworkManager, as in an image with no desktop, live-boot hands the interfaces to ifupdown, whose wait service returns as soon as `ifup` starts, seconds before dhcpcd gets a lease. So `wait-for-network` runs first and waits up to 120 seconds for a default route and a `nameserver` in `/etc/resolv.conf`; past that it notes it in the journal and the scripts run anyway; a failing script is reported and the next one still runs. The unit marks itself done in `/var/lib/distro-forge`, but a live system without persistence forgets that on shutdown, so in practice they run on every boot. Their output goes to the journal, not to the serial console.
 

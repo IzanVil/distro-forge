@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { defaultBlueprint, generateTree, isExecutablePath, type Blueprint } from '../src/index.js';
 import { expectGolden } from './helpers/golden.js';
+import { packageListLines } from './helpers/tree.js';
 import { optionValue, runWithFakeCommands } from './helpers/shell.js';
 
 const AUTO_CONFIG = 'auto/config';
@@ -121,6 +122,13 @@ describe('generateTree base tree', () => {
     );
     expect(params).not.toContain('components');
     expect(params.filter((param) => param.startsWith('timezone='))).toEqual([]);
+  });
+
+  it.each(['none', 'kde'] as const)('installs console-setup, without which live-config cannot apply the keyboard to the console (%s)', (environment) => {
+    const tree = generateTree(blueprint((b) => {
+      b.desktop = { environment, displayManager: environment === 'none' ? 'none' : 'sddm' };
+    }));
+    expect(packageListLines(tree)).toContain('console-setup');
   });
 
   it('sets the time zone in the image, also one with three parts that live-config would cut to two', () => {

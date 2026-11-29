@@ -43,6 +43,7 @@ function addBase(tree: ConfigTree, bp: Blueprint): void {
   if (add.length > 0) {
     tree.set('config/package-lists/forge.list.chroot', lines(add));
   }
+  tree.set('config/package-lists/console.list.chroot', lines(['console-setup']));
   const remove = sortedUnique(bp.packages.remove);
   if (remove.length > 0) {
     tree.set(
