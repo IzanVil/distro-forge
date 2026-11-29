@@ -130,6 +130,20 @@ describe('PackageIndex.unknownPackages', () => {
     expect(index.unknownPackages(['editor', 'mail-transport-agent', 'default-mta', 'libfoo-abi'])).toEqual([]);
   });
 
+  it('lists the packages behind a name that only exists as a Provides', async () => {
+    const index = await loaded();
+    expect(index.providersOf('editor')).toEqual(['nano', 'neovim', 'vim', 'vim-tiny']);
+    expect(index.providersOf('libfoo-abi')).toEqual(['libfoo2']);
+    expect(index.providersOf('vim')).toBeUndefined();
+    expect(index.providersOf('vimm')).toBeUndefined();
+  });
+
+  it('treats a name that is a real package as a package even when others provide it', async () => {
+    const content = 'Package: mawk\nProvides: awk\n\nPackage: awk\n\nPackage: gawk\nProvides: awk\n';
+    const index = await loaded(fakeFetch(gzipSync(content)).impl);
+    expect(index.providersOf('awk')).toBeUndefined();
+  });
+
   it('refuses to answer before the index has been loaded', () => {
     const index = makeIndex(tempDir(), fakeFetch(FIXTURE).impl);
     expect(() => index.unknownPackages(['vim'])).toThrow(/not loaded/i);

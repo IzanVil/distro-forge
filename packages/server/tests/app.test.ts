@@ -294,10 +294,44 @@ describe('POST /api/builds', () => {
     expect(res.json().errors).toEqual([expect.objectContaining({ path: 'packages.remove[0]' })]);
   });
 
-  it('accepts virtual package names', async () => {
+  it('accepts adding a virtual name that one package provides, which apt installs in its place', async () => {
     const { app } = setup();
-    const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['editor'])));
+    const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['default-mta', 'libfoo-abi'])));
     expect(res.statusCode).toBe(201);
+  });
+
+  it('rejects adding a virtual name that several packages provide, since apt refuses to choose, and names them', async () => {
+    const { app, store } = setup();
+    const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['vim', 'editor'])));
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({
+      errors: [
+        {
+          path: 'packages.add[1]',
+          code: 'packageVirtual',
+          message: 'Package "editor" is virtual, provided by nano, neovim, vim, vim-tiny; use one of those packages instead',
+          params: { name: 'editor', providers: 'nano, neovim, vim, vim-tiny' },
+        },
+      ],
+    });
+    expect(await store.list()).toEqual([]);
+  });
+
+  it('rejects removing a virtual name, since apt would remove nothing', async () => {
+    const { app } = setup();
+    const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.remove = ['default-mta'])));
+    expect(res.statusCode).toBe(400);
+    expect(res.json().errors).toEqual([
+      expect.objectContaining({ path: 'packages.remove[0]', code: 'packageVirtual', params: { name: 'default-mta', providers: 'exim4-daemon-light' } }),
+    ]);
+  });
+
+  it('names at most six providers of a virtual name', async () => {
+    const content = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name) => `Package: term-${name}\nProvides: x-terminal-emulator\n`).join('\n');
+    const indexes = new PackageIndexes({ cacheDir: tempDir(), fetchImpl: (async () => new Response(new Uint8Array(gzipSync(content)))) as typeof fetch });
+    const { app } = setup({ indexes });
+    const res = await post(app, '/api/blueprint/validate', blueprint((bp) => (bp.packages.add = ['x-terminal-emulator'])));
+    expect(res.json().errors[0].params.providers).toBe('term-a, term-b, term-c, term-d, term-e, term-f, …');
   });
 
   it('checks packages of the default Blueprint with indexes created without naming a mirror', async () => {

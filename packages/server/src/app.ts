@@ -41,6 +41,7 @@ const FINISHED: ReadonlySet<JobState> = new Set(['done', 'failed', 'cancelled'])
 const NOT_FOUND = { error: 'Build not found' };
 const DEFAULT_SEARCH_LIMIT = 50;
 const MAX_SEARCH_LIMIT = 200;
+const MAX_PROVIDERS_SHOWN = 6;
 
 class Unavailable extends Error {}
 
@@ -71,7 +72,12 @@ function localAccess(request: FastifyRequest): boolean {
   }
 }
 
-async function unknownPackageErrors(indexes: PackageIndexes, bp: Blueprint): Promise<FieldError[]> {
+function providerList(providers: string[]): string {
+  const shown = providers.slice(0, MAX_PROVIDERS_SHOWN).join(', ');
+  return providers.length > MAX_PROVIDERS_SHOWN ? `${shown}, …` : shown;
+}
+
+async function packageErrors(indexes: PackageIndexes, bp: Blueprint): Promise<FieldError[]> {
   const { add, remove } = bp.packages;
   if (add.length + remove.length === 0) return [];
   const index = indexes.forRelease(bp.base.release);
@@ -81,13 +87,15 @@ async function unknownPackageErrors(indexes: PackageIndexes, bp: Blueprint): Pro
     throw new Unavailable(`The Debian package index is not available: ${message(error)}`);
   }
   const unknown = new Set(index.unknownPackages([...add, ...remove]));
-  const errorsFor = (names: string[], field: 'add' | 'remove'): FieldError[] =>
-    names.flatMap((name, i) =>
-      unknown.has(name)
-        ? [fieldError(`packages.${field}[${i}]`, 'packageUnknown', { name, release: bp.base.release })]
-        : [],
-    );
-  return [...errorsFor(add, 'add'), ...errorsFor(remove, 'remove')];
+  const errorsFor = (names: string[], field: 'add' | 'remove', minProviders: number): FieldError[] =>
+    names.flatMap((name, i) => {
+      const path = `packages.${field}[${i}]`;
+      if (unknown.has(name)) return [fieldError(path, 'packageUnknown', { name, release: bp.base.release })];
+      const providers = index.providersOf(name);
+      if (providers === undefined || providers.length < minProviders) return [];
+      return [fieldError(path, 'packageVirtual', { name, providers: providerList(providers) })];
+    });
+  return [...errorsFor(add, 'add', 2), ...errorsFor(remove, 'remove', 1)];
 }
 
 async function scriptErrors(deps: AppDeps, bp: Blueprint): Promise<FieldError[]> {
@@ -101,7 +109,7 @@ async function scriptErrors(deps: AppDeps, bp: Blueprint): Promise<FieldError[]>
 async function validate(deps: AppDeps, input: unknown): Promise<ParseResult> {
   const parsed = parseBlueprint(input);
   if (!parsed.ok) return parsed;
-  const errors = [...(await unknownPackageErrors(deps.indexes, parsed.value)), ...(await scriptErrors(deps, parsed.value))];
+  const errors = [...(await packageErrors(deps.indexes, parsed.value)), ...(await scriptErrors(deps, parsed.value))];
   return errors.length === 0 ? parsed : { ok: false, errors };
 }
 

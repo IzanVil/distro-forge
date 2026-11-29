@@ -26,7 +26,8 @@ interface Entry {
 
 interface Parsed {
   entries: Entry[];
-  known: Set<string>;
+  packages: Set<string>;
+  providers: Map<string, Set<string>>;
 }
 
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -83,14 +84,17 @@ function providedNames(info: Map<string, string[]>): string[] {
 
 function parsePackages(content: string): Parsed {
   const byName = new Map<string, Entry>();
-  const known = new Set<string>();
+  const packages = new Set<string>();
+  const providers = new Map<string, Set<string>>();
   for (const info of blocks(content)) {
     const raw = info.get('package')?.[0];
     if (raw === undefined || raw === '') continue;
     const name = detach(raw);
-    known.add(name);
+    packages.add(name);
     for (const virtual of providedNames(info)) {
-      if (!known.has(virtual)) known.add(detach(virtual));
+      const set = providers.get(virtual);
+      if (set === undefined) providers.set(detach(virtual), new Set([name]));
+      else set.add(name);
     }
     if (byName.has(name)) continue;
     const description = detach((info.get('description') ?? []).join('\n').trimEnd());
@@ -101,7 +105,7 @@ function parsePackages(content: string): Parsed {
     });
   }
   const entries = [...byName.values()].sort((a, b) => (a.info.name < b.info.name ? -1 : a.info.name > b.info.name ? 1 : 0));
-  return { entries, known };
+  return { entries, packages, providers };
 }
 
 export class PackageIndex {
@@ -149,9 +153,19 @@ export class PackageIndex {
   }
 
   unknownPackages(names: string[]): string[] {
-    const data = this.data;
-    if (data === undefined) throw new Error('The package index is not loaded yet; call refresh() first');
-    return names.filter((name) => !data.known.has(name));
+    const data = this.loaded();
+    return names.filter((name) => !data.packages.has(name) && !data.providers.has(name));
+  }
+
+  providersOf(name: string): string[] | undefined {
+    const data = this.loaded();
+    const providers = data.packages.has(name) ? undefined : data.providers.get(name);
+    return providers === undefined ? undefined : [...providers].sort();
+  }
+
+  private loaded(): Parsed {
+    if (this.data === undefined) throw new Error('The package index is not loaded yet; call refresh() first');
+    return this.data;
   }
 
   private get cacheFile(): string {

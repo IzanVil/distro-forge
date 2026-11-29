@@ -434,6 +434,7 @@
     "packageName": "Must be a valid Debian package name (lowercase letters, digits, + - .)",
     "packageAddedAndRemoved": "Package \"{{name}}\" cannot be both added and removed",
     "packageUnknown": "Package \"{{name}}\" does not exist in Debian {{release}} (main)",
+    "packageVirtual": "Package \"{{name}}\" is virtual, provided by {{providers}}; use one of those packages instead",
     "appearanceName": "Use letters, digits, spaces and . _ + - (up to 64 characters)",
     "wallpaperColor": "Must be a hex colour such as #1e1e2e",
     "hostname": "Use lowercase letters, digits and hyphens, dot-separated, up to 63 characters",
