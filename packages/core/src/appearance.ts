@@ -1,12 +1,13 @@
 import type { Blueprint } from './blueprint.js';
-import { shellScript } from './shell.js';
+import { shellQuote, shellScript } from './shell.js';
 import { HOOKS_DIR, LIB_DIR, include, type ConfigTree } from './tree.js';
 
 type Appearance = Blueprint['appearance'];
 
 const WALLPAPER = '/usr/share/backgrounds/distro-forge/wallpaper.svg';
-const APPLY_WALLPAPER = `${LIB_DIR}/apply-wallpaper`;
+const APPLY_APPEARANCE = `${LIB_DIR}/apply-appearance`;
 const SKEL_CONFIG = '/etc/skel/.config';
+const KDE_COLOR_SCHEME_ALIASES: Record<string, string> = { Breeze: 'BreezeLight' };
 
 function xmlEscape(value: string): string {
   return value
@@ -29,14 +30,18 @@ function wallpaperSvg(color: string): string {
   ].join('\n');
 }
 
-function addWallpaperAutostart(tree: ConfigTree): void {
+function kdeColorScheme(theme: string): string {
+  return KDE_COLOR_SCHEME_ALIASES[theme] ?? theme.replaceAll(' ', '');
+}
+
+function addAppearanceAutostart(tree: ConfigTree, kdeLines: string[]): void {
   tree.set(
-    include('/etc/xdg/autostart/distro-forge-wallpaper.desktop'),
+    include('/etc/xdg/autostart/distro-forge-appearance.desktop'),
     [
       '[Desktop Entry]',
       'Type=Application',
-      'Name=Distro Forge wallpaper',
-      `Exec=${APPLY_WALLPAPER}`,
+      'Name=Distro Forge appearance',
+      `Exec=${APPLY_APPEARANCE}`,
       'OnlyShowIn=KDE;XFCE;',
       'NoDisplay=true',
       'X-KDE-autostart-phase=2',
@@ -44,12 +49,13 @@ function addWallpaperAutostart(tree: ConfigTree): void {
     ].join('\n'),
   );
   tree.set(
-    include(APPLY_WALLPAPER),
+    include(APPLY_APPEARANCE),
     shellScript([
       `wallpaper=${WALLPAPER}`,
       'case "${XDG_CURRENT_DESKTOP:-}" in',
       '  *KDE*)',
       '    plasma-apply-wallpaperimage "$wallpaper"',
+      ...kdeLines.map((line) => `    ${line}`),
       '    ;;',
       '  *XFCE*)',
       '    xfconf-query -c xfce4-desktop -p /backdrop/single-workspace-mode -n -t bool -s true',
@@ -72,12 +78,9 @@ function addKde(tree: ConfigTree, appearance: Appearance): void {
       '[Icons]',
       `Theme=${appearance.icons}`,
       '',
-      '[KDE]',
-      `widgetStyle=${appearance.theme}`,
-      '',
     ].join('\n'),
   );
-  addWallpaperAutostart(tree);
+  addAppearanceAutostart(tree, [`plasma-apply-colorscheme ${shellQuote(kdeColorScheme(appearance.theme))}`]);
 }
 
 function addXfce(tree: ConfigTree, appearance: Appearance): void {
@@ -100,7 +103,7 @@ function addXfce(tree: ConfigTree, appearance: Appearance): void {
       '',
     ].join('\n'),
   );
-  addWallpaperAutostart(tree);
+  addAppearanceAutostart(tree, []);
 }
 
 function addGnome(tree: ConfigTree, appearance: Appearance): void {

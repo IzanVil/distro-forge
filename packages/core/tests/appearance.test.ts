@@ -5,8 +5,8 @@ import { runWithFakeCommands } from './helpers/shell.js';
 
 const WALLPAPER = '/usr/share/backgrounds/distro-forge/wallpaper.svg';
 const WALLPAPER_FILE = `config/includes.chroot${WALLPAPER}`;
-const APPLY_WALLPAPER = 'config/includes.chroot/usr/local/lib/distro-forge/apply-wallpaper';
-const AUTOSTART = 'config/includes.chroot/etc/xdg/autostart/distro-forge-wallpaper.desktop';
+const APPLY_APPEARANCE = 'config/includes.chroot/usr/local/lib/distro-forge/apply-appearance';
+const AUTOSTART = 'config/includes.chroot/etc/xdg/autostart/distro-forge-appearance.desktop';
 const KDEGLOBALS = 'config/includes.chroot/etc/skel/.config/kdeglobals';
 const XSETTINGS = 'config/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml';
 const DCONF_PROFILE = 'config/includes.chroot/etc/dconf/profile/user';
@@ -41,20 +41,41 @@ describe('wallpaper', () => {
 });
 
 describe('KDE appearance', () => {
-  it('writes theme, icons and font to kdeglobals in skel', () => {
+  it('writes icons and font to kdeglobals in skel, and leaves the widget style to Plasma', () => {
     const kdeglobals = fileOf(treeFor('kde'), KDEGLOBALS);
-    expect(kdeglobals).toMatch(/^\[KDE\]\nwidgetStyle=Nordic$/m);
+    expect(kdeglobals).not.toContain('widgetStyle');
     expect(kdeglobals).toMatch(/^\[Icons\]\nTheme=Papirus-Dark$/m);
     expect(kdeglobals).toMatch(/^\[General\]\nfont=Fira Sans,10,/m);
   });
 
-  it('applies the wallpaper with plasma-apply-wallpaperimage at login', () => {
+  it('applies the wallpaper and then the theme as a colour scheme at login', () => {
     const tree = treeFor('kde');
-    expect(fileOf(tree, AUTOSTART)).toMatch(/^Exec=\/usr\/local\/lib\/distro-forge\/apply-wallpaper$/m);
-    const run = runWithFakeCommands(fileOf(tree, APPLY_WALLPAPER), ['plasma-apply-wallpaperimage', 'xfconf-query'], {
+    expect(fileOf(tree, AUTOSTART)).toMatch(/^Exec=\/usr\/local\/lib\/distro-forge\/apply-appearance$/m);
+    const run = runWithFakeCommands(
+      fileOf(tree, APPLY_APPEARANCE),
+      ['plasma-apply-wallpaperimage', 'plasma-apply-colorscheme', 'xfconf-query'],
+      { env: { XDG_CURRENT_DESKTOP: 'KDE' } },
+    );
+    expect(run.calls).toEqual([
+      { command: 'plasma-apply-wallpaperimage', args: [WALLPAPER] },
+      { command: 'plasma-apply-colorscheme', args: ['Nordic'] },
+    ]);
+  });
+
+  it.each([
+    ['Breeze', 'BreezeLight'],
+    ['Breeze Light', 'BreezeLight'],
+    ['Breeze Dark', 'BreezeDark'],
+    ['Breeze Classic', 'BreezeClassic'],
+  ])('turns the KDE theme %s into the colour scheme %s', (theme, scheme) => {
+    const tree = treeOf((bp) => {
+      bp.desktop = { environment: 'kde', displayManager: 'sddm' };
+      bp.appearance = { ...appearance, theme };
+    });
+    const run = runWithFakeCommands(fileOf(tree, APPLY_APPEARANCE), ['plasma-apply-wallpaperimage', 'plasma-apply-colorscheme'], {
       env: { XDG_CURRENT_DESKTOP: 'KDE' },
     });
-    expect(run.calls).toEqual([{ command: 'plasma-apply-wallpaperimage', args: [WALLPAPER] }]);
+    expect(run.calls.at(-1)).toEqual({ command: 'plasma-apply-colorscheme', args: [scheme] });
   });
 });
 
@@ -75,7 +96,7 @@ describe('XFCE appearance', () => {
       '',
     ].join('\n');
     const run = runWithFakeCommands(
-      fileOf(tree, APPLY_WALLPAPER),
+      fileOf(tree, APPLY_APPEARANCE),
       ['xfconf-query', { name: 'xrandr', stdout: monitors }, 'plasma-apply-wallpaperimage'],
       { env: { XDG_CURRENT_DESKTOP: 'XFCE' } },
     );
@@ -92,7 +113,7 @@ describe('XFCE appearance', () => {
   });
 
   it('marks the wallpaper script executable', () => {
-    expect(isExecutablePath(APPLY_WALLPAPER)).toBe(true);
+    expect(isExecutablePath(APPLY_APPEARANCE)).toBe(true);
   });
 });
 
