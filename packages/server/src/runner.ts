@@ -210,11 +210,21 @@ export class JobRunner {
   }
 
   private async run(id: string): Promise<void> {
-    const { store } = this.deps;
-    const job = await store.get(id);
-    if (job?.state !== 'queued' || this.stopped) return;
     const running: Running = { id, controller: new AbortController(), cancelled: false, stopping: false };
     this.current = running;
+    try {
+      const job = await this.deps.store.get(id);
+      if (job?.state !== 'queued' || this.stopped) return;
+      if (running.cancelled) return await this.setState(job, 'cancelled');
+      await this.execute(job, running);
+    } finally {
+      if (this.current === running) this.current = undefined;
+    }
+  }
+
+  private async execute(job: Job, running: Running): Promise<void> {
+    const { store } = this.deps;
+    const { id } = job;
     this.sequence.set(id, (await store.readLog(id)).length);
     const paths = store.paths(id);
     let phase: JobState = 'generating';
@@ -268,7 +278,6 @@ export class JobRunner {
         this.emit(id, { type: 'state', state: 'failed' });
       }
     } finally {
-      if (this.current === running) this.current = undefined;
       this.sequence.delete(id);
     }
   }

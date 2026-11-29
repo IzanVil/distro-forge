@@ -301,6 +301,22 @@ describe('JobRunner', () => {
     expect((await store.get(job.id))?.state).toBe('cancelled');
   });
 
+  it('cancels a job whose cancel arrives while it is leaving the queue', async () => {
+    let started = false;
+    const { store, runner } = setup({
+      build: async function* (tree, opts) {
+        started = true;
+        yield* successfulBuild()(tree, opts);
+      },
+    });
+    const job = await store.create(defaultBlueprint());
+    runner.enqueue(job.id);
+    runner.cancel(job.id);
+    await runner.whenIdle();
+    expect(started).toBe(false);
+    expect((await store.get(job.id))?.state).toBe('cancelled');
+  });
+
   it('stops the boot test at once when the job is cancelled during it', async () => {
     let aborted = false;
     const { store, runner } = setup({
