@@ -21,7 +21,7 @@ fieldError(path: string, code: FieldErrorCode, params?: Record<string, string>):
 |---|---|
 | `BlueprintSchema`, `Blueprint` | zod schema and its type, version `BLUEPRINT_VERSION` (1). |
 | `parseBlueprint` | `{ ok: true, value }` or `{ ok: false, errors: FieldError[] }`; each error has the exact field `path` (for example `packages.remove[0]`, `system.hostname`), a `code`, its `params` when it has any (`packageAddedAndRemoved` carries `name`) and the English `message`. Input without the right shape gets `invalid` with the schema's own explanation. |
-| `FIELD_ERROR_MESSAGES`, `fieldError` | Every code with its English text; `fieldError` builds an error from a code and its params. The server uses it for `packageUnknown`, `packageVirtual` and `scriptCheck`, and the web interface shows each code in the current language. |
+| `FIELD_ERROR_MESSAGES`, `fieldError` | Every code with its English text; `fieldError` builds an error from a code and its params. The server uses it for `packageUnknown`, `packageVirtual`, `packageEssential` and `scriptCheck`, and the web interface shows each code in the current language. |
 | `defaultBlueprint` | Debian `DEFAULT_RELEASE` (trixie), amd64, `DEFAULT_MIRROR`, KDE Plasma with SDDM, Breeze theme, hostname `forge`, live user `user`. |
 | `generateTree` | `ConfigTree` (`Map<path, content>`, sorted by path) ready to be written into a live-build directory. |
 | `isExecutablePath` | `true` for files that must be written with mode `0755` (`auto/config`, hooks, helper scripts). |

@@ -91,6 +91,7 @@ async function packageErrors(indexes: PackageIndexes, bp: Blueprint): Promise<Fi
     names.flatMap((name, i) => {
       const path = `packages.${field}[${i}]`;
       if (unknown.has(name)) return [fieldError(path, 'packageUnknown', { name, release: bp.base.release })];
+      if (field === 'remove' && index.isEssential(name)) return [fieldError(path, 'packageEssential', { name })];
       const providers = index.providersOf(name);
       if (providers === undefined || providers.length < minProviders) return [];
       return [fieldError(path, 'packageVirtual', { name, providers: providerList(providers) })];

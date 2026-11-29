@@ -437,6 +437,7 @@
     "packageAddedAndRemoved": "El paquete \"{{name}}\" no puede estar a la vez entre los que se añaden y los que se quitan",
     "packageUnknown": "El paquete \"{{name}}\" no existe en Debian {{release}} (main)",
     "packageVirtual": "El paquete \"{{name}}\" es virtual: lo proporcionan {{providers}}. Usa uno de esos paquetes",
+    "packageEssential": "El paquete \"{{name}}\" es imprescindible en Debian y no se puede quitar",
     "appearanceName": "Usa letras, dígitos, espacios y . _ + - (hasta 64 caracteres)",
     "wallpaperColor": "Tiene que ser un color hexadecimal, como #1e1e2e",
     "hostname": "Usa minúsculas, dígitos y guiones, separados por puntos, hasta 63 caracteres",

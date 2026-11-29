@@ -144,6 +144,12 @@ describe('PackageIndex.unknownPackages', () => {
     expect(index.providersOf('awk')).toBeUndefined();
   });
 
+  it('knows the packages apt will not remove because Debian needs them', async () => {
+    const content = 'Package: bash\nEssential: yes\n\nPackage: login\nProtected: yes\n\nPackage: vim\nEssential: no\n';
+    const index = await loaded(fakeFetch(gzipSync(content)).impl);
+    expect(['bash', 'login', 'vim', 'vimm'].map((name) => index.isEssential(name))).toEqual([true, true, false, false]);
+  });
+
   it('refuses to answer before the index has been loaded', () => {
     const index = makeIndex(tempDir(), fakeFetch(FIXTURE).impl);
     expect(() => index.unknownPackages(['vim'])).toThrow(/not loaded/i);

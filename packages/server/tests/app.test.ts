@@ -326,6 +326,20 @@ describe('POST /api/builds', () => {
     ]);
   });
 
+  it('rejects removing a package that apt refuses to remove because Debian needs it', async () => {
+    const content = 'Package: bash\nEssential: yes\n\nPackage: login\nProtected: yes\n\nPackage: vim\n';
+    const indexes = new PackageIndexes({ cacheDir: tempDir(), fetchImpl: (async () => new Response(new Uint8Array(gzipSync(content)))) as typeof fetch });
+    const { app } = setup({ indexes });
+    const res = await post(app, '/api/blueprint/validate', blueprint((bp) => (bp.packages.remove = ['vim', 'bash', 'login'])));
+    expect(res.statusCode).toBe(400);
+    expect(res.json().errors).toEqual([
+      { path: 'packages.remove[1]', code: 'packageEssential', message: 'Package "bash" is essential to Debian and cannot be removed', params: { name: 'bash' } },
+      expect.objectContaining({ path: 'packages.remove[2]', code: 'packageEssential', params: { name: 'login' } }),
+    ]);
+    const added = await post(app, '/api/blueprint/validate', blueprint((bp) => (bp.packages.add = ['bash'])));
+    expect(added.statusCode).toBe(200);
+  });
+
   it('names at most six providers of a virtual name', async () => {
     const content = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name) => `Package: term-${name}\nProvides: x-terminal-emulator\n`).join('\n');
     const indexes = new PackageIndexes({ cacheDir: tempDir(), fetchImpl: (async () => new Response(new Uint8Array(gzipSync(content)))) as typeof fetch });

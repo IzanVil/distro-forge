@@ -28,6 +28,7 @@ interface Parsed {
   entries: Entry[];
   packages: Set<string>;
   providers: Map<string, Set<string>>;
+  essential: Set<string>;
 }
 
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -86,11 +87,13 @@ function parsePackages(content: string): Parsed {
   const byName = new Map<string, Entry>();
   const packages = new Set<string>();
   const providers = new Map<string, Set<string>>();
+  const essential = new Set<string>();
   for (const info of blocks(content)) {
     const raw = info.get('package')?.[0];
     if (raw === undefined || raw === '') continue;
     const name = detach(raw);
     packages.add(name);
+    if (info.get('essential')?.[0] === 'yes' || info.get('protected')?.[0] === 'yes') essential.add(name);
     for (const virtual of providedNames(info)) {
       const set = providers.get(virtual);
       if (set === undefined) providers.set(detach(virtual), new Set([name]));
@@ -105,7 +108,7 @@ function parsePackages(content: string): Parsed {
     });
   }
   const entries = [...byName.values()].sort((a, b) => (a.info.name < b.info.name ? -1 : a.info.name > b.info.name ? 1 : 0));
-  return { entries, packages, providers };
+  return { entries, packages, providers, essential };
 }
 
 export class PackageIndex {
@@ -161,6 +164,10 @@ export class PackageIndex {
     const data = this.loaded();
     const providers = data.packages.has(name) ? undefined : data.providers.get(name);
     return providers === undefined ? undefined : [...providers].sort();
+  }
+
+  isEssential(name: string): boolean {
+    return this.loaded().essential.has(name);
   }
 
   private loaded(): Parsed {
