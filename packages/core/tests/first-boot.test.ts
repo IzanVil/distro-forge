@@ -9,6 +9,8 @@ const SCRIPTS_DIR = 'config/includes.chroot/usr/local/lib/distro-forge/first-boo
 const RUNNER = 'config/includes.chroot/usr/local/lib/distro-forge/first-boot';
 const UNIT = 'config/includes.chroot/etc/systemd/system/distro-forge-first-boot.service';
 const SERVICES_HOOK = 'config/hooks/live/9100-enable-services.chroot';
+const WAIT = 'config/includes.chroot/usr/local/lib/distro-forge/wait-for-network';
+const ROUTE = { name: 'ip', stdout: 'default via 10.0.2.2 dev ens3\n' };
 
 function scriptPaths(tree: ConfigTree): string[] {
   return [...tree.keys()].filter((path) => path.startsWith(SCRIPTS_DIR));
@@ -99,6 +101,43 @@ describe('first-boot scripts', () => {
     const before = [...unit.matchAll(/^Before=(.*)$/gm)].flatMap((line) => (line[1] ?? '').split(/\s+/));
     expect(after).toContain('multi-user.target');
     expect(before).not.toContain('multi-user.target');
+  });
+
+  it('waits for the network before the scripts, since without NetworkManager network-online.target does not wait for DHCP', () => {
+    const tree = treeOf(scripts(['a', 'true\n']));
+    expect(fileOf(tree, UNIT)).toMatch(/^ExecStartPre=\/usr\/local\/lib\/distro-forge\/wait-for-network$/m);
+    expect(isExecutablePath(WAIT)).toBe(true);
+    expect(tree.has(WAIT)).toBe(true);
+  });
+
+  it('stops waiting at once when there is a default route and a name server', () => {
+    const run = runWithFakeCommands(fileOf(treeOf(scripts(['a', 'true\n'])), WAIT), [ROUTE, 'sleep'], {
+      args: ['resolv.conf'],
+      files: { 'resolv.conf': { content: 'nameserver 10.0.2.3\n' } },
+    });
+    expect(run.calls.filter((call) => call.command === 'sleep')).toEqual([]);
+  });
+
+  it('keeps waiting while DHCP has not yet given a name server, even with a route', () => {
+    const run = runWithFakeCommands(fileOf(treeOf(scripts(['a', 'true\n'])), WAIT), [ROUTE], {
+      args: ['resolv.conf', '5'],
+      files: {
+        'resolv.conf': { content: '' },
+        '.fake-bin/sleep': { content: '#!/bin/sh\necho sleep >> slept.log\n[ -s slept.log ] && [ "$(wc -l < slept.log)" -ge 2 ] && echo "nameserver 10.0.2.3" > resolv.conf\nexit 0\n', executable: true },
+      },
+    });
+    expect(readFileSync(join(run.dir, 'slept.log'), 'utf8')).toBe('sleep\nsleep\n');
+    expect(run.stderr).toBe('');
+  });
+
+  it('gives up after its time limit and lets the scripts run anyway, saying so in the journal', () => {
+    const run = runWithFakeCommands(fileOf(treeOf(scripts(['a', 'true\n'])), WAIT), [{ name: 'ip', stdout: '' }, 'sleep'], {
+      args: ['resolv.conf', '3'],
+      files: { 'resolv.conf': { content: '' } },
+    });
+    expect(run.status).toBe(0);
+    expect(run.calls.filter((call) => call.command === 'sleep')).toHaveLength(3);
+    expect(run.stderr).toMatch(/no network/);
   });
 
   it('adds no first-boot machinery when there are no scripts', () => {
