@@ -57,6 +57,8 @@ test('deleting a build asks first, can be kept, and then removes it from the lis
   await expect(rows(page)).toHaveCount(2);
   await expect(page.getByText('Forge broken')).toHaveCount(0);
   expect(api.deletes).toEqual([FAILED]);
+  await page.waitForTimeout(3500);
+  await expect(rows(page)).toHaveCount(2);
 });
 
 test('a build the server cannot delete stays in the list and the reason is shown', async ({ page }) => {
@@ -75,4 +77,17 @@ test('with no builds yet it offers to start one in the wizard', async ({ page })
   await expect(page.getByText(en.builds.empty.title)).toBeVisible();
   await page.getByRole('link', { name: en.builds.empty.action }).click();
   await expect(page).toHaveURL(/#\/step\/base$/);
+});
+
+test('a running build in the list shows its new state when it finishes, without reloading', async ({ page }) => {
+  await mockApi(page, { builds: BUILDS });
+  const finished = BUILDS.map((item) => (item.id === RUNNING ? { ...item, state: 'done' as const, isoPath: '/data/jobs/y/out/forge-lab-amd64.iso' } : item));
+  let done = false;
+  await page.route('**/api/builds', (route) => route.fulfill({ json: done ? finished : BUILDS }));
+  await page.goto('/#/builds');
+  const running = rows(page).nth(0);
+  await expect(running).toContainText(en.builds.state.building);
+  done = true;
+  await expect(running).toContainText(en.builds.state.done, { timeout: 10_000 });
+  await expect(running.getByRole('link', { name: en.builds.download })).toHaveAttribute('href', `/api/builds/${RUNNING}/iso`);
 });

@@ -7,6 +7,7 @@ import { navigate, routeHref, type Route } from '../route';
 
 const FINISHED: readonly Job['state'][] = ['done', 'failed', 'cancelled'];
 const FIRST_STEP: Route = { name: 'step', step: 'base' };
+const REFRESH_MS = 3000;
 
 type Load = { status: 'loading' } | { status: 'ready'; jobs: Job[] } | { status: 'failed'; offline: boolean; message: string };
 
@@ -131,6 +132,18 @@ export function Builds() {
   }, []);
 
   useEffect(refresh, [refresh]);
+
+  const unfinished = load.status === 'ready' && load.jobs.some((job) => !FINISHED.includes(job.state));
+  useEffect(() => {
+    if (!unfinished) return;
+    const timer = setInterval(() => {
+      api.listBuilds().then(
+        (jobs) => setLoad((current) => (current.status === 'ready' ? { status: 'ready', jobs } : current)),
+        () => undefined,
+      );
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [unfinished]);
 
   const removeRow = (id: string) =>
     setLoad((current) => (current.status === 'ready' ? { status: 'ready', jobs: current.jobs.filter((job) => job.id !== id) } : current));

@@ -115,7 +115,7 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
       const job: Job = { id: JOB_ID, blueprint: input as Blueprint, state: 'queued', createdAt: new Date().toISOString(), ...options.job };
       return route.fulfill({ status: 201, json: job });
     }
-    if (path === '/api/builds' && request.method() === 'GET') return route.fulfill({ json: options.builds ?? [] });
+    if (path === '/api/builds' && request.method() === 'GET') return route.fulfill({ json: (options.builds ?? []).filter((item) => !calls.deletes.includes(item.id)) });
     const removed = /^\/api\/builds\/([^/]+)$/.exec(path);
     if (removed !== null && request.method() === 'DELETE') {
       if (options.deleteError !== undefined) return route.fulfill({ status: 500, json: { error: options.deleteError } });
