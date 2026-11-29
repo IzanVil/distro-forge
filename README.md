@@ -89,6 +89,8 @@ Not in version 1:
 | Command | What it does |
 |---|---|
 | `pnpm dev` | The real server plus the Vite dev server on <http://localhost:5173> |
+| `pnpm check` | Everything a change must pass before it is pushed: build, type check, unit tests and browser tests; no ISO is built |
+| `pnpm typecheck` | Type-checks every package with its tests, and the scripts in `scripts/` |
 | `pnpm test` | Every unit and component test; no ISO is built |
 | `pnpm --filter @distro-forge/web exec playwright test` | The browser tests against a simulated server |
 | `pnpm test:iso` | A real build of a minimal ISO and its boot test (about 5 to 8 minutes) |

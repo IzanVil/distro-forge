@@ -12,6 +12,8 @@
     "start": "pnpm -r build && node packages/server/dist/main.js",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck && tsc -p scripts/tsconfig.json",
+    "check": "pnpm build && pnpm typecheck && pnpm test && pnpm --filter @distro-forge/web test:e2e",
     "test:iso": "pnpm --filter \"@distro-forge/server...\" build && node scripts/e2e-iso.ts",
     "capture:readme": "node scripts/capture-readme.ts",
     "debian-lists": "node scripts/update-debian-lists.ts",

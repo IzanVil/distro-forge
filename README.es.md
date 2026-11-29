@@ -89,6 +89,8 @@ No entra en la versión 1:
 | Orden | Qué hace |
 |---|---|
 | `pnpm dev` | El servidor real más el servidor de desarrollo de Vite en <http://localhost:5173> |
+| `pnpm check` | Todo lo que un cambio tiene que pasar antes de subirlo: build, comprobación de tipos, tests unitarios y tests en el navegador; no construye ninguna ISO |
+| `pnpm typecheck` | Comprueba los tipos de cada paquete con sus tests, y los scripts de `scripts/` |
 | `pnpm test` | Todos los tests unitarios y de componentes; no construye ninguna ISO |
 | `pnpm --filter @distro-forge/web exec playwright test` | Los tests en el navegador contra un servidor simulado |
 | `pnpm test:iso` | Una build real de una ISO mínima y su prueba de arranque (entre 5 y 8 minutos) |

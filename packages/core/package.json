@@ -13,6 +13,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.check.json",
     "test": "vitest run --passWithNoTests",
     "golden:update": "UPDATE_GOLDEN=1 vitest run tests/generate.test.ts -t golden"
   },
