@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '../components/Icon';
 import { PreviewPanel } from '../components/PreviewPanel';
 import { navigate, routeHref, stepOfPath, STEPS, type StepId } from '../route';
 import { useBlueprint } from '../state';
@@ -23,7 +24,7 @@ const PAGES: Record<StepId, ComponentType> = {
 
 export function Wizard({ step }: { step: StepId }) {
   const { t } = useTranslation();
-  const { blueprint, errors } = useBlueprint();
+  const { blueprint, errors, draftKept } = useBlueprint();
   const flagged = useMemo(() => new Set(Object.keys(errors).map(stepOfPath)), [errors]);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -84,6 +85,12 @@ export function Wizard({ step }: { step: StepId }) {
           </h1>
           <p className="step-lead">{t(`steps.${step}.lead`)}</p>
         </header>
+        {!draftKept && (
+          <p className="notice notice-warning" role="status">
+            <Icon name="alert" size={16} />
+            {t('wizard.draftNotKept')}
+          </p>
+        )}
         <div className="step-body">
           <Page />
         </div>

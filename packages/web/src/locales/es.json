@@ -25,7 +25,8 @@
     "base": "Debian {{release}}, {{arch}}",
     "back": "Atrás",
     "next": "Siguiente: {{step}}",
-    "hasErrors": "requiere atención"
+    "hasErrors": "requiere atención",
+    "draftNotKept": "Este navegador no guarda el borrador. Si recargas o cierras la página, perderás los cambios."
   },
   "steps": {
     "base": {

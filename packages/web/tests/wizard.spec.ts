@@ -21,6 +21,22 @@ test('choosing KDE sends environment "kde" in the preview request and shows its 
   await expect(preview.locator('pre')).toContainText('task-kde-desktop');
 });
 
+test('the wizard warns that a reload loses the changes when the browser keeps no site data', async ({ page }) => {
+  await mockApi(page);
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true, get: () => null }));
+  await page.goto('/#/step/system');
+  await page.getByLabel(en.system.hostname.label).fill('mi-pc');
+  await expect(page.getByRole('status').filter({ hasText: en.wizard.draftNotKept })).toBeVisible();
+});
+
+test('the wizard shows no storage warning while the browser keeps the draft', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/#/step/system');
+  await page.getByLabel(en.system.hostname.label).fill('mi-pc');
+  await expect(page.getByLabel(en.system.hostname.label)).toHaveValue('mi-pc');
+  await expect(page.getByText(en.wizard.draftNotKept)).toHaveCount(0);
+});
+
 test('an invalid hostname shows the server message under that field', async ({ page }) => {
   await mockApi(page);
   await page.goto('/#/step/system');

@@ -25,7 +25,8 @@
     "base": "Debian {{release}}, {{arch}}",
     "back": "Back",
     "next": "Next: {{step}}",
-    "hasErrors": "needs attention"
+    "hasErrors": "needs attention",
+    "draftNotKept": "This browser is not saving your draft. Reloading or closing the page will lose your changes."
   },
   "steps": {
     "base": {

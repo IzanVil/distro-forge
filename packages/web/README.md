@@ -33,7 +33,7 @@ The header shows the system check as a chip, the language (EN or ES) and the the
 
 | `localStorage` key | Content |
 |---|---|
-| `distro-forge.draft` | The Blueprint being edited, so a reload keeps it. |
+| `distro-forge.draft` | The Blueprint being edited, so a reload keeps it. When the browser refuses to store it (site data blocked, or `dom.storage.enabled` off in Firefox), the wizard says that a reload or closing the page loses the changes. |
 | `distro-forge.language` | `en` or `es`; the first visit follows the browser's languages. |
 | `distro-forge.theme` | `system`, `light` or `dark`. |
 | `distro-forge.lastBuild` | The last build started, for "Open your last build". |

@@ -43,6 +43,25 @@ describe('useBlueprint', () => {
     expect(second.result.current.blueprint.name).toBe('My distro');
   });
 
+  it('says the draft is kept while the browser stores it', () => {
+    const { result } = setup();
+    act(() => result.current.set({ name: 'Kept' }));
+    expect(result.current.draftKept).toBe(true);
+  });
+
+  it('says the draft is not kept when the browser refuses to store it', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('The operation is insecure.', 'SecurityError');
+    });
+    try {
+      const { result } = setup();
+      act(() => result.current.set({ name: 'Lost on reload' }));
+      expect(result.current.draftKept).toBe(false);
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+
   it('fills blocks missing from a saved draft with the defaults', () => {
     const { appearance: _dropped, ...partial } = { ...defaultBlueprint(), name: 'Old draft' };
     localStorage.setItem(DRAFT_KEY, JSON.stringify(partial));

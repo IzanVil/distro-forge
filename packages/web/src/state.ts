@@ -18,6 +18,7 @@ export interface BlueprintState {
   errors: Record<string, string>;
   validation: Validation;
   showErrors(errors: FieldError[]): void;
+  draftKept: boolean;
 }
 
 type Validate = (bp: Blueprint) => Promise<FieldError[]>;
@@ -95,9 +96,10 @@ export function BlueprintProvider({
   const errors = useMemo(() => byPath(found, t), [found, t]);
   const [validation, setValidation] = useState<Validation>('pending');
   const latest = useRef(0);
+  const [draftKept, setDraftKept] = useState(true);
 
   useEffect(() => {
-    writeStored(DRAFT_KEY, JSON.stringify(blueprint));
+    setDraftKept(writeStored(DRAFT_KEY, JSON.stringify(blueprint)));
   }, [blueprint]);
 
   useEffect(() => {
@@ -127,8 +129,8 @@ export function BlueprintProvider({
   }, []);
 
   const value = useMemo<BlueprintState>(
-    () => ({ blueprint, set, reset, errors, validation, showErrors }),
-    [blueprint, set, reset, errors, validation, showErrors],
+    () => ({ blueprint, set, reset, errors, validation, showErrors, draftKept }),
+    [blueprint, set, reset, errors, validation, showErrors, draftKept],
   );
   return createElement(BlueprintContext.Provider, { value }, children);
 }
