@@ -1,3 +1,4 @@
+import { appearancePackage, type AppearanceField } from '@distro-forge/core';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../components/EmptyState';
 import { Field, TextField } from '../components/Field';
@@ -29,6 +30,10 @@ export function Appearance() {
   }
 
   const suggestions = SUGGESTIONS[environment];
+  const hint = (field: AppearanceField, value: string): string =>
+    suggestions[field].includes(value) || appearancePackage(field, value) !== undefined
+      ? t(`appearance.${field}.hint`)
+      : `${t(`appearance.${field}.hint`)} ${t('appearance.custom')}`;
   const dark = /dark/i.test(theme);
   const swatch = HEX.test(wallpaperColor) ? wallpaperColor : '#000000';
 
@@ -37,7 +42,7 @@ export function Appearance() {
       <div className="form">
         <TextField
           label={t('appearance.theme.label')}
-          hint={t('appearance.theme.hint')}
+          hint={hint('theme', theme)}
           path="appearance.theme"
           value={theme}
           suggestions={suggestions.theme}
@@ -45,7 +50,7 @@ export function Appearance() {
         />
         <TextField
           label={t('appearance.icons.label')}
-          hint={t('appearance.icons.hint')}
+          hint={hint('icons', icons)}
           path="appearance.icons"
           value={icons}
           suggestions={suggestions.icons}
@@ -53,7 +58,7 @@ export function Appearance() {
         />
         <TextField
           label={t('appearance.font.label')}
-          hint={t('appearance.font.hint')}
+          hint={hint('font', font)}
           path="appearance.font"
           value={font}
           suggestions={suggestions.font}

@@ -223,3 +223,16 @@ test('an invalid draft asks for the highlighted fields before showing any file',
   await expect(preview.getByText(en.preview.invalid)).toBeVisible();
   await expect(preview.getByText(en.preview.failed)).toHaveCount(0);
 });
+
+test('an appearance name Distro Forge has no package for says that its package has to be added by hand', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/#/step/appearance');
+  const icons = page.getByLabel(en.appearance.icons.label);
+  await expect(icons).toHaveAccessibleDescription(en.appearance.icons.hint);
+  await icons.fill('Papirus');
+  await expect(icons).toHaveAccessibleDescription(`${en.appearance.icons.hint} ${en.appearance.custom}`);
+  await icons.fill('breeze');
+  await expect(icons).toHaveAccessibleDescription(en.appearance.icons.hint);
+  await icons.fill('Adwaita');
+  await expect(icons).toHaveAccessibleDescription(en.appearance.icons.hint);
+});

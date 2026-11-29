@@ -29,6 +29,18 @@ function own(map: Record<string, string>, name: string): string | undefined {
   return Object.hasOwn(map, name) ? map[name] : undefined;
 }
 
+export type AppearanceField = 'theme' | 'icons' | 'font';
+
+const PACKAGES: Record<AppearanceField, Record<string, string>> = {
+  theme: THEME_PACKAGES,
+  icons: ICON_PACKAGES,
+  font: FONT_PACKAGES,
+};
+
+export function appearancePackage(field: AppearanceField, name: string): string | undefined {
+  return own(PACKAGES[field], name);
+}
+
 function xmlEscape(value: string): string {
   return value
     .replaceAll('&', '&amp;')
@@ -155,7 +167,7 @@ export function addAppearance(tree: ConfigTree, bp: Blueprint): void {
   if (environment === 'none') return;
   tree.set(include(WALLPAPER), wallpaperSvg(bp.appearance.wallpaperColor));
   const { theme, icons, font } = bp.appearance;
-  const packages = [own(THEME_PACKAGES, theme), own(ICON_PACKAGES, icons), own(FONT_PACKAGES, font)].filter((name) => name !== undefined);
+  const packages = [appearancePackage('theme', theme), appearancePackage('icons', icons), appearancePackage('font', font)].filter((name) => name !== undefined);
   if (packages.length > 0) tree.set('config/package-lists/appearance.list.chroot', lines(sortedUnique(packages)));
   if (environment === 'kde') addKde(tree, bp.appearance);
   if (environment === 'xfce') addXfce(tree, bp.appearance);

@@ -14,6 +14,7 @@ defaultBlueprint(): Blueprint
 generateTree(bp: Blueprint): ConfigTree
 isExecutablePath(path: string): boolean
 normalizeScript(content: string): string
+appearancePackage(field: 'theme' | 'icons' | 'font', name: string): string | undefined
 fieldError(path: string, code: FieldErrorCode, params?: Record<string, string>): FieldError
 ```
 
@@ -26,6 +27,7 @@ fieldError(path: string, code: FieldErrorCode, params?: Record<string, string>):
 | `generateTree` | `ConfigTree` (`Map<path, content>`, sorted by path) ready to be written into a live-build directory. |
 | `isExecutablePath` | `true` for files that must be written with mode `0755` (`auto/config`, hooks, helper scripts). |
 | `normalizeScript` | CRLF to LF, adds `#!/bin/sh` when there is no shebang, ends with a newline. |
+| `appearancePackage` | The Debian package `generateTree` installs for a theme, icon theme or font name, or `undefined` for a name it does not know, whose package the Blueprint has to add itself. The web interface warns about those names. |
 | `BOOT_MARKER` | `DISTRO-FORGE-BOOT-OK`, printed on the serial console when the live system reaches `multi-user.target`. The unit ignores a failed write, since most laptops have no serial port and the unit would otherwise show as failed on every boot. |
 | `RELEASE_PATTERN`, `DEFAULT_RELEASE`, `DEFAULT_MIRROR` | Shared with the server's package search. |
 

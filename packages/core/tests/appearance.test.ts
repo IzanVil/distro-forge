@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isExecutablePath, type Blueprint } from '../src/index.js';
+import { appearancePackage, isExecutablePath, type Blueprint } from '../src/index.js';
 import { fileOf, treeOf } from './helpers/tree.js';
 import { runWithFakeCommands } from './helpers/shell.js';
 
@@ -183,5 +183,16 @@ describe('GNOME appearance', () => {
   it('compiles the dconf database in a chroot hook', () => {
     const run = runWithFakeCommands(fileOf(treeFor('gnome'), DCONF_HOOK), ['dconf']);
     expect(run.calls).toEqual([{ command: 'dconf', args: ['update'] }]);
+  });
+});
+
+describe('appearancePackage', () => {
+  it('names the package that installs a theme, icon theme or font, and nothing for a name it does not know', () => {
+    expect(appearancePackage('theme', 'Greybird')).toBe('greybird-gtk-theme');
+    expect(appearancePackage('icons', 'breeze-dark')).toBe('breeze-icon-theme');
+    expect(appearancePackage('font', 'Cantarell')).toBe('fonts-cantarell');
+    expect(appearancePackage('icons', 'Papirus')).toBeUndefined();
+    expect(appearancePackage('theme', 'breeze-dark')).toBeUndefined();
+    expect(appearancePackage('font', 'toString')).toBeUndefined();
   });
 });
