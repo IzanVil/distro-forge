@@ -327,30 +327,56 @@ describe('containerScript', () => {
 
   const DEVICES = ['null', 'zero', 'full', 'random', 'urandom', 'tty'];
 
-  it('binds the host devices into the chroot while lb chroot installs packages, and only then', () => {
-    const { result, build, calls } = runScript('exit 0');
+  const WRAPPED = '[ ! -x local/bin/chroot ] || echo "wrapped $1" >> "$CALLS"';
+
+  it('gives every chroot live-build enters after bootstrap the host devices, so the installer and binary stages have them too', () => {
+    const { result, calls } = runScript(WRAPPED);
     expect(result.status).toBe(0);
     expect(calls).toEqual([
       'lb config',
       'lb bootstrap',
-      ...DEVICES.map((device) => `mount --bind /dev/${device} chroot/dev/${device}`),
       'lb chroot',
-      ...DEVICES.map((device) => `umount chroot/dev/${device}`),
+      'wrapped chroot',
       'lb installer',
+      'wrapped installer',
       'lb binary',
+      'wrapped binary',
     ]);
-    expect(existsSync(join(build, 'chroot', 'dev', 'null'))).toBe(false);
   });
 
-  it('unbinds the devices and stops when lb chroot fails, keeping its exit status', () => {
-    const { result, shared, calls } = runScript([
+  it('leaves no stand-in device files in the system chroot once lb chroot is done', () => {
+    const lb = [WRAPPED, '[ "$1" = chroot ] || exit 0', 'mkdir -p chroot/dev', ...DEVICES.map((device) => `: > chroot/dev/${device}`)].join('\n');
+    const { result, build } = runScript(lb);
+    expect(result.status).toBe(0);
+    for (const device of DEVICES) expect(existsSync(join(build, 'chroot', 'dev', device))).toBe(false);
+  });
+
+  it('removes the stand-in device files and stops when lb chroot fails, keeping its exit status', () => {
+    const { result, build, shared, calls } = runScript([
       '[ "$1" = chroot ] || exit 0',
+      'mkdir -p chroot/dev && : > chroot/dev/null',
       'printf partial > cache/packages.chroot/partial.deb',
       'exit 5',
     ].join('\n'));
     expect(result.status).toBe(5);
-    expect(calls.slice(calls.indexOf('lb chroot') + 1)).toEqual(DEVICES.map((device) => `umount chroot/dev/${device}`));
+    expect(calls).not.toContain('lb installer');
+    expect(existsSync(join(build, 'chroot', 'dev', 'null'))).toBe(false);
     expect(readFileSync(join(shared, 'packages.chroot', 'partial.deb'), 'utf8')).toBe('partial');
+  });
+
+  it('binds the host devices over the target /dev in a mount namespace of its own, then runs the real chroot', () => {
+    const unshare = 'echo "unshare $*" >> "$CALLS"\nwhile [ "${1#-}" != "$1" ]; do shift; done\nexec "$@"';
+    const { build, shared, env, calls } = prepareScript('exit 0', { unshare });
+    expect(spawnSync('sh', ['-c', containerScript(shared)], { cwd: build, env, encoding: 'utf8' }).status).toBe(0);
+    const before = calls().length;
+    const target = join(build, 'target');
+    mkdirSync(target);
+    const run = spawnSync(join(build, 'local', 'bin', 'chroot'), [target, '/bin/true'], { env, encoding: 'utf8' });
+    const wrapperCalls = calls().slice(before);
+    expect(wrapperCalls[0]).toMatch(/^unshare --mount --propagation=private /);
+    expect(wrapperCalls.slice(1)).toEqual(DEVICES.map((device) => `mount --bind /dev/${device} ${target}/dev/${device}`));
+    for (const device of DEVICES) expect(existsSync(join(target, 'dev', device))).toBe(true);
+    expect(run.stderr).toMatch(/^chroot: /m);
   });
 
   it('restores the shared cache into the build tree before lb runs and saves new packages back', () => {

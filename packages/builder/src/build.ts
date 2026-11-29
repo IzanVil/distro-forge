@@ -27,18 +27,29 @@ const SHARED_CACHE_MOUNT = '/cache';
 
 const CHROOT_DEVICES = 'null zero full random urandom tty';
 
+const CHROOT_WRAPPER = [
+  '#!/bin/sh',
+  'case "$1" in -*|"") exec /usr/sbin/chroot "$@" ;; esac',
+  `exec unshare --mount --propagation=private sh -c 'mkdir -p "$1/dev" && for d in ${CHROOT_DEVICES}; do { [ -e "$1/dev/$d" ] || touch "$1/dev/$d"; } && mount --bind "/dev/$d" "$1/dev/$d" || exit 1; done; exec /usr/sbin/chroot "$@"' chroot "$@"`,
+];
+
+function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", `'\\''`)}'`;
+}
+
 export function containerScript(sharedCache: string): string {
-  const shared = `'${sharedCache.replaceAll("'", `'\\''`)}'`;
+  const shared = shellQuote(sharedCache);
+  const wrapper = CHROOT_WRAPPER.map(shellQuote).join(' ');
   return [
     'exec 2>&1',
     "trap 'abandoned=1' USR1",
     'exec 3<&0 </dev/null',
     '( cat <&3 >/dev/null; [ "$$" != 1 ] || { kill -USR1 $$; kill -KILL -$$; } ) & exec 3<&-',
-    `devices() { mkdir -p chroot/dev && for d in ${CHROOT_DEVICES}; do { [ -e "chroot/dev/$d" ] || touch "chroot/dev/$d"; } && mount --bind "/dev/$d" "chroot/dev/$d" || return 1; done; }`,
-    `undevices() { for d in ${CHROOT_DEVICES}; do umount "chroot/dev/$d" 2>/dev/null; rm -f "chroot/dev/$d"; done; }`,
+    `devices() { mkdir -p local/bin && printf '%s\\n' ${wrapper} > local/bin/chroot && chmod 755 local/bin/chroot; }`,
+    `undevices() { for d in ${CHROOT_DEVICES}; do rm -f "chroot/dev/$d"; done; }`,
     `restore() { mkdir -p cache && for e in ${shared}/*; do [ -e "$e" ] || continue; case "$e" in *.saving|*.old) continue ;; esac; cp -a --reflink=auto "$e" cache/ || return 1; done; }`,
     `save() { for e in cache/*; do [ -e "$e" ] || continue; t=${shared}/"\${e#cache/}"; rm -rf "$t.saving" "$t.old" && cp -a --reflink=auto "$e" "$t.saving" && { [ ! -e "$t" ] || mv "$t" "$t.old"; } && mv "$t.saving" "$t" && rm -rf "$t.old" || rm -rf "$t.saving"; done; }`,
-    `restore && lb config && lb bootstrap && { devices && lb chroot; s=$?; undevices; (exit $s); } && lb installer && lb binary`,
+    `restore && lb config && lb bootstrap && devices && { lb chroot; s=$?; undevices; (exit $s); } && lb installer && lb binary`,
     'status=$?',
     '[ -n "$abandoned" ] || save',
     'exit $status',
