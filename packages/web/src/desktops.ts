@@ -12,14 +12,14 @@ const { theme, icons, font } = defaultBlueprint().appearance;
 
 export const DESKTOP_DEFAULTS: Record<Environment, { displayManager: DisplayManager; look?: Look }> = {
   kde: { displayManager: 'sddm', look: { theme, icons, font } },
-  gnome: { displayManager: 'gdm3', look: { theme: 'Adwaita', icons: 'Adwaita', font: 'Adwaita Sans' } },
+  gnome: { displayManager: 'gdm3', look: { theme: 'Adwaita', icons: 'Adwaita', font: 'Cantarell' } },
   xfce: { displayManager: 'lightdm', look: { theme: 'Adwaita', icons: 'Adwaita', font: 'DejaVu Sans' } },
   none: { displayManager: 'none' },
 };
 
 export const SUGGESTIONS: Record<Exclude<Environment, 'none'>, Record<keyof Look, string[]>> = {
   kde: { theme: ['Breeze', 'Breeze Dark'], icons: ['breeze', 'breeze-dark'], font: ['Noto Sans', 'DejaVu Sans'] },
-  gnome: { theme: ['Adwaita', 'Adwaita-dark'], icons: ['Adwaita'], font: ['Adwaita Sans', 'Cantarell', 'Noto Sans'] },
+  gnome: { theme: ['Adwaita', 'Adwaita-dark'], icons: ['Adwaita'], font: ['Cantarell', 'DejaVu Sans', 'Noto Sans'] },
   xfce: {
     theme: ['Adwaita', 'Adwaita-dark', 'Greybird'],
     icons: ['Adwaita', 'elementary-xfce', 'elementary-xfce-dark'],
