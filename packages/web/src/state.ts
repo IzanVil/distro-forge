@@ -68,14 +68,14 @@ function loadDraft(): Blueprint {
   }
 }
 
-function textOf(error: FieldError, t: TFunction): string {
+export function fieldErrorText(error: FieldError, t: TFunction): string {
   return isFieldErrorCode(error.code) ? t(`fieldErrors.${error.code}`, { replace: error.params ?? {} }) : error.message;
 }
 
 function byPath(errors: FieldError[], t: TFunction): Record<string, string> {
   const map: Record<string, string> = {};
   for (const error of errors) {
-    const text = textOf(error, t);
+    const text = fieldErrorText(error, t);
     map[error.path] = map[error.path] === undefined ? text : `${map[error.path]}\n${text}`;
   }
   return map;

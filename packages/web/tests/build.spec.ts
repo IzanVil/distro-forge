@@ -106,6 +106,32 @@ test('cancel asks first and then calls cancelBuild', async ({ page }) => {
   await expect(page.getByRole('button', { name: en.progress.cancel })).toHaveCount(0);
 });
 
+test('a cancel the server does not take says why and can be tried again', async ({ page }) => {
+  const { send } = await openProgress(page);
+  await page.route('**/api/builds/*/cancel', (route) => route.fulfill({ status: 500, json: { error: 'podman is not answering' } }));
+  send({ type: 'state', state: 'building' });
+
+  await page.getByRole('button', { name: en.progress.cancel }).click();
+  await page.getByRole('button', { name: en.progress.confirmCancel }).click();
+
+  await expect(page.getByRole('alert')).toContainText('podman is not answering');
+  await expect(page.getByRole('button', { name: en.progress.cancel })).toBeEnabled();
+});
+
+test('building again a Blueprint the server now rejects lists the reasons', async ({ page }) => {
+  const { send } = await openProgress(page, {
+    rejectBuild: [fieldError('packages.add[0]', 'packageVirtual', { name: 'editor', providers: 'nano, vim' })],
+  });
+  send({ type: 'state', state: 'building' });
+  send({ type: 'error', phase: 'building', tail: ["E: Package 'editor' has no installation candidate"] });
+  send({ type: 'state', state: 'failed' });
+
+  await page.getByRole('button', { name: en.progress.retry }).click();
+
+  await expect(page.getByRole('alert')).toContainText('Package "editor" is virtual, provided by nano, vim; use one of those packages instead');
+  await expect(page.getByRole('button', { name: en.progress.retry })).toBeEnabled();
+});
+
 test('after a dropped connection it reconnects and the replayed history does not repeat lines', async ({ page }) => {
   const { sockets, send } = await openProgress(page);
   send({ type: 'state', state: 'building' });

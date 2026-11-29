@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { api, ApiError, bootFileUrl, isoUrl, serverUnreachable, type Job, type JobEvent } from '../api';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
 import { useDoctor } from '../doctor';
 import { applyEvent, formatElapsed, isRunning, LogBuffer, PHASES, viewOfJob, type BuildView, type Phase } from '../progress';
 import { navigate } from '../route';
+import { fieldErrorText } from '../state';
 import { LAST_BUILD_KEY } from './Review';
 import { writeStored } from '../storage';
 
@@ -13,6 +15,25 @@ const LOG_LIMIT = 1500;
 const FAILED_PHASES = ['generating', 'building', 'testing'] as const;
 
 type Load = { status: 'loading' } | { status: 'ready'; job: Job } | { status: 'missing' } | { status: 'unreachable'; offline: boolean; message: string };
+
+function failureLines(error: unknown, t: TFunction, key: 'progress.cancelFailed' | 'progress.retryFailed'): string[] {
+  if (error instanceof ApiError && error.status === 400 && error.errors.length > 0) return error.errors.map((item) => fieldErrorText(item, t));
+  if (serverUnreachable(error)) return [t('errors.offline')];
+  return [t(key, { message: error instanceof Error ? error.message : String(error) })];
+}
+
+function Failure({ lines }: { lines: string[] }) {
+  return (
+    <div className="notice notice-danger" role="alert">
+      <Icon name="alert" size={16} />
+      <div>
+        {lines.map((line, index) => (
+          <p key={index}>{line}</p>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function phaseIndex(view: BuildView): number {
   if (view.state === 'done') return PHASES.length - 1;
@@ -137,10 +158,11 @@ function LogView({ log, version }: { log: LogBuffer; version: number }) {
   );
 }
 
-function CancelControl({ id, onCancelled }: { id: string; onCancelled: () => void }) {
+function CancelControl({ id }: { id: string }) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const [stopping, setStopping] = useState(false);
+  const [failure, setFailure] = useState<string[]>();
 
   if (stopping) {
     return (
@@ -152,9 +174,12 @@ function CancelControl({ id, onCancelled }: { id: string; onCancelled: () => voi
   }
   if (!asking) {
     return (
-      <button type="button" className="button button-danger" onClick={() => setAsking(true)}>
-        {t('progress.cancel')}
-      </button>
+      <>
+        {failure !== undefined && <Failure lines={failure} />}
+        <button type="button" className="button button-danger" onClick={() => setAsking(true)}>
+          {t('progress.cancel')}
+        </button>
+      </>
     );
   }
   return (
@@ -166,7 +191,12 @@ function CancelControl({ id, onCancelled }: { id: string; onCancelled: () => voi
           className="button button-danger"
           onClick={() => {
             setStopping(true);
-            api.cancelBuild(id).then(onCancelled, onCancelled);
+            setFailure(undefined);
+            api.cancelBuild(id).catch((error: unknown) => {
+              setFailure(failureLines(error, t, 'progress.cancelFailed'));
+              setAsking(false);
+              setStopping(false);
+            });
           }}
         >
           {t('progress.confirmCancel')}
@@ -197,6 +227,7 @@ function BootTestFiles({ id }: { id: string }) {
 function Outcome({ job, view }: { job: Job; view: BuildView }) {
   const { t } = useTranslation();
   const [retrying, setRetrying] = useState(false);
+  const [retryFailure, setRetryFailure] = useState<string[]>();
   const toWizard = () => navigate({ name: 'step', step: 'review' });
 
   if (view.state === 'done' && view.isoPath !== undefined) {
@@ -224,12 +255,16 @@ function Outcome({ job, view }: { job: Job; view: BuildView }) {
   if (view.state === 'failed') {
     const retry = () => {
       setRetrying(true);
+      setRetryFailure(undefined);
       api.createBuild(job.blueprint).then(
         (next) => {
           writeStored(LAST_BUILD_KEY, next.id);
           navigate({ name: 'build', id: next.id });
         },
-        () => setRetrying(false),
+        (error: unknown) => {
+          setRetrying(false);
+          setRetryFailure(failureLines(error, t, 'progress.retryFailed'));
+        },
       );
     };
     return (
@@ -257,6 +292,7 @@ function Outcome({ job, view }: { job: Job; view: BuildView }) {
           </section>
         )}
         {view.error?.phase === 'testing' && <BootTestFiles id={job.id} />}
+        {retryFailure !== undefined && <Failure lines={retryFailure} />}
         <div className="outcome-actions">
           <button type="button" className="button button-primary" disabled={retrying} onClick={retry}>
             {retrying && <span className="spinner" aria-hidden="true" />}
@@ -422,7 +458,7 @@ export function Progress({ id }: { id: string }) {
         {running && <Elapsed since={job.createdAt} />}
         {running && (
           <div className="progress-actions">
-            <CancelControl key={id} id={id} onCancelled={() => undefined} />
+            <CancelControl key={id} id={id} />
           </div>
         )}
       </div>

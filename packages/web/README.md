@@ -14,7 +14,7 @@ Routes live in the URL hash, so a build page survives reloads and closed tabs an
 | Route | Screen |
 |---|---|
 | `#/step/base` … `#/step/review` | The seven wizard steps: Base, Desktop, Packages, Appearance, System, Scripts, Review. Any other route opens Base. |
-| `#/builds/<id>` | Phases, the live log, cancel, and the download when the build is done. When the boot test fails it also shows what the screen showed and links to the whole serial log. |
+| `#/builds/<id>` | Phases, the live log, cancel, and the download when the build is done. When the boot test fails it also shows what the screen showed and links to the whole serial log. A cancel or a new attempt the server refuses shows the reason instead of doing nothing. |
 | `#/builds` | Every build, newest first, with its state, the ISO download when it is done and Delete, which asks first, for builds that are not queued or running. **Builds** in the header opens it. |
 | `#/doctor` | The system check. It opens by itself once per session when a check fails. |
 
