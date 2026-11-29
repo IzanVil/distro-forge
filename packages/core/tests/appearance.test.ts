@@ -12,6 +12,7 @@ const XSETTINGS = 'config/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-per
 const DCONF_PROFILE = 'config/includes.chroot/etc/dconf/profile/user';
 const DCONF_DB = 'config/includes.chroot/etc/dconf/db/local.d/00-distro-forge';
 const DCONF_HOOK = 'config/hooks/live/9200-dconf-update.chroot';
+const APPEARANCE_LIST = 'config/package-lists/appearance.list.chroot';
 
 const appearance: Blueprint['appearance'] = {
   theme: 'Nordic',
@@ -37,6 +38,33 @@ describe('wallpaper', () => {
   it('adds no appearance files without a desktop environment', () => {
     const paths = [...treeFor('none').keys()];
     expect(paths.filter((path) => path.includes('/etc/skel/') || path.includes('dconf') || path.includes('wallpaper'))).toEqual([]);
+  });
+});
+
+describe('appearance packages', () => {
+  it.each([
+    ['xfce', { theme: 'Greybird', icons: 'elementary-xfce-dark', font: 'Noto Sans' }, ['elementary-xfce-icon-theme', 'fonts-noto-core', 'greybird-gtk-theme']],
+    ['xfce', { theme: 'Adwaita', icons: 'elementary-xfce', font: 'DejaVu Sans' }, ['elementary-xfce-icon-theme', 'fonts-dejavu-core']],
+    ['gnome', { theme: 'Adwaita-dark', icons: 'Adwaita', font: 'Cantarell' }, ['adwaita-icon-theme', 'fonts-cantarell', 'gnome-themes-extra']],
+    ['kde', { theme: 'Breeze Dark', icons: 'breeze', font: 'Noto Sans' }, ['breeze-icon-theme', 'fonts-noto-core']],
+  ] as const)('%s with %o installs the packages that provide them', (environment, look, packages) => {
+    const tree = treeOf((bp) => {
+      bp.desktop = { environment, displayManager: 'lightdm' };
+      bp.appearance = { ...appearance, ...look };
+    });
+    expect(fileOf(tree, APPEARANCE_LIST)).toBe(`${packages.join('\n')}\n`);
+  });
+
+  it('installs nothing for names it does not know, which the Blueprint has to add to its packages', () => {
+    expect(treeFor('xfce').has(APPEARANCE_LIST)).toBe(false);
+  });
+
+  it('installs nothing without a desktop environment', () => {
+    const tree = treeOf((bp) => {
+      bp.desktop = { environment: 'none', displayManager: 'none' };
+      bp.appearance = { ...appearance, theme: 'Greybird', font: 'Noto Sans' };
+    });
+    expect(tree.has(APPEARANCE_LIST)).toBe(false);
   });
 });
 

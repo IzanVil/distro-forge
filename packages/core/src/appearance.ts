@@ -1,6 +1,6 @@
 import type { Blueprint } from './blueprint.js';
 import { shellQuote, shellScript } from './shell.js';
-import { HOOKS_DIR, LIB_DIR, include, type ConfigTree } from './tree.js';
+import { HOOKS_DIR, LIB_DIR, include, lines, sortedUnique, type ConfigTree } from './tree.js';
 
 type Appearance = Blueprint['appearance'];
 
@@ -8,6 +8,22 @@ const WALLPAPER = '/usr/share/backgrounds/distro-forge/wallpaper.svg';
 const APPLY_APPEARANCE = `${LIB_DIR}/apply-appearance`;
 const SKEL_CONFIG = '/etc/skel/.config';
 const KDE_COLOR_SCHEME_ALIASES: Record<string, string> = { Breeze: 'BreezeLight' };
+const THEME_PACKAGES: Record<string, string> = {
+  Greybird: 'greybird-gtk-theme',
+  'Adwaita-dark': 'gnome-themes-extra',
+};
+const ICON_PACKAGES: Record<string, string> = {
+  Adwaita: 'adwaita-icon-theme',
+  breeze: 'breeze-icon-theme',
+  'breeze-dark': 'breeze-icon-theme',
+  'elementary-xfce': 'elementary-xfce-icon-theme',
+  'elementary-xfce-dark': 'elementary-xfce-icon-theme',
+};
+const FONT_PACKAGES: Record<string, string> = {
+  Cantarell: 'fonts-cantarell',
+  'DejaVu Sans': 'fonts-dejavu-core',
+  'Noto Sans': 'fonts-noto-core',
+};
 
 function xmlEscape(value: string): string {
   return value
@@ -134,6 +150,9 @@ export function addAppearance(tree: ConfigTree, bp: Blueprint): void {
   const { environment } = bp.desktop;
   if (environment === 'none') return;
   tree.set(include(WALLPAPER), wallpaperSvg(bp.appearance.wallpaperColor));
+  const { theme, icons, font } = bp.appearance;
+  const packages = [THEME_PACKAGES[theme], ICON_PACKAGES[icons], FONT_PACKAGES[font]].filter((name) => name !== undefined);
+  if (packages.length > 0) tree.set('config/package-lists/appearance.list.chroot', lines(sortedUnique(packages)));
   if (environment === 'kde') addKde(tree, bp.appearance);
   if (environment === 'xfce') addXfce(tree, bp.appearance);
   if (environment === 'gnome') addGnome(tree, bp.appearance);
