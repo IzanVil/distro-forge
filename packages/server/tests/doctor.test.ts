@@ -132,6 +132,13 @@ describe('runDoctor', () => {
     expect(relaxed.disk?.ok).toBe(true);
   });
 
+  it('points at failed builds, which keep their live-build folder, when the disk is short', async () => {
+    const dataDir = tempDir();
+    const replies = { ...healthy(dataDir), [`df --output=avail -B1 ${dataDir}`]: { code: 0, out: 'Avail\n' + String(GB) + '\n' } };
+    const checks = byId(await runDoctor(fakeRun(replies).run, { dataDir }));
+    expect(checks.disk?.hint).toMatch(/delete the failed builds you no longer need from the list of builds/);
+  });
+
   it('measures free space on the closest existing parent when the data directory does not exist yet', async () => {
     const parent = tempDir();
     const dataDir = join(parent, 'not', 'yet', 'created');

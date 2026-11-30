@@ -290,7 +290,7 @@
       "disk": {
         "name": "Free disk space",
         "purpose": "Builds need at least 20 GB free where Distro Forge keeps its data.",
-        "fix": "Free up space in the data folder. Removing unused containers and images helps:"
+        "fix": "Free up space in the data folder. Each failed build keeps its live-build folder, up to 10 GB for a desktop: delete the failed builds you no longer need from the list of builds. Removing unused containers and images also helps:"
       },
       "shellcheck": {
         "name": "ShellCheck",

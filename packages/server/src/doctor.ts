@@ -89,7 +89,7 @@ export async function runDoctor(run: DoctorRun = defaultRun, opts: DoctorOptions
     check(
       'disk',
       free !== undefined && free >= minFree,
-      `Free up space for ${dataDir}: at least ${needed} are needed for builds (podman system prune removes unused containers and images).`,
+      `Free up space for ${dataDir}: at least ${needed} are needed for builds. Each failed build keeps its live-build folder, up to 10 GB for a desktop: delete the failed builds you no longer need from the list of builds. podman system prune removes unused containers and images.`,
     ),
     check('shellcheck', shellcheck.ok, HINTS.shellcheck),
   ];

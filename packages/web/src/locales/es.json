@@ -290,7 +290,7 @@
       "disk": {
         "name": "Espacio libre en disco",
         "purpose": "Las builds necesitan al menos 20 GB libres donde Distro Forge guarda sus datos.",
-        "fix": "Libera espacio en la carpeta de datos. Borrar los contenedores y las imágenes que no se usan ayuda:"
+        "fix": "Libera espacio en la carpeta de datos. Cada build fallida guarda su carpeta de live-build, hasta 10 GB con escritorio: borra desde la lista de builds las fallidas que ya no necesites. Borrar los contenedores y las imágenes que no se usan también ayuda:"
       },
       "shellcheck": {
         "name": "ShellCheck",
