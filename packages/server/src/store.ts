@@ -137,6 +137,11 @@ export class JobStore {
       if (note !== undefined) await this.appendLog(job.id, note);
       const tail = (await this.readLog(job.id)).slice(-TAIL_LINES);
       await this.update({ ...job, state: 'failed', error: { phase: job.state, tail, reason: 'interrupted' } });
+      try {
+        await this.removeWorkDir(job.id);
+      } catch (error) {
+        await this.appendLog(job.id, `distro-forge: could not remove the work directory: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
   }
 

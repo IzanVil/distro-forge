@@ -81,6 +81,23 @@ describe('JobStore', () => {
     }
   });
 
+  it('removes the work directory of the jobs it marks interrupted, and only theirs', async () => {
+    fakePodmanLog();
+    const store = new JobStore(tempDir(), { podmanBin: FAKE_PODMAN });
+    const interrupted = await store.create(defaultBlueprint());
+    await store.update({ ...interrupted, state: 'building' });
+    const done = await store.create(defaultBlueprint());
+    await store.update({ ...done, state: 'done' });
+    for (const job of [interrupted, done]) {
+      mkdirSync(join(store.paths(job.id).work, 'chroot'), { recursive: true });
+      writeFileSync(join(store.paths(job.id).work, 'chroot', 'big'), 'x');
+    }
+    await store.recoverInterrupted();
+    expect(existsSync(store.paths(interrupted.id).work)).toBe(false);
+    expect(existsSync(store.paths(done.id).work)).toBe(true);
+    expect((await store.get(interrupted.id))?.state).toBe('failed');
+  });
+
   it('stops only the build containers of its own interrupted jobs when recovering', async () => {
     const log = fakePodmanLog();
     const store = new JobStore(tempDir(), { podmanBin: FAKE_PODMAN });

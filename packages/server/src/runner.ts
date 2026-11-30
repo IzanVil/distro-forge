@@ -278,6 +278,7 @@ export class JobRunner {
         this.emit(id, { type: 'state', state: 'failed' });
       }
     } finally {
+      if (job.state === 'failed') await this.removeWork(id);
       this.sequence.delete(id);
     }
   }

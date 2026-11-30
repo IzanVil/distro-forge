@@ -176,7 +176,7 @@ describe('JobRunner', () => {
     expect(logEvents.map((event) => event.seq)).toEqual(logged.map((_, index) => index + 1));
   });
 
-  it('fails in building with the builder tail and keeps the work directory', async () => {
+  it('fails in building with the builder tail and removes the work directory, which can hold 10 GB', async () => {
     const tail = ['line 1', 'E: boom'];
     const { store, runner } = setup({
       build: async function* () {
@@ -193,7 +193,7 @@ describe('JobRunner', () => {
     expect(saved?.error).toEqual({ phase: 'building', tail });
     expect(events).toContainEqual({ type: 'error', phase: 'building', tail });
     expect(states(events).at(-1)).toBe('failed');
-    expect(existsSync(store.paths(job.id).work)).toBe(true);
+    expect(existsSync(store.paths(job.id).work)).toBe(false);
   });
 
   it('fails in testing with the end of the serial log when the ISO does not boot', async () => {
@@ -209,7 +209,7 @@ describe('JobRunner', () => {
     expect(saved?.error?.phase).toBe('testing');
     expect(saved?.error?.tail).toHaveLength(50);
     expect(saved?.error?.tail.at(-1)).toBe('serial 80');
-    expect(existsSync(store.paths(job.id).work)).toBe(true);
+    expect(existsSync(store.paths(job.id).work)).toBe(false);
   });
 
   it('includes QEMU output in the tail when QEMU itself fails', async () => {
@@ -556,6 +556,7 @@ describe('JobRunner.stop', () => {
     expect(saved?.error?.tail.at(-1)).toBe('distro-forge: interrupted while building because the server stopped');
     expect(events).toContainEqual(expect.objectContaining({ type: 'error', phase: 'building', reason: 'interrupted' }));
     expect(states(events).at(-1)).toBe('failed');
+    expect(existsSync(store.paths(job.id).work)).toBe(false);
   });
 
   it('stops a boot test in progress and marks the job interrupted in testing', async () => {
