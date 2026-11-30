@@ -19,12 +19,13 @@ export interface DoctorOptions {
 const GB = 1024 ** 3;
 const DEFAULT_MIN_FREE_BYTES = 20 * GB;
 const COMMAND_TIMEOUT_MS = 30_000;
+const MIN_QEMU: [number, number] = [9, 1];
 
 const HINTS = {
   podman: 'Install Podman: sudo dnf install podman',
   'podman-rootless':
     'Run Distro Forge as your normal user, not as root, and give that user subordinate IDs: sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $USER && podman system migrate',
-  qemu: 'Install QEMU: sudo dnf install qemu-system-x86',
+  qemu: 'Install QEMU 9.1 or newer, which the boot test needs: sudo dnf install qemu-system-x86',
   kvm: 'Distro Forge needs KVM to boot-test each ISO in time. Enable virtualization (VT-x or AMD-V) in the firmware settings and allow your user to use /dev/kvm: sudo usermod -aG kvm $USER, then log out and back in.',
   shellcheck: 'Install ShellCheck: sudo dnf install ShellCheck',
 } as const;
@@ -53,6 +54,13 @@ async function succeeds(run: DoctorRun, cmd: string, args: string[]): Promise<{ 
   }
 }
 
+function recentQemu(out: string): boolean {
+  const match = /QEMU emulator version (\d+)\.(\d+)/.exec(out);
+  if (match === null) return false;
+  const [major, minor] = [Number(match[1]), Number(match[2])];
+  return major > MIN_QEMU[0] || (major === MIN_QEMU[0] && minor >= MIN_QEMU[1]);
+}
+
 async function freeBytes(run: DoctorRun, dir: string): Promise<number | undefined> {
   const { ok, out } = await succeeds(run, 'df', ['--output=avail', '-B1', dir]);
   if (!ok) return undefined;
@@ -76,7 +84,7 @@ export async function runDoctor(run: DoctorRun = defaultRun, opts: DoctorOptions
   return [
     check('podman', podman.ok, HINTS.podman),
     check('podman-rootless', rootless.ok && rootless.out.trim() === 'true', HINTS['podman-rootless']),
-    check('qemu', qemu.ok, HINTS.qemu),
+    check('qemu', qemu.ok && recentQemu(qemu.out), HINTS.qemu),
     check('kvm', kvm.ok, HINTS.kvm),
     check(
       'disk',

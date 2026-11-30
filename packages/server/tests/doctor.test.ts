@@ -82,6 +82,20 @@ describe('runDoctor', () => {
     expect(checks.kvm?.hint).not.toMatch(/without KVM the boot test still runs/i);
   });
 
+  it('asks for QEMU 9.1 or newer, which the boot test needs to stop QEMU with the server', async () => {
+    const dataDir = tempDir();
+    const qemu = async (out: string) =>
+      byId(await runDoctor(fakeRun({ ...healthy(dataDir), 'qemu-system-x86_64 --version': { code: 0, out } }).run, { dataDir })).qemu;
+    for (const old of ['QEMU emulator version 7.2.22 (Debian 1:7.2+dfsg-7+deb12u18+b3)\n', 'QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.4)\n', 'QEMU emulator version 9.0.0\n', 'qemu-system-x86_64: unexpected output\n']) {
+      const check = await qemu(old);
+      expect(check?.ok).toBe(false);
+      expect(check?.hint).toMatch(/QEMU 9\.1 or newer/);
+    }
+    for (const recent of ['QEMU emulator version 9.1.0\n', 'QEMU emulator version 11.1.3 (qemu-11.1.3-1.fc45)\nCopyright (c) 2003-2025 Fabrice Bellard\n']) {
+      expect(await qemu(recent)).toEqual({ id: 'qemu', ok: true });
+    }
+  });
+
   it('treats a command that throws as a failed check without failing the whole doctor', async () => {
     const dataDir = tempDir();
     const checks = byId(await runDoctor(fakeRun({ ...healthy(dataDir), 'qemu-system-x86_64 --version': new Error('spawn failed') }).run, { dataDir }));

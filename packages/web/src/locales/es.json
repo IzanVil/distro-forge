@@ -280,7 +280,7 @@
       "qemu": {
         "name": "QEMU",
         "purpose": "Arranca cada ISO nueva en una máquina virtual para comprobar que inicia.",
-        "fix": "Instala QEMU:"
+        "fix": "Instala QEMU 9.1 o posterior:"
       },
       "kvm": {
         "name": "Aceleración KVM",

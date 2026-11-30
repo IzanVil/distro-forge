@@ -25,7 +25,7 @@ Distro Forge se desarrolla y se prueba en Fedora (KDE Plasma). Al arrancar compr
 | Node.js 22.18 o posterior | `sudo dnf install nodejs` |
 | pnpm 10 | mira [pnpm.io/installation](https://pnpm.io/installation) |
 | Podman, ejecutado con tu usuario normal | `sudo dnf install podman` |
-| QEMU | `sudo dnf install qemu-system-x86` |
+| QEMU 9.1 o posterior | `sudo dnf install qemu-system-x86` |
 | KVM (la prueba de arranque lo necesita para arrancar cada ISO a tiempo) | virtualización activada en el firmware y `sudo usermod -aG kvm $USER` |
 | ShellCheck, que revisa los scripts de primer arranque | `sudo dnf install ShellCheck` |
 | 20 GB libres donde Distro Forge guarda sus datos | |
