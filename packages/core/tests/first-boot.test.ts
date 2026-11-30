@@ -11,6 +11,7 @@ const UNIT = 'config/includes.chroot/etc/systemd/system/distro-forge-first-boot.
 const SERVICES_HOOK = 'config/hooks/live/9100-enable-services.chroot';
 const WAIT = 'config/includes.chroot/usr/local/lib/distro-forge/wait-for-network';
 const ROUTE = { name: 'ip', stdout: 'default via 10.0.2.2 dev ens3\n' };
+const CHECK_HOOK = 'config/hooks/live/9910-check-first-boot.chroot';
 
 function scriptPaths(tree: ConfigTree): string[] {
   return [...tree.keys()].filter((path) => path.startsWith(SCRIPTS_DIR));
@@ -138,6 +139,42 @@ describe('first-boot scripts', () => {
     expect(run.status).toBe(0);
     expect(run.calls.filter((call) => call.command === 'sleep')).toHaveLength(3);
     expect(run.stderr).toMatch(/no network/);
+  });
+
+  it('checks nothing at build time for scripts run by /bin/sh', () => {
+    expect(treeOf(scripts(['plain', 'echo hi\n'], ['sh', '#!/bin/sh\necho hi\n'])).has(CHECK_HOOK)).toBe(false);
+    expect(treeOf().has(CHECK_HOOK)).toBe(false);
+  });
+
+  it('stops the build, naming the script, when the image lacks the interpreter of its #! line', () => {
+    const tree = treeOf(scripts(['plain', 'echo hi\n'], ['report', '#!/usr/bin/python3 -u\nprint(1)\n']));
+    expect(isExecutablePath(CHECK_HOOK)).toBe(true);
+    const missing = runWithFakeCommands(fileOf(tree, CHECK_HOOK), [], { args: ['root'], files: { 'root/.keep': { content: '' } }, allowFailure: true });
+    expect(missing.status).not.toBe(0);
+    expect(missing.stdout).toContain('E: The first-boot script "report" needs /usr/bin/python3, which is not in the image. Add the package that provides it.');
+    expect(missing.stdout).not.toContain('"plain"');
+    const present = runWithFakeCommands(fileOf(tree, CHECK_HOOK), [], { args: ['root'], files: { 'root/usr/bin/python3': { content: '', executable: true } } });
+    expect(present.status).toBe(0);
+  });
+
+  it('looks up the command an env #! line names, skipping its options', () => {
+    const tree = treeOf(scripts(['a', '#!/usr/bin/env python3\nprint(1)\n'], ['b', '#!/usr/bin/env -S perl -w\nprint 1;\n']));
+    const missing = runWithFakeCommands(fileOf(tree, CHECK_HOOK), [], { args: ['root'], files: { 'root/usr/sbin/python3': { content: '' } }, allowFailure: true });
+    expect(missing.status).not.toBe(0);
+    expect(missing.stdout).toContain('E: The first-boot script "a" needs python3, which is not in the image.');
+    expect(missing.stdout).toContain('E: The first-boot script "b" needs perl, which is not in the image.');
+    const present = runWithFakeCommands(fileOf(tree, CHECK_HOOK), [], {
+      args: ['root'],
+      files: { 'root/usr/bin/python3': { content: '', executable: true }, 'root/usr/local/bin/perl': { content: '', executable: true } },
+    });
+    expect(present.status).toBe(0);
+  });
+
+  it('checks the interpreters after the packages to remove are gone', () => {
+    const tree = treeOf(scripts(['a', '#!/usr/bin/env python3\n']));
+    const hooks = [...tree.keys()].filter((path) => path.startsWith('config/hooks/live/'));
+    expect(hooks.indexOf(CHECK_HOOK)).toBeGreaterThan(-1);
+    expect(CHECK_HOOK > 'config/hooks/live/9000-remove-packages.chroot').toBe(true);
   });
 
   it('adds no first-boot machinery when there are no scripts', () => {
