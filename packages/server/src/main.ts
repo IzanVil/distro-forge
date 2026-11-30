@@ -41,6 +41,12 @@ export function portFromEnv(env: NodeJS.ProcessEnv = process.env): number {
   return port;
 }
 
+function portTaken(error: unknown, port: number): Error | undefined {
+  if ((error as { code?: unknown }).code !== 'EADDRINUSE') return undefined;
+  const other = port < 65535 ? port + 1 : port - 1;
+  return new Error(`Port ${port} is already in use by another program. Stop it or choose another port, for example DISTRO_FORGE_PORT=${other} pnpm start.`);
+}
+
 export async function start(opts: StartOptions): Promise<Started> {
   if (opts.webDir !== undefined && !existsSync(join(opts.webDir, 'index.html'))) {
     throw new Error(`The web interface is not built: ${join(opts.webDir, 'index.html')} is missing. Run pnpm build first.`);
@@ -58,7 +64,7 @@ export async function start(opts: StartOptions): Promise<Started> {
   } catch (error) {
     await app.close();
     await unlock();
-    throw error;
+    throw portTaken(error, opts.port) ?? error;
   }
   const address = app.server.address();
   const url = `http://127.0.0.1:${typeof address === 'object' && address !== null ? address.port : opts.port}`;

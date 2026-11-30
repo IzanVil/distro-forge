@@ -102,9 +102,17 @@ describe('start', () => {
     const dataDir = tempDir();
     const busy = await launch();
     const port = Number(new URL(busy.url).port);
-    await expect(start({ port, dataDir, webDir: webDir(), podmanBin: FAKE_PODMAN })).rejects.toThrow('EADDRINUSE');
+    await expect(start({ port, dataDir, webDir: webDir(), podmanBin: FAKE_PODMAN })).rejects.toThrow('already in use');
     const later = await start({ port: 0, dataDir, webDir: webDir(), podmanBin: FAKE_PODMAN });
     await later.stop();
+  });
+
+  it('says how to choose another port when its port is taken', async () => {
+    const busy = await launch();
+    const port = Number(new URL(busy.url).port);
+    await expect(start({ port, dataDir: tempDir(), webDir: webDir(), podmanBin: FAKE_PODMAN })).rejects.toThrow(
+      `Port ${port} is already in use by another program. Stop it or choose another port, for example DISTRO_FORGE_PORT=${port + 1} pnpm start.`,
+    );
   });
 
   it('builds the jobs left queued, oldest first', async () => {
