@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync, utimesSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
@@ -252,6 +252,30 @@ describe('PackageIndex.refresh', () => {
     const files = cacheFiles(cacheDir);
     expect(files).toHaveLength(1);
     expect(readFileSync(join(cacheDir, files[0] ?? ''))).toEqual(FIXTURE);
+  });
+
+  it('downloads again when a recent cache file cannot be read', async () => {
+    const cacheDir = tempDir();
+    await makeIndex(cacheDir, fakeFetch(FIXTURE).impl).refresh();
+    const [file] = cacheFiles(cacheDir);
+    writeFileSync(join(cacheDir, file ?? ''), '');
+    const fetch = fakeFetch(FIXTURE);
+    const index = makeIndex(cacheDir, fetch.impl);
+    await index.refresh();
+    expect(fetch.calls).toHaveLength(1);
+    expect(index.unknownPackages(['vim', 'vimm'])).toEqual(['vimm']);
+    expect(readFileSync(join(cacheDir, file ?? ''))).toEqual(FIXTURE);
+  });
+
+  it('fails, naming the URL, when the cache file cannot be read and there is no network', async () => {
+    for (const ageMs of [0, 3 * DAY_MS]) {
+      const cacheDir = tempDir();
+      await makeIndex(cacheDir, fakeFetch(FIXTURE).impl).refresh();
+      const [file] = cacheFiles(cacheDir);
+      writeFileSync(join(cacheDir, file ?? ''), FIXTURE.subarray(0, 100));
+      age(cacheDir, ageMs);
+      await expect(makeIndex(cacheDir, fakeFetch(networkDown()).impl).refresh()).rejects.toThrow(INDEX_URL);
+    }
   });
 
   it('fails, naming the URL, when there is neither a cache nor a network', async () => {

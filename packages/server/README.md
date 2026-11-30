@@ -65,7 +65,7 @@ The events socket first replays the stored log as `{ type: 'log', line, seq }` w
   jobs/<id>/out/<name>-amd64.iso   the ISO; out/ is removed when the build is cancelled
   jobs/<id>/out/boot/         serial.log and, when the boot test times out, screenshot.png
   cache/<release>-<arch>-<hash>/   live-build cache, one per release, architecture and mirror
-  package-index/Packages-<release>-amd64.gz   Debian index, refreshed after 24 hours
+  package-index/Packages-<release>-amd64.gz   Debian index, refreshed after 24 hours, or at once when it cannot be read
 ```
 
 Files under `work/` can belong to Podman's user namespace; `DELETE /api/builds/:id` removes a build, or by hand `podman unshare rm -rf <dataDir>/jobs/<id>`.

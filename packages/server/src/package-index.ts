@@ -198,21 +198,33 @@ export class PackageIndex {
     this.loadedAt = mtime;
   }
 
+  private async usableCache(mtime: number): Promise<boolean> {
+    try {
+      await this.loadCache(mtime);
+      return true;
+    } catch {
+      await rm(this.cacheFile, { force: true });
+      return false;
+    }
+  }
+
   private async update(): Promise<void> {
     if (this.data !== undefined && this.fresh(this.loadedAt)) return;
-    const cached = await this.cacheTime();
-    if (cached !== undefined && this.fresh(cached)) return this.loadCache(cached);
-    const fallback = this.data !== undefined || cached !== undefined;
-    if (fallback && this.lastFailure !== undefined && this.now() - this.lastFailure < RETRY_AFTER_MS) {
-      if (cached !== undefined) await this.loadCache(cached);
-      return;
+    let cached = await this.cacheTime();
+    if (cached !== undefined && this.fresh(cached)) {
+      if (await this.usableCache(cached)) return;
+      cached = undefined;
+    }
+    if (this.lastFailure !== undefined && this.now() - this.lastFailure < RETRY_AFTER_MS) {
+      if (cached !== undefined && (await this.usableCache(cached))) return;
+      if (this.data !== undefined) return;
     }
     try {
       await this.download();
       this.lastFailure = undefined;
     } catch (error) {
       this.lastFailure = this.now();
-      if (cached !== undefined) return this.loadCache(cached);
+      if (cached !== undefined && (await this.usableCache(cached))) return;
       if (this.data !== undefined) return;
       throw new Error(`Could not download the package index from ${this.url}: ${message(error)}`);
     }
