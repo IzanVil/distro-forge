@@ -89,7 +89,8 @@ No entra en la versión 1:
 | Orden | Qué hace |
 |---|---|
 | `pnpm dev` | El servidor real más el servidor de desarrollo de Vite en <http://localhost:5173> |
-| `pnpm check` | Todo lo que un cambio tiene que pasar antes de subirlo: build, comprobación de tipos, tests unitarios y tests en el navegador; no construye ninguna ISO |
+| `pnpm check` | Todo lo que un cambio tiene que pasar antes de subirlo: build, comprobación de tipos, tests unitarios y tests en el navegador; no construye ninguna ISO. `git push` lo ejecuta antes con el hook `pre-push` de `.githooks/`, que `pnpm install` activa, y para la subida si falla |
+| `pnpm test:hook` | Prueba los hooks de git de `.githooks/`: `commit-msg` rechaza la atribución a Claude y `pre-push` ejecuta `pnpm check` |
 | `pnpm typecheck` | Comprueba los tipos de cada paquete con sus tests, y los scripts de `scripts/` |
 | `pnpm test` | Todos los tests unitarios y de componentes; no construye ninguna ISO |
 | `pnpm --filter @distro-forge/web exec playwright test` | Los tests en el navegador contra un servidor simulado |
