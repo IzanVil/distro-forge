@@ -14,6 +14,11 @@ const DISPLAY_MANAGER_DAEMONS = {
   lightdm: '/usr/sbin/lightdm',
 } as const;
 
+const WELCOME_SUPPRESSION: Partial<Record<Blueprint['desktop']['environment'], [string, string]>> = {
+  kde: ['/etc/skel/.config/plasma-welcomerc', '[General]\nLastSeenVersion=6.0.0\nShowUpdatePage=false\n'],
+  gnome: ['/etc/dconf/db/local.d/01-distro-forge-welcome', "[org/gnome/shell]\nwelcome-dialog-last-shown-version='999'\n"],
+};
+
 export function addDesktop(tree: ConfigTree, bp: Blueprint): void {
   const { environment, displayManager } = bp.desktop;
   if (environment === 'none') return;
@@ -35,4 +40,6 @@ export function addDesktop(tree: ConfigTree, bp: Blueprint): void {
     );
   }
   tree.set('config/package-lists/desktop.list.chroot', lines(sortedUnique(packages)));
+  const welcome = WELCOME_SUPPRESSION[environment];
+  if (welcome !== undefined) tree.set(include(welcome[0]), welcome[1]);
 }

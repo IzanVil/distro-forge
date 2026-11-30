@@ -64,3 +64,29 @@ describe('desktop packages', () => {
     expect(treeOf().has(NO_DM_HOOK)).toBe(false);
   });
 });
+
+describe('welcome windows', () => {
+  const WELCOME_RC = 'config/includes.chroot/etc/skel/.config/plasma-welcomerc';
+  const NO_WELCOME = 'config/includes.chroot/etc/dconf/db/local.d/01-distro-forge-welcome';
+
+  it('keeps Plasma Welcome from opening on every live boot, while leaving it installed', () => {
+    const tree = treeOf((bp) => { bp.desktop = { environment: 'kde', displayManager: 'sddm' }; });
+    expect(fileOf(tree, WELCOME_RC)).toBe('[General]\nLastSeenVersion=6.0.0\nShowUpdatePage=false\n');
+  });
+
+  it('marks the GNOME welcome dialog as already shown, so its tour does not open on every live boot', () => {
+    const tree = treeOf((bp) => { bp.desktop = { environment: 'gnome', displayManager: 'gdm3' }; });
+    expect(fileOf(tree, NO_WELCOME)).toBe("[org/gnome/shell]\nwelcome-dialog-last-shown-version='999'\n");
+    expect(tree.has('config/includes.chroot/etc/dconf/profile/user')).toBe(true);
+    expect(tree.has('config/hooks/live/9200-dconf-update.chroot')).toBe(true);
+  });
+
+  it('adds neither file to the other desktops', () => {
+    for (const environment of ['xfce', 'none'] as const) {
+      const tree = treeOf((bp) => { bp.desktop = { environment, displayManager: environment === 'none' ? 'none' : 'lightdm' }; });
+      expect(tree.has(WELCOME_RC)).toBe(false);
+      expect(tree.has(NO_WELCOME)).toBe(false);
+    }
+    expect(treeOf((bp) => { bp.desktop = { environment: 'gnome', displayManager: 'gdm3' }; }).has(WELCOME_RC)).toBe(false);
+  });
+});

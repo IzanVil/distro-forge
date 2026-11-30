@@ -63,6 +63,7 @@ x config/hooks/live/9100-enable-services.chroot            enables the Distro Fo
 x config/hooks/live/9900-check-live-user.chroot            stops the build if a package took the live user name
   config/includes.chroot/etc/X11/default-display-manager   the chosen display manager's program
   config/includes.chroot/etc/skel/.config/kdeglobals       icons and font for the live user
+  config/includes.chroot/etc/skel/.config/plasma-welcomerc  keeps Plasma's Welcome Center from opening at every login
   config/includes.chroot/etc/systemd/system/distro-forge-boot-marker.service
   config/includes.chroot/etc/systemd/system/distro-forge-first-boot.service
   config/includes.chroot/etc/xdg/autostart/distro-forge-appearance.desktop
@@ -79,6 +80,8 @@ x config/includes.chroot/usr/local/lib/distro-forge/wait-for-network       waits
 ```
 
 Without a desktop the tree has eight files.
+
+A live system starts from a fresh home directory on every boot, so the welcome windows of KDE and GNOME would open every time. The tree marks them as already seen: `plasma-welcomerc` sets `LastSeenVersion` and `ShowUpdatePage=false` (Plasma Welcome opens when `LastSeenVersion` is empty, or after an upgrade when `ShowUpdatePage` is on), and on GNOME `/etc/dconf/db/local.d/01-distro-forge-welcome` sets `org.gnome.shell` `welcome-dialog-last-shown-version` to `'999'`. Both apps stay installed and can be opened from the menu.
 
 First-boot scripts are normalised with `normalizeScript`, so no `\r` reaches the ISO. `distro-forge-first-boot.service` runs them in order once the network is up and the system has reached `multi-user.target`, so a slow script never holds up the boot or the boot marker. `network-online.target` alone is not enough: without NetworkManager, as in an image with no desktop, live-boot hands the interfaces to ifupdown, whose wait service returns as soon as `ifup` starts, seconds before dhcpcd gets a lease. So `wait-for-network` runs first and waits up to 120 seconds for a default route and a `nameserver` in `/etc/resolv.conf`; past that it notes it in the journal and the scripts run anyway; a failing script is reported and the next one still runs. A script whose `#!` line names another interpreter than `/bin/sh` (`#!/usr/bin/python3`, or `#!/usr/bin/env python3`, looked up in systemd's `PATH`) gets the chroot hook `9910-check-first-boot.chroot`, which stops the build, naming the script, when the image lacks that interpreter: an image without a desktop has no Python, and the script would otherwise only fail at boot, in the journal. The unit marks itself done in `/var/lib/distro-forge`, but a live system without persistence forgets that on shutdown, so in practice they run on every boot. Their output goes to the journal, not to the serial console.
 
