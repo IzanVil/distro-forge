@@ -50,7 +50,7 @@ Distro Forge only listens on 127.0.0.1 and only answers pages addressed to this 
 
 ### How long a build takes
 
-A minimal image without a desktop took 7.5 minutes the first time (empty cache) and under 5 minutes after that, boot test included, on a Fedora machine with KVM. The default KDE image took 20 minutes with a warm cache, gives a 2.2 GB ISO and passed the boot test in under a minute.
+A minimal image without a desktop took almost 8 minutes the first time (empty cache) and under 5 minutes after that, boot test included, on a Fedora machine with KVM. The default KDE image took 20 minutes with a warm cache, gives a 2.2 GB ISO and passed the boot test in under a minute (measured on 2026-12-01).
 
 ### Where the files are
 

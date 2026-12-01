@@ -44,12 +44,12 @@ podman run --rm --privileged --interactive --name distro-forge-build-<id> \
 
 `pnpm test:iso` (from the repository root) builds a minimal Debian trixie ISO without a desktop with this package, boots it with `@distro-forge/tester` and waits for `BOOT_MARKER`, with nobody pressing a key. Its Blueprint has a first-boot script that sleeps for 15 minutes, so the run also proves that first-boot scripts never hold up the boot. It works in `<data dir>/e2e` (`DISTRO_FORGE_DATA` or `~/.local/share/distro-forge`), writes the live-build log to `e2e/build.log`, keeps its own cache in `e2e/cache` so it never touches the cache of real builds, and removes the work directory when it passes. Ctrl+C stops the container. Remove everything with `podman unshare rm -rf <data dir>/e2e`.
 
-Measured on 2026-11-29 on an otherwise idle machine (Fedora, KVM), one run after the other with a fresh data directory:
+Measured on 2026-12-01 on an otherwise idle machine (Fedora, KVM), one run after the other with a fresh data directory:
 
 | Cache | Build | Boot to marker | Total |
 |---|---|---|---|
-| Empty | 7:04 (bootstrap 2:42, chroot 2:13, binary 2:09) | 0:27 | 7:33 |
-| Warm | 4:17 (bootstrap restored in 0:09, chroot 2:05, binary 2:03) | 0:28 | 4:47 |
+| Empty | 7:14 (bootstrap 2:41, chroot 2:21, binary 2:12) | 0:30 | 7:46 |
+| Warm | 4:27 (bootstrap restored in 0:09, chroot 2:09, binary 2:09) | 0:29 | 4:58 |
 
 ## Rootless spike (2026-11-06, Fedora 44, Podman 5.8.9, SELinux enforcing)
 
