@@ -84,6 +84,8 @@ No entra en la versión 1:
 - Una aplicación de escritorio; Distro Forge funciona en tu navegador.
 - Firmware no libre: las imágenes solo usan `main` de Debian, así que arrancan en máquinas virtuales y en la mayoría de PC, pero algunas tarjetas Wi-Fi y gráficas necesitan firmware que no incluyen.
 
+Lo que trae cada versión está en [CHANGELOG.md](CHANGELOG.md), en inglés.
+
 ## Desarrollo
 
 | Orden | Qué hace |
