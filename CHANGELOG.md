@@ -1,11 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-03
 
 ### Added
 
 - Non-free firmware from Debian's `non-free-firmware` area, for the Wi-Fi, graphics and sound cards that need it. It is ticked by default in the Base step, as in Debian's own live images, and adds about 500 MB to the ISO. Builds made before this version are retried with `main` only, as they were built.
 - With non-free firmware included, firmware packages such as `firmware-iwlwifi` can be found, added and removed by name in the Packages step.
+
+### Tested on real hardware
+
+- The default KDE image, with non-free firmware, booted from a USB drive on a laptop with Secure Boot on. The desktop, Wi-Fi, web browsing, video with sound, keyboard, touchpad, mouse, USB drives and shutting down all worked. The wired network was not tried.
+
+### Known limits
+
+- Developed and tested on Fedora only, as the host that runs Distro Forge.
+- The images are live systems: there is no installer.
+- Booting on physical hardware has been checked by hand on one laptop; the automatic boot test runs in QEMU.
 
 ## 0.1.0 — 2026-12-01
 
