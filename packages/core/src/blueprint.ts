@@ -70,6 +70,7 @@ export const BlueprintSchema = z.object({
     release: z.string().regex(RELEASE_PATTERN, 'release' satisfies FieldErrorCode),
     arch: z.literal('amd64'),
     mirror: z.url({ protocol: /^https?$/, error: 'mirror' satisfies FieldErrorCode }).regex(MIRROR_PATTERN, 'mirror' satisfies FieldErrorCode),
+    nonFreeFirmware: z.boolean().default(false),
   }),
   desktop: DesktopSchema,
   packages: PackagesSchema,
@@ -140,7 +141,7 @@ export function defaultBlueprint(): Blueprint {
   return {
     version: BLUEPRINT_VERSION,
     name: 'Distro Forge',
-    base: { release: DEFAULT_RELEASE, arch: 'amd64', mirror: DEFAULT_MIRROR },
+    base: { release: DEFAULT_RELEASE, arch: 'amd64', mirror: DEFAULT_MIRROR, nonFreeFirmware: true },
     desktop: { environment: 'kde', displayManager: 'sddm' },
     packages: { add: [], remove: [] },
     appearance: { theme: 'Breeze', icons: 'breeze-dark', font: 'Noto Sans', wallpaperColor: '#1e1e2e' },

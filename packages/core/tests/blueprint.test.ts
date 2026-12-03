@@ -41,6 +41,10 @@ describe('defaultBlueprint', () => {
     expect(bp.base.arch).toBe('amd64');
   });
 
+  it('includes non-free firmware, as the Debian live images do, so Wi-Fi and graphics cards work', () => {
+    expect(defaultBlueprint().base.nonFreeFirmware).toBe(true);
+  });
+
   it('returns an independent object on every call', () => {
     const first = defaultBlueprint();
     first.packages.add.push('vim');
@@ -159,6 +163,16 @@ describe('parseBlueprint', () => {
     for (const mirror of ['http://deb.debian.org/debian', 'https://ftp.es.debian.org:443/debian/', 'http://192.168.1.10:3142/debian', 'http://mirror.example/debian-archive/debian']) {
       expect(parseBlueprint(variant((bp) => { bp.base.mirror = mirror; })).ok, mirror).toBe(true);
     }
+  });
+
+  it('reads a blueprint saved before the firmware choice as main only, as it was built then', () => {
+    const saved = variant((b) => { delete (b.base as Partial<Blueprint['base']>).nonFreeFirmware; });
+    const result = parseBlueprint(saved);
+    expect(result.ok && result.value.base.nonFreeFirmware).toBe(false);
+  });
+
+  it('rejects a firmware choice that is not true or false', () => {
+    expect(paths(variant((b) => { (b.base as Record<string, unknown>).nonFreeFirmware = 'yes'; }))).toEqual(['base.nonFreeFirmware']);
   });
 
   it('rejects any version other than 1', () => {

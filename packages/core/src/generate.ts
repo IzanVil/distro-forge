@@ -21,10 +21,15 @@ export function bootParameters(bp: Blueprint): string[] {
   ];
 }
 
+function archiveAreas(bp: Blueprint): [string, string][] {
+  return bp.base.nonFreeFirmware ? [['--archive-areas', 'main non-free-firmware']] : [];
+}
+
 function autoConfig(bp: Blueprint): string {
   const options: [string, string][] = [
     ['--mode', 'debian'],
     ['--distribution', bp.base.release],
+    ...archiveAreas(bp),
     ['--architectures', bp.base.arch],
     ['--binary-images', 'iso-hybrid'],
     ['--debian-installer', 'none'],

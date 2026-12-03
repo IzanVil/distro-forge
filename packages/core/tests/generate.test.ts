@@ -139,6 +139,13 @@ describe('generateTree base tree', () => {
     }
   });
 
+  it('takes firmware from non-free-firmware when the blueprint asks for it, and only main otherwise', () => {
+    const withFirmware = lbConfigArgs(blueprint((b) => { b.base.nonFreeFirmware = true; }));
+    expect(optionValue(withFirmware, '--archive-areas')).toBe('main non-free-firmware');
+    const without = lbConfigArgs(blueprint((b) => { b.base.nonFreeFirmware = false; }));
+    expect(without).not.toContain('--archive-areas');
+  });
+
   it('keeps shell metacharacters in the mirror inert', () => {
     const mirror = "http://deb.example.org/debian/$(touch pwned)'`touch pwned2`";
     const bp = blueprint((b) => { b.base.mirror = mirror; });
