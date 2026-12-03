@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChoiceCards } from '../components/ChoiceCards';
 import { TextField } from '../components/Field';
@@ -7,6 +8,7 @@ import { useBlueprint } from '../state';
 export function Base() {
   const { t } = useTranslation();
   const { blueprint, set } = useBlueprint();
+  const firmwareHint = useId();
   return (
     <div className="form">
       <TextField
@@ -37,6 +39,20 @@ export function Base() {
         value={blueprint.base.mirror}
         onChange={(mirror) => set({ base: { mirror } })}
       />
+      <div className="field">
+        <label className="field-check">
+          <input
+            type="checkbox"
+            checked={blueprint.base.nonFreeFirmware}
+            aria-describedby={firmwareHint}
+            onChange={(event) => set({ base: { nonFreeFirmware: event.target.checked } })}
+          />
+          <span className="field-label">{t('base.firmware.label')}</span>
+        </label>
+        <p id={firmwareHint} className="field-hint field-check-hint">
+          {t('base.firmware.hint')}
+        </p>
+      </div>
       <div className="field">
         <p className="field-label">{t('base.arch.label')}</p>
         <p className="field-hint">{t('base.arch.hint')}</p>

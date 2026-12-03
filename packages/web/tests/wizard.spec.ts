@@ -236,3 +236,14 @@ test('an appearance name Distro Forge has no package for says that its package h
   await icons.fill('Adwaita');
   await expect(icons).toHaveAccessibleDescription(en.appearance.icons.hint);
 });
+
+test('non-free firmware is included by default, can be left out in the Base step, and the review says which', async ({ page }) => {
+  const api = await mockApi(page);
+  await page.goto('/#/step/base');
+  const firmware = page.getByRole('checkbox', { name: en.base.firmware.label });
+  await expect(firmware).toBeChecked();
+  await firmware.uncheck();
+  await expect.poll(() => api.previews.at(-1)?.base.nonFreeFirmware).toBe(false);
+  await page.goto('/#/step/review');
+  await expect(page.locator('dt', { hasText: en.review.rows.firmware }).locator('+ dd')).toHaveText(en.review.firmware.excluded);
+});

@@ -32,6 +32,25 @@
   line-height: 1.45;
 }
 
+.field-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.field-check input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.field-check-hint {
+  padding-left: calc(1.125rem + var(--space-2));
+}
+
 .field-static {
   padding: var(--space-2) 0;
   font-weight: 560;

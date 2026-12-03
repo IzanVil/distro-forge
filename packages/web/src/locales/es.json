@@ -104,6 +104,10 @@
     "mirror": {
       "label": "Mirror",
       "hint": "Los paquetes se descargan de este mirror de Debian. deb.debian.org elige automáticamente un servidor cercano."
+    },
+    "firmware": {
+      "label": "Incluir firmware no libre",
+      "hint": "Muchas tarjetas de Wi-Fi, gráficas y de sonido solo funcionan con firmware que Debian guarda fuera de main. Añade unos 500 MB a la ISO."
     }
   },
   "desktop": {
@@ -314,6 +318,7 @@
       "name": "Nombre",
       "release": "Versión",
       "mirror": "Mirror",
+      "firmware": "Firmware no libre",
       "desktop": "Escritorio",
       "manager": "Inicio de sesión",
       "added": "Se añaden",
@@ -342,7 +347,11 @@
       "unavailable": "No se pudieron comprobar tus elecciones porque el servidor no respondió."
     },
     "failed": "La build no pudo empezar: {{message}}",
-    "lastBuild": "Abrir tu última build"
+    "lastBuild": "Abrir tu última build",
+    "firmware": {
+      "included": "Incluido",
+      "excluded": "No incluido"
+    }
   },
   "builds": {
     "link": "Builds",

@@ -104,6 +104,10 @@
     "mirror": {
       "label": "Mirror",
       "hint": "Packages are downloaded from this Debian mirror. deb.debian.org picks a nearby server automatically."
+    },
+    "firmware": {
+      "label": "Include non-free firmware",
+      "hint": "Many Wi-Fi, graphics and sound cards only work with firmware that Debian keeps outside main. It adds about 500 MB to the ISO."
     }
   },
   "desktop": {
@@ -314,6 +318,7 @@
       "name": "Name",
       "release": "Release",
       "mirror": "Mirror",
+      "firmware": "Non-free firmware",
       "desktop": "Desktop",
       "manager": "Login screen",
       "added": "Added",
@@ -342,7 +347,11 @@
       "unavailable": "Your choices could not be checked because the server did not answer."
     },
     "failed": "The build could not start: {{message}}",
-    "lastBuild": "Open your last build"
+    "lastBuild": "Open your last build",
+    "firmware": {
+      "included": "Included",
+      "excluded": "Not included"
+    }
   },
   "builds": {
     "link": "Builds",

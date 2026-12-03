@@ -48,6 +48,7 @@ function Summary({ bp }: { bp: Blueprint }) {
         [t('review.rows.name'), bp.name],
         [t('review.rows.release'), bp.base.release],
         [t('review.rows.mirror'), <code key="mirror">{bp.base.mirror}</code>],
+        [t('review.rows.firmware'), t(bp.base.nonFreeFirmware ? 'review.firmware.included' : 'review.firmware.excluded')],
       ],
     ],
     [
