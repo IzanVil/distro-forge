@@ -10,6 +10,7 @@ Build your own Debian live ISO from a web page. Pick a desktop, packages, theme 
 
 - **A seven-step wizard**: Base, Desktop, Packages, Appearance, System, Scripts and Review.
 - **Real Debian packages**: the package search reads the Debian archive index of the release you chose and flags names that do not exist before anything is built.
+- **Firmware for real hardware**: the firmware many Wi-Fi, graphics and sound cards need, which Debian keeps outside `main`, is included unless you untick it in the Base step.
 - **Live preview**: every change shows the live-build files Distro Forge will generate.
 - **Builds without root**: live-build runs inside a rootless Podman container, with a package cache shared between builds of the same release.
 - **Automatic boot test**: each ISO is booted in QEMU without a window. The test passes when the live system reaches `multi-user.target` and prints a marker on the serial console.
@@ -82,7 +83,6 @@ Not in version 1:
 - Installing to disk: the images are live systems.
 - Sharing profiles, a gallery or user accounts.
 - A desktop application; Distro Forge runs in your browser.
-- Non-free firmware: the images use only Debian `main`, so they boot in virtual machines and on most PCs, but some Wi-Fi and graphics cards need firmware they do not include.
 
 What each version brings is in [CHANGELOG.md](CHANGELOG.md).
 

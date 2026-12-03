@@ -10,6 +10,7 @@ Crea tu propia ISO live de Debian desde una página web. Elige escritorio, paque
 
 - **Un asistente de siete pasos**: Base, Escritorio, Paquetes, Apariencia, Sistema, Scripts y Revisar.
 - **Paquetes reales de Debian**: el buscador lee el índice del archivo de Debian de la versión que elijas y marca los nombres que no existen antes de construir nada.
+- **Firmware para hardware real**: el firmware que necesitan muchas tarjetas de Wi-Fi, gráficas y de sonido, que Debian guarda fuera de `main`, va incluido salvo que lo desmarques en el paso Base.
 - **Vista previa en vivo**: cada cambio muestra los ficheros de live-build que Distro Forge va a generar.
 - **Construye sin root**: live-build se ejecuta en un contenedor de Podman sin root, con una caché de paquetes compartida entre las builds de la misma versión.
 - **Prueba de arranque automática**: cada ISO se arranca en QEMU sin ventana. La prueba pasa cuando el sistema live llega a `multi-user.target` y escribe una marca en la consola serie.
@@ -82,7 +83,6 @@ No entra en la versión 1:
 - Instalar en disco: las imágenes son sistemas live.
 - Compartir perfiles, una galería o cuentas de usuario.
 - Una aplicación de escritorio; Distro Forge funciona en tu navegador.
-- Firmware no libre: las imágenes solo usan `main` de Debian, así que arrancan en máquinas virtuales y en la mayoría de PC, pero algunas tarjetas Wi-Fi y gráficas necesitan firmware que no incluyen.
 
 Lo que trae cada versión está en [CHANGELOG.md](CHANGELOG.md), en inglés.
 

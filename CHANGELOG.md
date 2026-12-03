@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Non-free firmware from Debian's `non-free-firmware` area, for the Wi-Fi, graphics and sound cards that need it. It is ticked by default in the Base step, as in Debian's own live images, and adds about 500 MB to the ISO. Builds made before this version are retried with `main` only, as they were built.
+
 ## 0.1.0 — 2026-12-01
 
 The first version.
