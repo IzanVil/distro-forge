@@ -23,6 +23,7 @@ function PackageList({ target }: { target: Target }) {
         label={t(`packages.${target}.search`)}
         placeholder={t(`packages.${target}.placeholder`)}
         release={blueprint.base.release}
+        nonFreeFirmware={blueprint.base.nonFreeFirmware}
         selected={names}
         onPick={(name) => update([...names, name])}
       />

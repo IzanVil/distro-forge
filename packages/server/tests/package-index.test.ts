@@ -329,6 +329,19 @@ describe('PackageIndexes', () => {
     expect(cacheFiles(cacheDir).sort()).toEqual(['Packages-forky-amd64.gz', 'Packages-trixie-amd64.gz']);
   });
 
+  it('keeps the non-free-firmware index of a release apart from its main index', async () => {
+    const cacheDir = tempDir();
+    const fetched = fakeFetch(gzipSync('Package: firmware-iwlwifi\nDescription: Binary firmware for Intel Wireless cards\n'));
+    const indexes = new PackageIndexes({ cacheDir, mirror: MIRROR, fetchImpl: fetched.impl });
+    const firmware = indexes.forRelease('trixie', 'non-free-firmware');
+    expect(indexes.forRelease('trixie', 'non-free-firmware')).toBe(firmware);
+    expect(indexes.forRelease('trixie')).not.toBe(firmware);
+    await firmware.refresh();
+    expect(fetched.calls.map((call) => call.url)).toEqual([`${MIRROR}/dists/trixie/non-free-firmware/binary-amd64/Packages.gz`]);
+    expect(cacheFiles(cacheDir)).toEqual(['Packages-trixie-non-free-firmware-amd64.gz']);
+    expect(firmware.unknownPackages(['firmware-iwlwifi', 'vim'])).toEqual(['vim']);
+  });
+
   it('downloads from the official Debian mirror unless told otherwise', async () => {
     const fetched = fakeFetch(FIXTURE);
     await new PackageIndexes({ cacheDir: tempDir(), fetchImpl: fetched.impl }).forRelease('bookworm').refresh();

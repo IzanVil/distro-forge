@@ -7,7 +7,7 @@ export const FIELD_ERROR_MESSAGES = {
   displayManagerWithoutDesktop: 'Without a desktop environment the display manager must be "none"',
   packageName: 'Must be a valid Debian package name (lowercase letters, digits, + - .)',
   packageAddedAndRemoved: 'Package "{{name}}" cannot be both added and removed',
-  packageUnknown: 'Package "{{name}}" does not exist in Debian {{release}} (main)',
+  packageUnknown: 'Package "{{name}}" does not exist in Debian {{release}} ({{areas}})',
   packageVirtual: 'Package "{{name}}" is virtual, provided by {{providers}}; use one of those packages instead',
   packageEssential: 'Package "{{name}}" is essential to Debian and cannot be removed',
   appearanceName: 'Use letters, digits, spaces and . _ + - (up to 64 characters)',

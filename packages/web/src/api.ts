@@ -119,8 +119,8 @@ export const api = {
     }
   },
   preview: (bp: Blueprint): Promise<Record<string, string>> => request('POST', '/api/blueprint/preview', bp),
-  searchPackages: (q: string, release: string): Promise<PackageInfo[]> =>
-    request('GET', `/api/packages?q=${encodeURIComponent(q)}&release=${encodeURIComponent(release)}`),
+  searchPackages: (q: string, release: string, nonFreeFirmware: boolean): Promise<PackageInfo[]> =>
+    request('GET', `/api/packages?q=${encodeURIComponent(q)}&release=${encodeURIComponent(release)}${nonFreeFirmware ? '&nonFreeFirmware=true' : ''}`),
   createBuild: (bp: Blueprint): Promise<Job> => request('POST', '/api/builds', bp),
   getBuild: (id: string): Promise<Job> => request('GET', buildPath(id)),
   listBuilds: (): Promise<Job[]> => request('GET', '/api/builds'),

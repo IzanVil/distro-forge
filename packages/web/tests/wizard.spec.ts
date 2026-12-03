@@ -96,10 +96,10 @@ test('both package searches look in the release chosen in the Base step', async 
   await page.goto('/#/step/packages');
   await page.getByRole('combobox', { name: en.packages.add.search }).fill('htop');
   await expect(page.getByRole('option', { name: /^htop\s/ })).toBeVisible();
-  expect(api.searches.at(-1)).toEqual({ q: 'htop', release: 'forky' });
+  expect(api.searches.at(-1)).toEqual({ q: 'htop', release: 'forky', nonFreeFirmware: 'true' });
   await page.getByRole('combobox', { name: en.packages.remove.search }).fill('nano');
   await expect(page.getByRole('option', { name: /^nano\s/ })).toBeVisible();
-  expect(api.searches.at(-1)).toEqual({ q: 'nano', release: 'forky' });
+  expect(api.searches.at(-1)).toEqual({ q: 'nano', release: 'forky', nonFreeFirmware: 'true' });
 });
 
 test('keyboard: arrows pick a result and Enter adds it', async ({ page }) => {
@@ -126,7 +126,7 @@ test('a package that does not exist is flagged with the server message', async (
   await search.fill('htopp');
   await page.getByRole('option', { name: en.packages.search.addAnyway.replace('{{name}}', 'htopp') }).click();
 
-  await expect(page.getByText('Package "htopp" does not exist in Debian trixie (main)')).toBeVisible();
+  await expect(page.getByText('Package "htopp" does not exist in Debian trixie (main, non-free-firmware)')).toBeVisible();
   await expect(page.getByRole('navigation', { name: en.wizard.steps }).getByRole('link', { name: new RegExp(`${en.steps.packages.nav}.*${en.wizard.hasErrors}`) })).toBeVisible();
 });
 
@@ -144,7 +144,7 @@ test('in Spanish, field errors are shown in Spanish', async ({ page }) => {
   await page.goto('/#/step/packages');
   await page.getByRole('combobox', { name: es.packages.add.search }).fill('htopp');
   await page.getByRole('option', { name: es.packages.search.addAnyway.replace('{{name}}', 'htopp') }).click();
-  await expect(page.getByText('El paquete "htopp" no existe en Debian trixie (main)')).toBeVisible();
+  await expect(page.getByText('El paquete "htopp" no existe en Debian trixie (main, non-free-firmware)')).toBeVisible();
 });
 
 test('the same package in add and remove shows the error on the Packages step', async ({ page }) => {
@@ -246,4 +246,19 @@ test('non-free firmware is included by default, can be left out in the Base step
   await expect.poll(() => api.previews.at(-1)?.base.nonFreeFirmware).toBe(false);
   await page.goto('/#/step/review');
   await expect(page.locator('dt', { hasText: en.review.rows.firmware }).locator('+ dd')).toHaveText(en.review.firmware.excluded);
+});
+
+test('the package search looks in non-free-firmware only while the image includes it', async ({ page }) => {
+  const api = await mockApi(page);
+  await seedDraft(page, draft((bp) => (bp.base.nonFreeFirmware = false)));
+  await page.goto('/#/step/packages');
+  await page.getByRole('combobox', { name: en.packages.add.search }).fill('htop');
+  await expect(page.getByRole('option', { name: /^htop\s/ })).toBeVisible();
+  expect(api.searches.at(-1)).toEqual({ q: 'htop', release: 'trixie', nonFreeFirmware: null });
+  await page.goto('/#/step/base');
+  await page.getByRole('checkbox', { name: en.base.firmware.label }).check();
+  await page.goto('/#/step/packages');
+  await page.getByRole('combobox', { name: en.packages.add.search }).fill('htop');
+  await expect(page.getByRole('option', { name: /^htop\s/ })).toBeVisible();
+  expect(api.searches.at(-1)).toEqual({ q: 'htop', release: 'trixie', nonFreeFirmware: 'true' });
 });

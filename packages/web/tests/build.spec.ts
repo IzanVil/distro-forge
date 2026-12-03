@@ -243,7 +243,7 @@ test('review summarises the blueprint and Build ISO opens the progress page', as
 
 test('a build the server rejects lists the errors with a link to the step that fixes them', async ({ page }) => {
   await mockApi(page, {
-    rejectBuild: [fieldError('packages.add[0]', 'packageUnknown', { name: 'htop', release: 'trixie' })],
+    rejectBuild: [fieldError('packages.add[0]', 'packageUnknown', { name: 'htop', release: 'trixie', areas: 'main' })],
   });
   await page.goto('/#/step/review');
   await page.getByRole('button', { name: en.review.build }).click();

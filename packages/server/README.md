@@ -39,7 +39,7 @@ Every request must be addressed to `localhost`, `127.0.0.1` or `[::1]`, a reques
 |---|---|
 | `POST /api/blueprint/validate` | `200 { errors: [] }`, or `400 { errors: FieldError[] }` with schema errors, packages missing from the Debian index of the Blueprint's release (`packageUnknown`, with `name` and `release`), virtual names apt cannot use (`packageVirtual`, with `name` and up to six `providers`: adding one that several packages provide makes apt refuse to choose, and removing any virtual name removes nothing), packages apt will not remove because they are `Essential` or `Protected` (`packageEssential`, with `name`) and ShellCheck errors in first-boot scripts (`scriptCheck`, with `line`, `message` and `check`). `503` when the index or ShellCheck is not available. |
 | `POST /api/blueprint/preview` | `200 { [path]: content }` from `generateTree`, or `400 { errors }`. |
-| `GET /api/packages?q=&release=&limit=` | Up to `limit` (default 50, at most 200) `{ name, description, sizeKb }` from Debian `main` of `release` (default trixie). `400` for an invalid release, `503` when the index cannot be downloaded. |
+| `GET /api/packages?q=&release=&limit=&nonFreeFirmware=` | Up to `limit` (default 50, at most 200) `{ name, description, sizeKb }` from Debian `main` of `release` (default trixie), and from `non-free-firmware` too when `nonFreeFirmware=true`. `400` for an invalid release, `503` when the index cannot be downloaded. |
 | `POST /api/builds` | Validates like `/validate`, then `201 Job` (state `queued`). |
 | `GET /api/builds` | All builds, newest first. |
 | `GET /api/builds/:id` | `Job`, or `404`. |
@@ -66,6 +66,7 @@ The events socket first replays the stored log as `{ type: 'log', line, seq }` w
   jobs/<id>/out/boot/         serial.log and, when the boot test times out, screenshot.png
   cache/<release>-<arch>-<hash>/   live-build cache, one per release, architecture and mirror
   package-index/Packages-<release>-amd64.gz   Debian index, refreshed after 24 hours, or at once when it cannot be read
+  package-index/Packages-<release>-non-free-firmware-amd64.gz   the same for non-free-firmware
 ```
 
 Files under `work/` can belong to Podman's user namespace; `DELETE /api/builds/:id` removes a build, or by hand `podman unshare rm -rf <dataDir>/jobs/<id>`.
@@ -77,7 +78,7 @@ Files under `work/` can belong to Podman's user namespace; `DELETE /api/builds/:
 | `createApp(deps)` | The Fastify app without listening, for tests and custom wiring. |
 | `JobStore` | Builds on disk; `recoverInterrupted()` marks running builds interrupted and stops their containers `distro-forge-build-<id>`, never those of other data directories. |
 | `JobRunner` | One build at a time: `enqueue`, `cancel`, `subscribe`, `whenIdle`, and `stop()` for shutdown. |
-| `PackageIndexes` | One `PackageIndex` per release: downloads `dists/<release>/main/binary-amd64/Packages.gz` from the official mirror, retries after 5 minutes when it fails. |
+| `PackageIndexes` | One `PackageIndex` per release and archive area: downloads `dists/<release>/<area>/binary-amd64/Packages.gz` from the official mirror, retries after 5 minutes when it fails. Packages are checked against `main`, and against `non-free-firmware` too when the Blueprint includes non-free firmware. |
 | `runDoctor`, `validateScripts`, `buildCacheDir`, `resolveDataDir`, `lockDataDir`, `portFromEnv` | The pieces above, usable on their own. |
 
 ## Tests

@@ -37,7 +37,7 @@ const ONE_PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 export interface MockApi {
   validations: Blueprint[];
   previews: Blueprint[];
-  searches: { q: string; release: string | null }[];
+  searches: { q: string; release: string | null; nonFreeFirmware: string | null }[];
   builds: Blueprint[];
   cancels: string[];
   deletes: string[];
@@ -54,7 +54,7 @@ function serverErrors(input: unknown): FieldError[] {
     names.flatMap((name, i) =>
       known.has(name)
         ? []
-        : [fieldError(`packages.${field}[${i}]`, 'packageUnknown', { name, release: parsed.value.base.release })],
+        : [fieldError(`packages.${field}[${i}]`, 'packageUnknown', { name, release: parsed.value.base.release, areas: parsed.value.base.nonFreeFirmware ? 'main, non-free-firmware' : 'main' })],
     );
   return [...missing(add, 'add'), ...missing(remove, 'remove')];
 }
@@ -101,7 +101,7 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
     }
     if (path === '/api/packages') {
       const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-      calls.searches.push({ q, release: url.searchParams.get('release') });
+      calls.searches.push({ q, release: url.searchParams.get('release'), nonFreeFirmware: url.searchParams.get('nonFreeFirmware') });
       const found = PACKAGES.filter((p) => p.name.includes(q) || p.description.toLowerCase().includes(q));
       found.sort((a, b) => Number(b.name === q) - Number(a.name === q) || a.name.localeCompare(b.name));
       return route.fulfill({ json: found });

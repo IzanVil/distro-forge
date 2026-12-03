@@ -20,12 +20,14 @@ export function PackageSearch({
   label,
   placeholder,
   release,
+  nonFreeFirmware,
   selected,
   onPick,
 }: {
   label: string;
   placeholder: string;
   release: string;
+  nonFreeFirmware: boolean;
   selected: readonly string[];
   onPick: (name: string) => void;
 }) {
@@ -46,7 +48,7 @@ export function PackageSearch({
     }
     setSearch({ status: 'loading' });
     const timer = setTimeout(() => {
-      api.searchPackages(trimmed, release).then(
+      api.searchPackages(trimmed, release, nonFreeFirmware).then(
         (results) => {
           if (ticket === latest.current) setSearch({ status: 'done', results });
         },
@@ -56,7 +58,7 @@ export function PackageSearch({
       );
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [trimmed, release]);
+  }, [trimmed, release, nonFreeFirmware]);
 
   const results = search.status === 'done' ? search.results : [];
   const manual =

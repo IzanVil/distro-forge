@@ -72,6 +72,23 @@ function releaseFetch(byRelease: Record<string, string>) {
   return { impl, calls };
 }
 
+function componentFetch(byComponent: Record<string, string>) {
+  const calls: string[] = [];
+  const impl = (async (input: string | URL | Request) => {
+    const url = String(input);
+    calls.push(url);
+    const content = byComponent[/\/dists\/[^/]+\/([^/]+)\//.exec(url)?.[1] ?? ''];
+    if (content === undefined) return new Response('', { status: 404, statusText: 'Not Found' });
+    return new Response(new Uint8Array(gzipSync(content)));
+  }) as typeof fetch;
+  return { impl, calls };
+}
+
+const FIRMWARE_ARCHIVE = {
+  main: 'Package: vim\nDescription: Vi IMproved - enhanced vi editor\n\nPackage: wireless-tools\nDescription: Tools for manipulating Linux Wireless Extensions\n\n',
+  'non-free-firmware': 'Package: firmware-iwlwifi\nDescription: Binary firmware for Intel Wireless cards\n\nPackage: firmware-nvidia-graphics\nDescription: Binary firmware for Nvidia GPUs\n\n',
+};
+
 const offlineFetch = (async () => {
   throw new TypeError('fetch failed');
 }) as typeof fetch;
@@ -257,6 +274,54 @@ describe('GET /api/packages', () => {
   });
 });
 
+describe('packages from non-free-firmware', () => {
+  it('accepts adding and removing firmware packages when the blueprint includes non-free firmware', async () => {
+    const fetched = componentFetch(FIRMWARE_ARCHIVE);
+    const { app } = setup({ fetchImpl: fetched.impl });
+    const res = await post(app, '/api/blueprint/validate', blueprint((bp) => {
+      bp.base.nonFreeFirmware = true;
+      bp.packages.add = ['firmware-iwlwifi', 'vim'];
+      bp.packages.remove = ['firmware-nvidia-graphics'];
+    }));
+    expect(res.json()).toEqual({ errors: [] });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('refuses firmware packages without non-free firmware, naming the areas it looked in', async () => {
+    const fetched = componentFetch(FIRMWARE_ARCHIVE);
+    const { app } = setup({ fetchImpl: fetched.impl });
+    const res = await post(app, '/api/blueprint/validate', blueprint((bp) => {
+      bp.base.nonFreeFirmware = false;
+      bp.packages.add = ['firmware-iwlwifi'];
+    }));
+    expect(res.json()).toEqual({
+      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "firmware-iwlwifi" does not exist in Debian trixie (main)', params: { name: 'firmware-iwlwifi', release: 'trixie', areas: 'main' } }],
+    });
+    expect(fetched.calls).toEqual(['http://mirror.test/debian/dists/trixie/main/binary-amd64/Packages.gz']);
+  });
+
+  it('names both areas when a package is in neither', async () => {
+    const { app } = setup({ fetchImpl: componentFetch(FIRMWARE_ARCHIVE).impl });
+    const res = await post(app, '/api/blueprint/validate', blueprint((bp) => {
+      bp.base.nonFreeFirmware = true;
+      bp.packages.add = ['vimm'];
+    }));
+    expect(res.json().errors).toEqual([
+      { path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "vimm" does not exist in Debian trixie (main, non-free-firmware)', params: { name: 'vimm', release: 'trixie', areas: 'main, non-free-firmware' } },
+    ]);
+  });
+
+  it('searches non-free-firmware too when asked, ranking every match together', async () => {
+    const fetched = componentFetch(FIRMWARE_ARCHIVE);
+    const { app } = setup({ fetchImpl: fetched.impl });
+    const names = async (url: string) => (await get(app, url)).json().map((pkg: { name: string }) => pkg.name);
+    expect(await names('/api/packages?q=wireless')).toEqual(['wireless-tools']);
+    expect(fetched.calls).toEqual(['http://mirror.test/debian/dists/trixie/main/binary-amd64/Packages.gz']);
+    expect(await names('/api/packages?q=wireless&nonFreeFirmware=true')).toEqual(['wireless-tools', 'firmware-iwlwifi']);
+    expect(await names('/api/packages?q=firmware-iwlwifi&nonFreeFirmware=true')).toEqual(['firmware-iwlwifi']);
+  });
+});
+
 describe('POST /api/builds', () => {
   it('creates a job, answers 201 and runs it', async () => {
     const { app, store, runner } = setup();
@@ -282,7 +347,7 @@ describe('POST /api/builds', () => {
     const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['vim', 'vimm'])));
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
-      errors: [{ path: 'packages.add[1]', code: 'packageUnknown', message: 'Package "vimm" does not exist in Debian trixie (main)', params: { name: 'vimm', release: 'trixie' } }],
+      errors: [{ path: 'packages.add[1]', code: 'packageUnknown', message: 'Package "vimm" does not exist in Debian trixie (main, non-free-firmware)', params: { name: 'vimm', release: 'trixie', areas: 'main, non-free-firmware' } }],
     });
     expect(await store.list()).toEqual([]);
   });
@@ -356,9 +421,9 @@ describe('POST /api/builds', () => {
     const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['vimm'])));
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
-      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: `Package "vimm" does not exist in Debian ${release} (main)`, params: { name: 'vimm', release } }],
+      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: `Package "vimm" does not exist in Debian ${release} (main, non-free-firmware)`, params: { name: 'vimm', release, areas: 'main, non-free-firmware' } }],
     });
-    expect(fetched.calls).toEqual([`${mirror}/dists/${release}/main/binary-amd64/Packages.gz`]);
+    expect(fetched.calls).toEqual([`${mirror}/dists/${release}/main/binary-amd64/Packages.gz`, `${mirror}/dists/${release}/non-free-firmware/binary-amd64/Packages.gz`]);
     expect(await store.list()).toEqual([]);
   });
 
@@ -369,12 +434,13 @@ describe('POST /api/builds', () => {
       '/api/builds',
       blueprint((bp) => {
         bp.base.release = 'forky';
+        bp.base.nonFreeFirmware = false;
         bp.packages.add = ['vimm'];
       }),
     );
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
-      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "vimm" does not exist in Debian forky (main)', params: { name: 'vimm', release: 'forky' } }],
+      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "vimm" does not exist in Debian forky (main)', params: { name: 'vimm', release: 'forky', areas: 'main' } }],
     });
     expect(fetchCalls).toEqual(['http://mirror.test/debian/dists/forky/main/binary-amd64/Packages.gz']);
     expect(await store.list()).toEqual([]);
@@ -392,16 +458,17 @@ describe('POST /api/builds', () => {
         '/api/blueprint/validate',
         blueprint((bp) => {
           bp.base.release = release;
+          bp.base.nonFreeFirmware = false;
           bp.packages.add = add;
         }),
       );
     expect((await check('trixie', ['vim'])).json()).toEqual({ errors: [] });
     expect((await check('forky', ['forky-only'])).json()).toEqual({ errors: [] });
     expect((await check('forky', ['vim'])).json()).toEqual({
-      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "vim" does not exist in Debian forky (main)', params: { name: 'vim', release: 'forky' } }],
+      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "vim" does not exist in Debian forky (main)', params: { name: 'vim', release: 'forky', areas: 'main' } }],
     });
     expect((await check('trixie', ['forky-only'])).json()).toEqual({
-      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "forky-only" does not exist in Debian trixie (main)', params: { name: 'forky-only', release: 'trixie' } }],
+      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "forky-only" does not exist in Debian trixie (main)', params: { name: 'forky-only', release: 'trixie', areas: 'main' } }],
     });
     expect(fetched.calls).toEqual([
       'http://mirror.test/debian/dists/trixie/main/binary-amd64/Packages.gz',

@@ -15,7 +15,7 @@ import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import type { runDoctor } from './doctor.js';
-import type { PackageIndexes } from './package-index.js';
+import { searchIndexes, type PackageIndex, type PackageIndexes } from './package-index.js';
 import type { JobEvent, JobRunner } from './runner.js';
 import type { validateScripts } from './scripts-check.js';
 import type { Job, JobState, JobStore } from './store.js';
@@ -77,20 +77,30 @@ function providerList(providers: string[]): string {
   return providers.length > MAX_PROVIDERS_SHOWN ? `${shown}, …` : shown;
 }
 
-async function packageErrors(indexes: PackageIndexes, bp: Blueprint): Promise<FieldError[]> {
-  const { add, remove } = bp.packages;
-  if (add.length + remove.length === 0) return [];
-  const index = indexes.forRelease(bp.base.release);
+function archiveIndexes(indexes: PackageIndexes, release: string, nonFreeFirmware: boolean): { main: PackageIndex; all: PackageIndex[] } {
+  const main = indexes.forRelease(release);
+  return { main, all: nonFreeFirmware ? [main, indexes.forRelease(release, 'non-free-firmware')] : [main] };
+}
+
+async function refreshAll(indexes: PackageIndex[]): Promise<void> {
   try {
-    await index.refresh();
+    await Promise.all(indexes.map((index) => index.refresh()));
   } catch (error) {
     throw new Unavailable(`The Debian package index is not available: ${message(error)}`);
   }
-  const unknown = new Set(index.unknownPackages([...add, ...remove]));
+}
+
+async function packageErrors(indexes: PackageIndexes, bp: Blueprint): Promise<FieldError[]> {
+  const { add, remove } = bp.packages;
+  if (add.length + remove.length === 0) return [];
+  const { main: index, all: areas } = archiveIndexes(indexes, bp.base.release, bp.base.nonFreeFirmware);
+  await refreshAll(areas);
+  const unknown = new Set(areas.reduce((names, area) => area.unknownPackages(names), [...add, ...remove]));
+  const areaNames = areas.map((area) => area.component).join(', ');
   const errorsFor = (names: string[], field: 'add' | 'remove', minProviders: number): FieldError[] =>
     names.flatMap((name, i) => {
       const path = `packages.${field}[${i}]`;
-      if (unknown.has(name)) return [fieldError(path, 'packageUnknown', { name, release: bp.base.release })];
+      if (unknown.has(name)) return [fieldError(path, 'packageUnknown', { name, release: bp.base.release, areas: areaNames })];
       if (field === 'remove' && index.isEssential(name)) return [fieldError(path, 'packageEssential', { name })];
       const providers = index.providersOf(name);
       if (providers === undefined || providers.length < minProviders) return [];
@@ -177,20 +187,16 @@ export function createApp(deps: AppDeps): FastifyInstance {
       return result.ok ? Object.fromEntries(generateTree(result.value)) : reply.code(400).send({ errors: result.errors });
     });
 
-    api.get<{ Querystring: { q?: string; limit?: string; release?: string } }>('/api/packages', async (request, reply) => {
+    api.get<{ Querystring: { q?: string; limit?: string; release?: string; nonFreeFirmware?: string } }>('/api/packages', async (request, reply) => {
       const q = request.query.q ?? '';
       const release = request.query.release ?? DEFAULT_RELEASE;
       if (!RELEASE_PATTERN.test(release)) return reply.code(400).send({ error: 'release must be a Debian release name such as "trixie"' });
       if (q.trim() === '') return [];
       const requested = Number.parseInt(request.query.limit ?? '', 10);
       const limit = Number.isNaN(requested) ? DEFAULT_SEARCH_LIMIT : Math.min(Math.max(requested, 1), MAX_SEARCH_LIMIT);
-      const index = deps.indexes.forRelease(release);
-      try {
-        await index.refresh();
-      } catch (error) {
-        throw new Unavailable(`The Debian package index is not available: ${message(error)}`);
-      }
-      return index.search(q, limit);
+      const { all: areas } = archiveIndexes(deps.indexes, release, request.query.nonFreeFirmware === 'true');
+      await refreshAll(areas);
+      return searchIndexes(areas, q, limit);
     });
 
     api.post('/api/builds', async (request, reply) => {

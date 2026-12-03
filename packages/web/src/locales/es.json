@@ -445,7 +445,7 @@
     "displayManagerWithoutDesktop": "Sin entorno de escritorio no puede haber pantalla de inicio de sesión (tiene que ser \"none\")",
     "packageName": "Tiene que ser un nombre de paquete de Debian válido (minúsculas, dígitos, + - .)",
     "packageAddedAndRemoved": "El paquete \"{{name}}\" no puede estar a la vez entre los que se añaden y los que se quitan",
-    "packageUnknown": "El paquete \"{{name}}\" no existe en Debian {{release}} (main)",
+    "packageUnknown": "El paquete \"{{name}}\" no existe en Debian {{release}} ({{areas}})",
     "packageVirtual": "El paquete \"{{name}}\" es virtual: lo proporcionan {{providers}}. Usa uno de esos paquetes",
     "packageEssential": "El paquete \"{{name}}\" es imprescindible en Debian y no se puede quitar",
     "appearanceName": "Usa letras, dígitos, espacios y . _ + - (hasta 64 caracteres)",

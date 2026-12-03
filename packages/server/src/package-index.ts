@@ -15,6 +15,7 @@ export interface PackageIndexOptions {
   cacheDir: string;
   mirror?: string;
   release?: string;
+  component?: string;
   fetchImpl?: typeof fetch;
   now?: () => number;
 }
@@ -111,8 +112,19 @@ function parsePackages(content: string): Parsed {
   return { entries, packages, providers, essential };
 }
 
+export function searchIndexes(indexes: PackageIndex[], q: string, limit = DEFAULT_LIMIT): PackageInfo[] {
+  const query = q.trim().toLowerCase();
+  if (query === '' || limit <= 0) return [];
+  const terms = query.split(/\s+/);
+  const buckets: PackageInfo[][] = [[], [], [], []];
+  for (const index of indexes) index.ranked(query, terms).forEach((found, rank) => buckets[rank]?.push(...found));
+  const byName = (a: PackageInfo, b: PackageInfo): number => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  return buckets.flatMap((bucket) => (indexes.length > 1 ? bucket.sort(byName) : bucket)).slice(0, limit);
+}
+
 export class PackageIndex {
   readonly release: string;
+  readonly component: string;
   private readonly cacheDir: string;
   private readonly url: string;
   private readonly fetchImpl: typeof fetch;
@@ -124,9 +136,10 @@ export class PackageIndex {
 
   constructor(opts: PackageIndexOptions) {
     this.release = opts.release ?? DEFAULT_RELEASE;
+    this.component = opts.component ?? 'main';
     this.cacheDir = opts.cacheDir;
     const mirror = (opts.mirror ?? DEFAULT_MIRROR).replace(/\/+$/, '');
-    this.url = `${mirror}/dists/${this.release}/main/binary-amd64/Packages.gz`;
+    this.url = `${mirror}/dists/${this.release}/${this.component}/binary-amd64/Packages.gz`;
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.now = opts.now ?? Date.now;
   }
@@ -139,9 +152,11 @@ export class PackageIndex {
   }
 
   search(q: string, limit = DEFAULT_LIMIT): PackageInfo[] {
-    const query = q.trim().toLowerCase();
-    if (query === '' || limit <= 0 || this.data === undefined) return [];
-    const terms = query.split(/\s+/);
+    return searchIndexes([this], q, limit);
+  }
+
+  ranked(query: string, terms: string[]): PackageInfo[][] {
+    if (this.data === undefined) return [];
     const exact: PackageInfo[] = [];
     const prefix: PackageInfo[] = [];
     const inName: PackageInfo[] = [];
@@ -152,7 +167,7 @@ export class PackageIndex {
       else if (info.name.includes(query)) inName.push(info);
       else if (terms.every((term) => text.includes(term))) inDescription.push(info);
     }
-    return [...exact, ...prefix, ...inName, ...inDescription].slice(0, limit);
+    return [exact, prefix, inName, inDescription];
   }
 
   unknownPackages(names: string[]): string[] {
@@ -176,7 +191,8 @@ export class PackageIndex {
   }
 
   private get cacheFile(): string {
-    return join(this.cacheDir, `Packages-${this.release}-amd64.gz`);
+    const component = this.component === 'main' ? '' : `-${this.component}`;
+    return join(this.cacheDir, `Packages-${this.release}${component}-amd64.gz`);
   }
 
   private fresh(time: number): boolean {
@@ -250,18 +266,19 @@ export class PackageIndex {
 }
 
 export class PackageIndexes {
-  private readonly opts: Omit<PackageIndexOptions, 'release'>;
-  private readonly byRelease = new Map<string, PackageIndex>();
+  private readonly opts: Omit<PackageIndexOptions, 'release' | 'component'>;
+  private readonly byKey = new Map<string, PackageIndex>();
 
-  constructor(opts: Omit<PackageIndexOptions, 'release'>) {
+  constructor(opts: Omit<PackageIndexOptions, 'release' | 'component'>) {
     this.opts = opts;
   }
 
-  forRelease(release: string): PackageIndex {
-    let index = this.byRelease.get(release);
+  forRelease(release: string, component = 'main'): PackageIndex {
+    const key = `${release} ${component}`;
+    let index = this.byKey.get(key);
     if (index === undefined) {
-      index = new PackageIndex({ ...this.opts, release });
-      this.byRelease.set(release, index);
+      index = new PackageIndex({ ...this.opts, release, component });
+      this.byKey.set(key, index);
     }
     return index;
   }

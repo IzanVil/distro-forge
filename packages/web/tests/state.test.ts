@@ -103,7 +103,7 @@ describe('validation errors', () => {
   it('shows each error in the current language and follows a language change', async () => {
     const { result } = setup(async () => []);
     await waitFor(() => expect(result.current.validation).toBe('valid'));
-    act(() => result.current.showErrors([fieldError('system.hostname', 'hostname'), fieldError('packages.add[0]', 'packageUnknown', { name: 'htopp', release: 'trixie' })]));
+    act(() => result.current.showErrors([fieldError('system.hostname', 'hostname'), fieldError('packages.add[0]', 'packageUnknown', { name: 'htopp', release: 'trixie', areas: 'main' })]));
     expect(result.current.errors).toEqual({
       'system.hostname': 'Use lowercase letters, digits and hyphens, dot-separated, up to 63 characters',
       'packages.add[0]': 'Package "htopp" does not exist in Debian trixie (main)',
@@ -175,7 +175,7 @@ describe('validation errors', () => {
 
   it('shows errors handed to it, for example by a rejected build', () => {
     const { result } = setup(() => new Promise(() => {}));
-    act(() => result.current.showErrors([fieldError('packages.add[0]', 'packageUnknown', { name: 'htopp', release: 'trixie' })]));
+    act(() => result.current.showErrors([fieldError('packages.add[0]', 'packageUnknown', { name: 'htopp', release: 'trixie', areas: 'main' })]));
     expect(result.current.errors).toEqual({ 'packages.add[0]': 'Package "htopp" does not exist in Debian trixie (main)' });
     expect(result.current.validation).toBe('invalid');
   });
