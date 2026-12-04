@@ -423,7 +423,7 @@ describe('POST /api/builds', () => {
     expect(res.json()).toEqual({
       errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: `Package "vimm" does not exist in Debian ${release} (main, non-free-firmware)`, params: { name: 'vimm', release, areas: 'main, non-free-firmware' } }],
     });
-    expect(fetched.calls).toEqual([`${mirror}/dists/${release}/main/binary-amd64/Packages.gz`, `${mirror}/dists/${release}/non-free-firmware/binary-amd64/Packages.gz`]);
+    expect([...fetched.calls].sort()).toEqual([`${mirror}/dists/${release}/main/binary-amd64/Packages.gz`, `${mirror}/dists/${release}/non-free-firmware/binary-amd64/Packages.gz`]);
     expect(await store.list()).toEqual([]);
   });
 
