@@ -95,6 +95,25 @@ describe('runDoctor', () => {
     for (const check of Object.values(checks)) expect(check.hint ?? '').not.toMatch(/dnf/);
   });
 
+  it.each([
+    ['Ubuntu', 'ID=ubuntu\nID_LIKE=debian\n', ['sudo apt install podman'], ['sudo apt install qemu-system-x86'], ['sudo apt install shellcheck']],
+    ['Fedora', 'ID=fedora\n', ['sudo dnf install podman'], ['sudo dnf install qemu-system-x86'], ['sudo dnf install ShellCheck']],
+  ])('lists the commands to copy on %s, apart from the hint', async (_name, osRelease, podman, qemu, shellcheck) => {
+    const dataDir = tempDir();
+    const checks = byId(await runDoctor(fakeRun(missing(dataDir, { code: 0, out: osRelease })).run, { dataDir }));
+    expect(checks.podman?.commands).toEqual(podman);
+    expect(checks.qemu?.commands).toEqual(qemu);
+    expect(checks.shellcheck?.commands).toEqual(shellcheck);
+  });
+
+  it.each(failures)('gives %s commands that its hint names', async (id, failure) => {
+    const dataDir = tempDir();
+    const [key, reply] = failure(dataDir);
+    const check = byId(await runDoctor(fakeRun({ ...healthy(dataDir), [key]: reply }).run, { dataDir }))[id];
+    expect(check?.commands?.length).toBeGreaterThan(0);
+    for (const command of check?.commands ?? []) expect(check?.hint).toContain(command);
+  });
+
   it('tells Ubuntu users that 24.04 only offers QEMU 8.2 and 26.04 a recent enough one', async () => {
     const dataDir = tempDir();
     const ubuntu = { code: 0, out: 'NAME="Ubuntu"\nVERSION_ID="24.04"\nID=ubuntu\nID_LIKE=debian\n' };
