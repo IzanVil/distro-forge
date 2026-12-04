@@ -51,11 +51,11 @@ Distro Forge solo escucha en 127.0.0.1 y solo responde a páginas dirigidas a es
 
 ### Cuánto tarda una build
 
-Una imagen mínima sin escritorio tardó casi 8 minutos la primera vez (con la caché vacía) y menos de 5 minutos las siguientes, prueba de arranque incluida, en un Fedora con KVM. La imagen KDE por defecto tardó 20 minutos con la caché ya llena, da una ISO de 2,2 GB y pasó la prueba de arranque en menos de un minuto (medido el 1 de diciembre de 2026).
+Una imagen mínima sin escritorio tardó casi 8 minutos la primera vez (con la caché vacía) y menos de 5 minutos las siguientes, prueba de arranque incluida, en un Fedora con KVM. La imagen KDE por defecto tardó 20 minutos con la caché ya llena y pasó la prueba de arranque en menos de un minuto (medido el 1 de diciembre de 2026). Con el firmware no libre, que incluye por defecto desde la 0.2.0, su ISO ocupa 2,8 GB.
 
 ### Dónde quedan los ficheros
 
-Cada build tiene una carpeta en `~/.local/share/distro-forge/jobs/<id de la build>/` con sus ajustes, su log y, cuando termina, la ISO en `out/`. También puedes descargar la ISO desde la página de la build. Una build fallida conserva su carpeta de trabajo de live-build para poder revisarla. **Builds**, en la cabecera, lista todas las builds, de la más nueva a la más antigua, con su ISO y un botón Borrar que elimina la carpeta entera. Algunos ficheros de una build fallida pertenecen al espacio de usuarios de Podman, así que para borrar la carpeta de una build a mano usa:
+Cada build tiene una carpeta en `~/.local/share/distro-forge/jobs/<id de la build>/` con sus ajustes, su log y, cuando termina, la ISO en `out/`. También puedes descargar la ISO desde la página de la build. La carpeta de trabajo de live-build se borra al terminar la build, sea cual sea el resultado. **Builds**, en la cabecera, lista todas las builds, de la más nueva a la más antigua, con su ISO y un botón Borrar que elimina la carpeta entera. Si no se puede borrar, el log de la build lo dice, y los ficheros que quedan pertenecen al espacio de usuarios de Podman, así que para borrar la carpeta de una build a mano usa:
 
 ```sh
 podman unshare rm -rf ~/.local/share/distro-forge/jobs/<id de la build>

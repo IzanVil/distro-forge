@@ -51,11 +51,11 @@ Distro Forge only listens on 127.0.0.1 and only answers pages addressed to this 
 
 ### How long a build takes
 
-A minimal image without a desktop took almost 8 minutes the first time (empty cache) and under 5 minutes after that, boot test included, on a Fedora machine with KVM. The default KDE image took 20 minutes with a warm cache, gives a 2.2 GB ISO and passed the boot test in under a minute (measured on 2026-12-01).
+A minimal image without a desktop took almost 8 minutes the first time (empty cache) and under 5 minutes after that, boot test included, on a Fedora machine with KVM. The default KDE image took 20 minutes with a warm cache and passed the boot test in under a minute (measured on 2026-12-01). With non-free firmware, which it includes by default since 0.2.0, its ISO is 2.8 GB.
 
 ### Where the files are
 
-Each build has a folder in `~/.local/share/distro-forge/jobs/<build id>/` with its settings, its log and, when it is done, the ISO in `out/`. You can also download the ISO from the build page. A failed build keeps its live-build work folder for inspection. **Builds** in the header lists every build, newest first, with its ISO and a Delete button that removes the whole folder. Some of a failed build's files belong to Podman's user namespace, so to remove a build folder by hand use:
+Each build has a folder in `~/.local/share/distro-forge/jobs/<build id>/` with its settings, its log and, when it is done, the ISO in `out/`. You can also download the ISO from the build page. The live-build work folder is removed when the build ends, whatever the result. **Builds** in the header lists every build, newest first, with its ISO and a Delete button that removes the whole folder. If that removal fails, the build log says so, and the files left belong to Podman's user namespace, so to remove a build folder by hand use:
 
 ```sh
 podman unshare rm -rf ~/.local/share/distro-forge/jobs/<build id>
