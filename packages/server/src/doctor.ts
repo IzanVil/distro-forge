@@ -21,14 +21,34 @@ const DEFAULT_MIN_FREE_BYTES = 20 * GB;
 const COMMAND_TIMEOUT_MS = 30_000;
 const MIN_QEMU: [number, number] = [9, 1];
 
-const HINTS = {
-  podman: 'Install Podman: sudo dnf install podman',
-  'podman-rootless':
-    'Run Distro Forge as your normal user, not as root, and give that user subordinate IDs: sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $USER && podman system migrate',
-  qemu: 'Install QEMU 9.1 or newer, which the boot test needs: sudo dnf install qemu-system-x86',
-  kvm: 'Distro Forge needs KVM to boot-test each ISO in time. Enable virtualization (VT-x or AMD-V) in the firmware settings and allow your user to use /dev/kvm: sudo usermod -aG kvm $USER, then log out and back in.',
-  shellcheck: 'Install ShellCheck: sudo dnf install ShellCheck',
+type Family = 'fedora' | 'debian';
+
+const INSTALL = {
+  fedora: { podman: 'sudo dnf install podman', qemu: 'sudo dnf install qemu-system-x86', shellcheck: 'sudo dnf install ShellCheck' },
+  debian: { podman: 'sudo apt install podman', qemu: 'sudo apt install qemu-system-x86', shellcheck: 'sudo apt install shellcheck' },
 } as const;
+
+function hints(family: Family, ubuntu: boolean) {
+  const install = INSTALL[family];
+  const qemuRelease = ubuntu ? ' Ubuntu 24.04 only offers QEMU 8.2; Ubuntu 26.04 offers a recent enough one.' : '';
+  return {
+    podman: `Install Podman: ${install.podman}`,
+    'podman-rootless':
+      'Run Distro Forge as your normal user, not as root, and give that user subordinate IDs: sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $USER && podman system migrate',
+    qemu: `Install QEMU 9.1 or newer, which the boot test needs: ${install.qemu}.${qemuRelease}`,
+    kvm: 'Distro Forge needs KVM to boot-test each ISO in time. Enable virtualization (VT-x or AMD-V) in the firmware settings and allow your user to use /dev/kvm: sudo usermod -aG kvm $USER, then log out and back in.',
+    shellcheck: `Install ShellCheck: ${install.shellcheck}`,
+  };
+}
+
+function osIds(osRelease: string): string[] {
+  const ids: string[] = [];
+  for (const line of osRelease.split('\n')) {
+    const match = /^(ID|ID_LIKE)=(.*)$/.exec(line.trim());
+    if (match !== null) ids.push(...(match[2] ?? '').replace(/^["']|["']$/g, '').split(/\s+/));
+  }
+  return ids.filter((id) => id !== '');
+}
 
 const defaultRun: DoctorRun = async (cmd, args) => {
   const result = await execa(cmd, args, { reject: false, stdin: 'ignore', all: true, timeout: COMMAND_TIMEOUT_MS });
@@ -72,7 +92,8 @@ export async function runDoctor(run: DoctorRun = defaultRun, opts: DoctorOptions
   const dataDir = opts.dataDir ?? resolveDataDir();
   const minFree = opts.minFreeBytes ?? DEFAULT_MIN_FREE_BYTES;
   const diskDir = existingAncestor(dataDir);
-  const [podman, rootless, qemu, kvm, free, shellcheck] = await Promise.all([
+  const [os, podman, rootless, qemu, kvm, free, shellcheck] = await Promise.all([
+    succeeds(run, 'cat', ['/etc/os-release']),
     succeeds(run, 'podman', ['--version']),
     succeeds(run, 'podman', ['info', '--format', '{{.Host.Security.Rootless}}']),
     succeeds(run, 'qemu-system-x86_64', ['--version']),
@@ -81,16 +102,19 @@ export async function runDoctor(run: DoctorRun = defaultRun, opts: DoctorOptions
     succeeds(run, 'shellcheck', ['--version']),
   ]);
   const needed = `${Math.round(minFree / GB)} GB`;
+  const ids = os.ok ? osIds(os.out) : [];
+  const ubuntu = ids.includes('ubuntu');
+  const hint = hints(ubuntu || ids.includes('debian') ? 'debian' : 'fedora', ubuntu);
   return [
-    check('podman', podman.ok, HINTS.podman),
-    check('podman-rootless', rootless.ok && rootless.out.trim() === 'true', HINTS['podman-rootless']),
-    check('qemu', qemu.ok && recentQemu(qemu.out), HINTS.qemu),
-    check('kvm', kvm.ok, HINTS.kvm),
+    check('podman', podman.ok, hint.podman),
+    check('podman-rootless', rootless.ok && rootless.out.trim() === 'true', hint['podman-rootless']),
+    check('qemu', qemu.ok && recentQemu(qemu.out), hint.qemu),
+    check('kvm', kvm.ok, hint.kvm),
     check(
       'disk',
       free !== undefined && free >= minFree,
       `Free up space for ${dataDir}: at least ${needed} are needed for builds. Each finished build keeps its ISO: delete the builds you no longer need from the list of builds. podman system prune removes unused containers and images.`,
     ),
-    check('shellcheck', shellcheck.ok, HINTS.shellcheck),
+    check('shellcheck', shellcheck.ok, hint.shellcheck),
   ];
 }

@@ -74,6 +74,46 @@ describe('runDoctor', () => {
     }
   });
 
+  const missing = (dataDir: string, osRelease: Reply): Record<string, Reply> => ({
+    ...healthy(dataDir),
+    'cat /etc/os-release': osRelease,
+    'podman --version': { code: 127, out: '' },
+    'qemu-system-x86_64 --version': { code: 0, out: 'QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.4)\n' },
+    'shellcheck --version': { code: 127, out: '' },
+  });
+
+  it.each([
+    ['Ubuntu', 'PRETTY_NAME="Ubuntu 24.04.5 LTS"\nNAME="Ubuntu"\nVERSION_ID="24.04"\nID=ubuntu\nID_LIKE=debian\n'],
+    ['Debian', 'PRETTY_NAME="Debian GNU/Linux 13 (trixie)"\nNAME="Debian GNU/Linux"\nID=debian\n'],
+    ['a distribution based on Ubuntu', 'NAME="Linux Mint"\nID=linuxmint\nID_LIKE="ubuntu debian"\n'],
+  ])('gives apt commands instead of dnf ones on %s', async (_name, osRelease) => {
+    const dataDir = tempDir();
+    const checks = byId(await runDoctor(fakeRun(missing(dataDir, { code: 0, out: osRelease })).run, { dataDir }));
+    expect(checks.podman?.hint).toMatch(/sudo apt install podman/);
+    expect(checks.qemu?.hint).toMatch(/QEMU 9\.1 or newer.*sudo apt install qemu-system-x86/);
+    expect(checks.shellcheck?.hint).toMatch(/sudo apt install shellcheck/);
+    for (const check of Object.values(checks)) expect(check.hint ?? '').not.toMatch(/dnf/);
+  });
+
+  it('tells Ubuntu users that 24.04 only offers QEMU 8.2 and 26.04 a recent enough one', async () => {
+    const dataDir = tempDir();
+    const ubuntu = { code: 0, out: 'NAME="Ubuntu"\nVERSION_ID="24.04"\nID=ubuntu\nID_LIKE=debian\n' };
+    const checks = byId(await runDoctor(fakeRun(missing(dataDir, ubuntu)).run, { dataDir }));
+    expect(checks.qemu?.hint).toMatch(/Ubuntu 24\.04 only offers QEMU 8\.2.*Ubuntu 26\.04/);
+  });
+
+  it.each([
+    ['Fedora', { code: 0, out: 'NAME="Fedora Linux"\nVERSION_ID=45\nID=fedora\n' }],
+    ['a machine whose /etc/os-release cannot be read', { code: 1, out: 'cat: /etc/os-release: No such file or directory' }],
+  ] as [string, Reply][])('keeps the dnf commands on %s', async (_name, osRelease) => {
+    const dataDir = tempDir();
+    const checks = byId(await runDoctor(fakeRun(missing(dataDir, osRelease)).run, { dataDir }));
+    expect(checks.podman?.hint).toMatch(/sudo dnf install podman/);
+    expect(checks.qemu?.hint).toMatch(/sudo dnf install qemu-system-x86/);
+    expect(checks.qemu?.hint).not.toMatch(/Ubuntu/);
+    expect(checks.shellcheck?.hint).toMatch(/sudo dnf install ShellCheck/);
+  });
+
   it('says that builds need KVM, since without it the boot test cannot finish in time', async () => {
     const dataDir = tempDir();
     const reply = { 'sh -c test -r /dev/kvm && test -w /dev/kvm': { code: 1, out: '' } };
