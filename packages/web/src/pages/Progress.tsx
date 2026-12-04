@@ -272,7 +272,7 @@ function Outcome({ job, view }: { job: Job; view: BuildView }) {
         {view.error?.reason === 'interrupted' ? (
           <p className="outcome-text">{t('progress.interrupted')}</p>
         ) : (
-          <p className="outcome-text">{t('progress.kept')}</p>
+          <p className="outcome-text">{t('progress.workRemoved')}</p>
         )}
         {view.error !== undefined && view.error.tail.length > 0 && (
           <section className="tail" aria-labelledby="tail-title">

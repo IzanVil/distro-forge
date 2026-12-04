@@ -55,6 +55,8 @@ test('an error event shows the failed phase and the last log lines', async ({ pa
   await expect(phases(page).locator('[data-state="failed"]')).toContainText(en.progress.phase.building);
   await expect(page.getByRole('img', { name: en.progress.bootScreen })).toHaveCount(0);
   await expect(page.getByRole('link', { name: en.progress.serialLog })).toHaveCount(0);
+  await expect(page.getByRole('main')).not.toContainText(/work folder of this build is kept/i);
+  await expect(page.getByRole('main')).toContainText(/work folder has been removed/i);
 });
 
 test('a boot test that gave up shows what the screen showed and links to the whole serial log', async ({ page }) => {
