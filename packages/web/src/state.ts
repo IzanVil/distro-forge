@@ -57,7 +57,10 @@ function restore<T>(base: T, saved: unknown): T {
 }
 
 function loadDraft(): Blueprint {
-  const raw = readStored(DRAFT_KEY);
+  return parseDraft(readStored(DRAFT_KEY));
+}
+
+function parseDraft(raw: string | null): Blueprint {
   if (raw === null) return defaultBlueprint();
   try {
     const saved: unknown = JSON.parse(raw);
@@ -101,6 +104,14 @@ export function BlueprintProvider({
   useEffect(() => {
     setDraftKept(writeStored(DRAFT_KEY, JSON.stringify(blueprint)));
   }, [blueprint]);
+
+  useEffect(() => {
+    const changed = (event: StorageEvent) => {
+      if (event.key === DRAFT_KEY && event.newValue !== null) setBlueprint(parseDraft(event.newValue));
+    };
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, []);
 
   useEffect(() => {
     const ticket = ++latest.current;

@@ -37,6 +37,22 @@ test('the wizard shows no storage warning while the browser keeps the draft', as
   await expect(page.getByText(en.wizard.draftNotKept)).toHaveCount(0);
 });
 
+test('a change made in another tab reaches this one, so saving here does not undo it', async ({ page, context }) => {
+  await mockApi(page);
+  const other = await context.newPage();
+  await mockApi(other);
+  await page.goto('/#/step/system');
+  await other.goto('/#/step/system');
+
+  await other.getByLabel(en.system.hostname.label).fill('from-other-tab');
+  await expect(page.getByLabel(en.system.hostname.label)).toHaveValue('from-other-tab');
+
+  await page.getByLabel(en.system.liveUser.label).fill('here');
+  await expect(other.getByLabel(en.system.liveUser.label)).toHaveValue('here');
+  const saved = JSON.parse((await page.evaluate(() => localStorage.getItem('distro-forge.draft'))) ?? '{}');
+  expect(saved.system).toMatchObject({ hostname: 'from-other-tab', liveUser: 'here' });
+});
+
 test('an invalid hostname shows the server message under that field', async ({ page }) => {
   await mockApi(page);
   await page.goto('/#/step/system');
