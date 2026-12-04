@@ -19,17 +19,17 @@ Build your own Debian live ISO from a web page. Pick a desktop, packages, theme 
 
 ## Requirements
 
-Distro Forge is developed and tested on Fedora (KDE Plasma). When it starts, it checks Podman, QEMU, KVM, ShellCheck and free space, and shows the command that fixes anything missing.
+Distro Forge is developed and tested on Fedora (KDE Plasma). It also works on Ubuntu 26.04 LTS, where the default KDE build passed its boot test (tried on 2026-12-03). Ubuntu 24.04 LTS is not enough: its QEMU 8.2 cannot run the boot test and its Node.js is 18. When it starts, Distro Forge checks Podman, QEMU, KVM, ShellCheck and free space, and shows the command that fixes anything missing, with `apt` on Ubuntu and Debian and `dnf` elsewhere.
 
-| Need | On Fedora |
-|---|---|
-| Node.js 22.18 or newer | `sudo dnf install nodejs` |
-| pnpm 10 | see [pnpm.io/installation](https://pnpm.io/installation) |
-| Podman, run as your normal user | `sudo dnf install podman` |
-| QEMU 9.1 or newer | `sudo dnf install qemu-system-x86` |
-| KVM (the boot test needs it to start each ISO in time) | virtualization on in the firmware, and `sudo usermod -aG kvm $USER` |
-| ShellCheck, which checks first-boot scripts | `sudo dnf install ShellCheck` |
-| 20 GB free where Distro Forge keeps its data | |
+| Need | On Fedora | On Ubuntu 26.04 |
+|---|---|---|
+| Node.js 22.18 or newer | `sudo dnf install nodejs` | `sudo apt install nodejs` |
+| pnpm 10 | see [pnpm.io/installation](https://pnpm.io/installation) | see [pnpm.io/installation](https://pnpm.io/installation) |
+| Podman, run as your normal user | `sudo dnf install podman` | `sudo apt install podman` |
+| QEMU 9.1 or newer | `sudo dnf install qemu-system-x86` | `sudo apt install qemu-system-x86` |
+| KVM (the boot test needs it to start each ISO in time) | virtualization on in the firmware, and `sudo usermod -aG kvm $USER` | the same |
+| ShellCheck, which checks first-boot scripts | `sudo dnf install ShellCheck` | `sudo apt install shellcheck` |
+| 20 GB free where Distro Forge keeps its data | | |
 
 ## Start
 

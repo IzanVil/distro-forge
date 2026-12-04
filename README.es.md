@@ -19,17 +19,17 @@ Crea tu propia ISO live de Debian desde una página web. Elige escritorio, paque
 
 ## Requisitos
 
-Distro Forge se desarrolla y se prueba en Fedora (KDE Plasma). Al arrancar comprueba Podman, QEMU, KVM, ShellCheck y el espacio libre, y te enseña la orden que arregla lo que falte.
+Distro Forge se desarrolla y se prueba en Fedora (KDE Plasma). También funciona en Ubuntu 26.04 LTS, donde la build KDE por defecto pasó su prueba de arranque (probado el 3 de diciembre de 2026). Ubuntu 24.04 LTS no basta: su QEMU 8.2 no puede hacer la prueba de arranque y su Node.js es la 18. Al arrancar, Distro Forge comprueba Podman, QEMU, KVM, ShellCheck y el espacio libre, y te enseña la orden que arregla lo que falte, con `apt` en Ubuntu y Debian y con `dnf` en las demás.
 
-| Necesitas | En Fedora |
-|---|---|
-| Node.js 22.18 o posterior | `sudo dnf install nodejs` |
-| pnpm 10 | mira [pnpm.io/installation](https://pnpm.io/installation) |
-| Podman, ejecutado con tu usuario normal | `sudo dnf install podman` |
-| QEMU 9.1 o posterior | `sudo dnf install qemu-system-x86` |
-| KVM (la prueba de arranque lo necesita para arrancar cada ISO a tiempo) | virtualización activada en el firmware y `sudo usermod -aG kvm $USER` |
-| ShellCheck, que revisa los scripts de primer arranque | `sudo dnf install ShellCheck` |
-| 20 GB libres donde Distro Forge guarda sus datos | |
+| Necesitas | En Fedora | En Ubuntu 26.04 |
+|---|---|---|
+| Node.js 22.18 o posterior | `sudo dnf install nodejs` | `sudo apt install nodejs` |
+| pnpm 10 | mira [pnpm.io/installation](https://pnpm.io/installation) | mira [pnpm.io/installation](https://pnpm.io/installation) |
+| Podman, ejecutado con tu usuario normal | `sudo dnf install podman` | `sudo apt install podman` |
+| QEMU 9.1 o posterior | `sudo dnf install qemu-system-x86` | `sudo apt install qemu-system-x86` |
+| KVM (la prueba de arranque lo necesita para arrancar cada ISO a tiempo) | virtualización activada en el firmware y `sudo usermod -aG kvm $USER` | lo mismo |
+| ShellCheck, que revisa los scripts de primer arranque | `sudo dnf install ShellCheck` | `sudo apt install shellcheck` |
+| 20 GB libres donde Distro Forge guarda sus datos | | |
 
 ## Arrancar
 
