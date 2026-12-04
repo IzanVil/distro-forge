@@ -458,6 +458,7 @@
     "keyboard": "Tiene que ser una distribución de teclado, como es",
     "locale": "Tiene que ser un idioma y región, como es_ES.UTF-8",
     "scriptName": "Usa minúsculas, dígitos, _ y -, hasta 64 caracteres",
+    "scriptTooLong": "Un script de primer arranque puede tener como mucho 100.000 caracteres",
     "scriptCheck": "Línea {{line}}: {{message}} (SC{{check}})"
   }
 }

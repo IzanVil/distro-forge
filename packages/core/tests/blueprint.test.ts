@@ -199,6 +199,16 @@ describe('parseBlueprint', () => {
     }))).toEqual(['firstBoot.scripts[0].name']);
   });
 
+  it('accepts a first-boot script of 100,000 characters and rejects a longer one on its content', () => {
+    const script = (length: number) => variant((bp) => {
+      bp.firstBoot.scripts = [{ name: 'setup', content: 'echo hi\n' }, { name: 'big', content: 'x'.repeat(length) }];
+    });
+    expect(parseBlueprint(script(100_000)).ok).toBe(true);
+    expect(errorsOf(script(100_001))).toEqual([
+      { path: 'firstBoot.scripts[1].content', code: 'scriptTooLong', message: 'A first-boot script can have at most 100,000 characters' },
+    ]);
+  });
+
   it('reports every invalid field at once', () => {
     expect(paths(variant((bp) => {
       bp.system.hostname = 'Mi PC';

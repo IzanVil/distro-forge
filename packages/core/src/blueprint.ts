@@ -99,7 +99,7 @@ export const BlueprintSchema = z.object({
     scripts: z.array(
       z.object({
         name: z.string().regex(SCRIPT_NAME_PATTERN, 'scriptName' satisfies FieldErrorCode),
-        content: z.string(),
+        content: z.string().max(100_000, 'scriptTooLong' satisfies FieldErrorCode),
       }),
     ),
   }),

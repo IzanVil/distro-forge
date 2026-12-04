@@ -458,6 +458,7 @@
     "keyboard": "Must be a keyboard layout such as es",
     "locale": "Must be a locale such as es_ES.UTF-8",
     "scriptName": "Use lowercase letters, digits, _ and -, up to 64 characters",
+    "scriptTooLong": "A first-boot script can have at most 100,000 characters",
     "scriptCheck": "Line {{line}}: {{message}} (SC{{check}})"
   }
 }
