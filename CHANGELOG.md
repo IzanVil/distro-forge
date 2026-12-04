@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.1 — 2026-12-04
+
+### Fixed
+
+- The system check shows `apt` commands on Ubuntu, Debian and distributions based on them, read from `/etc/os-release`, instead of Fedora's `dnf` ones. The page now copies the commands the server gives for the machine it runs on.
+- The README said that a failed build keeps its live-build work folder; it has been removed whatever the result since 0.1.0. It also gave the size of the default KDE ISO without firmware: with firmware it is 2.8 GB.
+
+### Tested as a host
+
+- Ubuntu 26.04 LTS: the system check passes with Ubuntu's own packages, and the default KDE build with non-free firmware passed its boot test.
+- Ubuntu 24.04 LTS builds images, but its QEMU 8.2 cannot run the boot test, which needs QEMU 9.1 or newer, and its Node.js 18 is older than the 22.18 Distro Forge needs. The system check points out the QEMU.
+
+### Known limits
+
+- Developed and tested on Fedora, and tried on Ubuntu 26.04 LTS, as the host that runs Distro Forge.
+- The images are live systems: there is no installer.
+- Booting on physical hardware has been checked by hand on one laptop; the automatic boot test runs in QEMU.
+
 ## 0.2.0 — 2026-12-03
 
 ### Added
