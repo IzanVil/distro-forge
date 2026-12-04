@@ -3,15 +3,6 @@ import { api, serverUnreachable, type DoctorCheck } from './api';
 
 export const CHECK_IDS = ['podman', 'podman-rootless', 'qemu', 'kvm', 'disk', 'shellcheck'] as const satisfies readonly DoctorCheck['id'][];
 
-export const FIX_COMMANDS: Record<DoctorCheck['id'], string[]> = {
-  podman: ['sudo dnf install podman'],
-  'podman-rootless': ['sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $USER', 'podman system migrate'],
-  qemu: ['sudo dnf install qemu-system-x86'],
-  kvm: ['sudo usermod -aG kvm $USER'],
-  disk: ['podman system prune'],
-  shellcheck: ['sudo dnf install ShellCheck'],
-};
-
 export function isKnownCheck(id: string): id is DoctorCheck['id'] {
   return (CHECK_IDS as readonly string[]).includes(id);
 }

@@ -284,7 +284,7 @@
       "qemu": {
         "name": "QEMU",
         "purpose": "Arranca cada ISO nueva en una máquina virtual para comprobar que inicia.",
-        "fix": "Instala QEMU 9.1 o posterior:"
+        "fix": "Instala QEMU 9.1 o posterior. Ubuntu 24.04 solo ofrece QEMU 8.2; Ubuntu 26.04 ya trae una que sirve:"
       },
       "kvm": {
         "name": "Aceleración KVM",

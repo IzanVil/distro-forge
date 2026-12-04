@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { CopyCommand } from '../components/CopyCommand';
 import { Icon } from '../components/Icon';
-import { FIX_COMMANDS, isKnownCheck, useDoctor } from '../doctor';
+import { isKnownCheck, useDoctor } from '../doctor';
 import { navigate } from '../route';
 
 export function Doctor() {
@@ -54,7 +54,7 @@ export function Doctor() {
                       {known ? (
                         <>
                           <p>{t(`doctor.checks.${check.id}.fix`)}</p>
-                          {FIX_COMMANDS[check.id].map((command) => (
+                          {(check.commands ?? []).map((command) => (
                             <CopyCommand key={command} command={command} />
                           ))}
                         </>

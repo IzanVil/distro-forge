@@ -200,7 +200,7 @@ test('a build the server refuses to load shows the reason, not that the build fa
 
 test('a failing doctor check opens the system check, shows its fix and keeps the build button disabled', async ({ page }) => {
   await mockApi(page, {
-    doctor: [...ALL_OK.filter((c) => c.id !== 'qemu'), { id: 'qemu', ok: false, hint: 'Install QEMU: sudo dnf install qemu-system-x86' }],
+    doctor: [...ALL_OK.filter((c) => c.id !== 'qemu'), { id: 'qemu', ok: false, hint: 'Install QEMU: sudo dnf install qemu-system-x86', commands: ['sudo dnf install qemu-system-x86'] }],
   });
   await page.goto('/');
 
@@ -216,6 +216,25 @@ test('a failing doctor check opens the system check, shows its fix and keeps the
   await expect(page.getByRole('button', { name: en.review.build })).toBeDisabled();
   await expect(page.getByText(en.review.blocked.doctor)).toBeVisible();
   await expect(page.getByRole('banner').getByRole('link', { name: en.doctor.chip.problems })).toBeVisible();
+});
+
+test('the system check gives the commands the server found for this machine, such as apt on Ubuntu', async ({ page }) => {
+  await mockApi(page, {
+    doctor: [
+      { id: 'podman', ok: false, hint: 'Install Podman: sudo apt install podman', commands: ['sudo apt install podman'] },
+      ...ALL_OK.filter((c) => c.id !== 'podman' && c.id !== 'qemu' && c.id !== 'shellcheck'),
+      { id: 'qemu', ok: false, hint: 'Install QEMU 9.1 or newer: sudo apt install qemu-system-x86.', commands: ['sudo apt install qemu-system-x86'] },
+      { id: 'shellcheck', ok: false, hint: 'Install ShellCheck: sudo apt install shellcheck', commands: ['sudo apt install shellcheck'] },
+    ],
+  });
+  await page.goto('/#/doctor');
+
+  const row = (name: string) => page.getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) });
+  await expect(row(en.doctor.checks.podman.name).getByText('sudo apt install podman')).toBeVisible();
+  await expect(row(en.doctor.checks.qemu.name).getByText('sudo apt install qemu-system-x86')).toBeVisible();
+  await expect(row(en.doctor.checks.qemu.name)).toContainText('Ubuntu 24.04 only offers QEMU 8.2');
+  await expect(row(en.doctor.checks.shellcheck.name).getByText('sudo apt install shellcheck')).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText('dnf');
 });
 
 test('review summarises the blueprint and Build ISO opens the progress page', async ({ page }) => {
