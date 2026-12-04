@@ -36,6 +36,7 @@ const BOOT_FILES = new Map([
   ['serial.log', 'text/plain; charset=utf-8'],
 ]);
 
+const BODY_LIMIT_BYTES = 8 * 1024 * 1024;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const FINISHED: ReadonlySet<JobState> = new Set(['done', 'failed', 'cancelled']);
 const NOT_FOUND = { error: 'Build not found' };
@@ -162,7 +163,7 @@ async function streamEvents(deps: AppDeps, id: string, socket: WebSocket): Promi
 }
 
 export function createApp(deps: AppDeps): FastifyInstance {
-  const app = Fastify({ logger: false });
+  const app = Fastify({ logger: false, bodyLimit: BODY_LIMIT_BYTES });
 
   app.addHook('onRequest', async (request, reply) => {
     if (!localAccess(request)) return reply.code(403).send({ error: 'Distro Forge only answers requests from this computer' });

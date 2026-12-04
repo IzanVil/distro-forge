@@ -185,6 +185,17 @@ describe('POST /api/blueprint/validate', () => {
     expect(res.json()).toEqual({ errors: [] });
   });
 
+  it('answers a script too long for a Blueprint with its field error, even when the request is over 1 MiB', async () => {
+    const { app } = setup();
+    const huge = blueprint((bp) => (bp.firstBoot.scripts = [{ name: 'big', content: '#!/bin/sh\n' + 'echo hello world\n'.repeat(70_000) }]));
+    expect(JSON.stringify(huge).length).toBeGreaterThan(1024 * 1024);
+    for (const url of ['/api/blueprint/validate', '/api/blueprint/preview', '/api/builds']) {
+      const res = await post(app, url, huge);
+      expect(res.statusCode, url).toBe(400);
+      expect(res.json().errors, url).toEqual([expect.objectContaining({ path: 'firstBoot.scripts[0].content', code: 'scriptTooLong' })]);
+    }
+  });
+
   it('returns 400 with the field errors of an invalid blueprint', async () => {
     const { app } = setup();
     const res = await post(app, '/api/blueprint/validate', blueprint((bp) => (bp.system.hostname = 'Bad Host')));
