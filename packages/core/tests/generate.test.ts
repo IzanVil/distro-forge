@@ -146,6 +146,12 @@ describe('generateTree base tree', () => {
     expect(without).not.toContain('--archive-areas');
   });
 
+  it('compresses the system image with zstd at level 9, which builds minutes faster than xz', () => {
+    const args = lbConfigArgs(blueprint());
+    expect(optionValue(args, '--chroot-squashfs-compression-type')).toBe('zstd');
+    expect(optionValue(args, '--chroot-squashfs-compression-level')).toBe('9');
+  });
+
   it('keeps shell metacharacters in the mirror inert', () => {
     const mirror = "http://deb.example.org/debian/$(touch pwned)'`touch pwned2`";
     const bp = blueprint((b) => { b.base.mirror = mirror; });

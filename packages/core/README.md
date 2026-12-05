@@ -53,7 +53,7 @@ fieldError(path: string, code: FieldErrorCode, params?: Record<string, string>):
 For a KDE Blueprint that adds `htop`, removes `nano` and has one first-boot script named `welcome` (`x` = executable):
 
 ```
-x auto/config                                              lb config with release, archive areas, mirror, architecture and boot parameters
+x auto/config                                              lb config with release, archive areas, mirror, architecture, boot parameters and zstd level 9 for the squashfs
   config/bootloaders/grub-pc/config.cfg                    GRUB (UEFI) menu with a 5-second countdown
   config/bootloaders/isolinux/isolinux.cfg                 ISOLINUX (BIOS) menu with a 5-second countdown
 x config/hooks/live/9000-remove-packages.chroot            purges packages.remove

@@ -32,6 +32,8 @@ function autoConfig(bp: Blueprint): string {
     ...archiveAreas(bp),
     ['--architectures', bp.base.arch],
     ['--binary-images', 'iso-hybrid'],
+    ['--chroot-squashfs-compression-type', 'zstd'],
+    ['--chroot-squashfs-compression-level', '9'],
     ['--debian-installer', 'none'],
     ['--mirror-bootstrap', bp.base.mirror],
     ['--mirror-chroot', bp.base.mirror],
