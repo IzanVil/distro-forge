@@ -51,7 +51,7 @@ Distro Forge only listens on 127.0.0.1 and only answers pages addressed to this 
 
 ### How long a build takes
 
-On a Fedora machine with KVM and a warm cache, with non-free firmware as by default, a minimal image without a desktop took 7 minutes and the default KDE image 21 minutes, boot test included (measured on 2026-12-05). The boot test took about a minute of that. After writing the ISO, live-build spends a while saving its caches for the next build: 3 minutes of the 7 for the minimal image and 7 of the 21 for KDE. The first build, with an empty cache, takes longer. The minimal ISO is 880 MB and the KDE one 2.8 GB.
+On a Fedora machine with KVM and a warm cache, with non-free firmware as by default, a minimal image without a desktop took 7 minutes and the default KDE image 21 minutes, boot test included (measured on 2026-12-05). The boot test took about a minute of that. For KDE, about 5 minutes went into compressing the system into the image with xz. The first build, with an empty cache, takes longer. The minimal ISO is 880 MB and the KDE one 2.8 GB.
 
 ### Where the files are
 

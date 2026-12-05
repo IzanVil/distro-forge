@@ -51,7 +51,7 @@ Distro Forge solo escucha en 127.0.0.1 y solo responde a páginas dirigidas a es
 
 ### Cuánto tarda una build
 
-En un Fedora con KVM y la caché ya llena, con el firmware no libre que viene por defecto, una imagen mínima sin escritorio tardó 7 minutos y la imagen KDE por defecto 21 minutos, prueba de arranque incluida (medido el 5 de diciembre de 2026). La prueba de arranque se llevó cerca de un minuto de ese tiempo. Después de escribir la ISO, live-build tarda un rato en guardar sus cachés para la siguiente build: 3 de los 7 minutos en la mínima y 7 de los 21 en KDE. La primera build, con la caché vacía, tarda más. La ISO mínima ocupa 880 MB y la de KDE 2,8 GB.
+En un Fedora con KVM y la caché ya llena, con el firmware no libre que viene por defecto, una imagen mínima sin escritorio tardó 7 minutos y la imagen KDE por defecto 21 minutos, prueba de arranque incluida (medido el 5 de diciembre de 2026). La prueba de arranque se llevó cerca de un minuto de ese tiempo. En KDE, unos 5 minutos se fueron en comprimir el sistema en la imagen con xz. La primera build, con la caché vacía, tarda más. La ISO mínima ocupa 880 MB y la de KDE 2,8 GB.
 
 ### Dónde quedan los ficheros
 
