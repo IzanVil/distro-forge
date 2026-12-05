@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.2 — 2026-12-05
+
+### Changed
+
+- The system inside the ISO is compressed with zstd instead of xz. On a 16-core machine the default KDE build takes 16 minutes instead of 21, and a minimal one 5 instead of 7. The ISO is about 10% larger: 3.2 GB instead of 2.8 GB for KDE, 945 MB instead of 880 MB for the minimal image.
+- A first-boot script can have at most 100,000 characters.
+
+### Fixed
+
+- A draft changed in another tab is no longer overwritten when this tab saves.
+- A first-boot script too long for the server showed that the server did not answer and left the build button on. It now gets its own error on the field, and the build cannot start.
+- Removing the chosen display manager in the Packages step no longer leaves `display-manager.service` pointing at a service that is not in the image.
+- The page of a failed build no longer says that its work folder is kept.
+- The README's build times and sizes, measured again with non-free firmware and a warm cache.
+
 ## 0.2.1 — 2026-12-04
 
 ### Fixed
