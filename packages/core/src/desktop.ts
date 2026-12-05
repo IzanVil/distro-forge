@@ -27,6 +27,8 @@ export function addDesktop(tree: ConfigTree, bp: Blueprint): void {
     tree.set(`${HOOKS_DIR}/9050-console-boot.chroot`, shellScript(['systemctl set-default multi-user.target']));
   } else {
     packages.push(displayManager);
+  }
+  if (displayManager !== 'none' && !bp.packages.remove.includes(displayManager)) {
     tree.set(
       'config/preseed/display-manager.cfg.chroot',
       `${displayManager} shared/default-x-display-manager select ${displayManager}\n`,

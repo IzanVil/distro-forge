@@ -60,6 +60,17 @@ describe('desktop packages', () => {
     expect(run.calls).toEqual([{ command: 'systemctl', args: ['set-default', 'multi-user.target'] }]);
   });
 
+  it('sets up no display manager that the Blueprint removes, so no link points at a service that is gone', () => {
+    const tree = treeOf((bp) => {
+      bp.desktop = { environment: 'kde', displayManager: 'sddm' };
+      bp.packages.remove = ['sddm'];
+    });
+    expect(tree.has(DM_PRESEED)).toBe(false);
+    expect(tree.has(DM_DEFAULT)).toBe(false);
+    expect(tree.has(DM_HOOK)).toBe(false);
+    expect(tree.has(NO_DM_HOOK)).toBe(false);
+  });
+
   it('keeps the console-boot hook out of trees with a display manager', () => {
     expect(treeOf().has(NO_DM_HOOK)).toBe(false);
   });
