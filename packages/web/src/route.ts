@@ -4,7 +4,7 @@ export const STEPS = ['base', 'desktop', 'packages', 'appearance', 'system', 'sc
 
 export type StepId = (typeof STEPS)[number];
 
-export type Route = { name: 'step'; step: StepId } | { name: 'build'; id: string } | { name: 'builds' } | { name: 'doctor' };
+export type Route = { name: 'step'; step: StepId } | { name: 'build'; id: string } | { name: 'builds' } | { name: 'doctor' } | { name: 'about' };
 
 const FIRST: Route = { name: 'step', step: 'base' };
 
@@ -40,6 +40,7 @@ export function parseRoute(hash: string): Route {
   if (parts.length === 2 && head === 'builds' && arg !== undefined) return { name: 'build', id: decodeURIComponent(arg) };
   if (parts.length === 1 && head === 'builds') return { name: 'builds' };
   if (parts.length === 1 && head === 'doctor') return { name: 'doctor' };
+  if (parts.length === 1 && head === 'about') return { name: 'about' };
   return FIRST;
 }
 
@@ -47,6 +48,7 @@ export function routeHref(route: Route): string {
   if (route.name === 'step') return `#/step/${route.step}`;
   if (route.name === 'build') return `#/builds/${encodeURIComponent(route.id)}`;
   if (route.name === 'builds') return '#/builds';
+  if (route.name === 'about') return '#/about';
   return '#/doctor';
 }
 

@@ -62,6 +62,10 @@
   letter-spacing: -0.01em;
 }
 
+.topbar-link-icon {
+  display: none;
+}
+
 .topbar-tools {
   display: flex;
   align-items: center;
@@ -315,5 +319,29 @@
 @media (max-width: 520px) {
   .brand-name {
     display: none;
+  }
+
+  .topbar {
+    padding: 0 var(--space-3);
+  }
+
+  .topbar-tools {
+    gap: var(--space-1);
+  }
+
+  .topbar-tools .topbar-link {
+    padding: 0 var(--space-2);
+  }
+
+  .topbar-link-icon {
+    display: inline-flex;
+  }
+
+  .topbar-link-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
   }
 }

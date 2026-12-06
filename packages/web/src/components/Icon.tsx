@@ -13,6 +13,8 @@ const PATHS = {
   copy: 'M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7',
   download: 'M10 3v10M5.5 8.5L10 13l4.5-4.5M3.5 16.5h13',
   refresh: 'M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.7h-3.7',
+  list: 'M7 5.5h9.5M7 10h9.5M7 14.5h9.5M3.5 5.5h.3M3.5 10h.3M3.5 14.5h.3',
+  info: 'M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM10 9v5M10 6.2v.3',
 } as const;
 
 export type IconName = keyof typeof PATHS;

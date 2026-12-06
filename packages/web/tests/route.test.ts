@@ -20,6 +20,7 @@ describe('routes', () => {
     expect(parseRoute('#/builds')).toEqual({ name: 'builds' });
     expect(parseRoute(`#/builds/${ID}`)).toEqual({ name: 'build', id: ID });
     expect(parseRoute('#/doctor')).toEqual({ name: 'doctor' });
+    expect(parseRoute('#/about')).toEqual({ name: 'about' });
   });
 
   it('builds addresses that parse back to the same route', () => {
@@ -28,6 +29,7 @@ describe('routes', () => {
       { name: 'build', id: ID } as const,
       { name: 'builds' } as const,
       { name: 'doctor' } as const,
+      { name: 'about' } as const,
     ]) {
       expect(parseRoute(routeHref(route))).toEqual(route);
     }

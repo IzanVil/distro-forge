@@ -32,6 +32,19 @@
   font-size: var(--text-lg);
 }
 
+.about {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 38rem;
+  line-height: 1.6;
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 .page-actions {
   display: flex;
   flex-wrap: wrap;

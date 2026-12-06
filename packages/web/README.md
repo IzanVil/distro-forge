@@ -17,6 +17,7 @@ Routes live in the URL hash, so a build page survives reloads and closed tabs an
 | `#/builds/<id>` | Phases, the live log, cancel, and the download when the build is done. When the boot test fails it also shows what the screen showed and links to the whole serial log. A cancel or a new attempt the server refuses shows the reason instead of doing nothing. |
 | `#/builds` | Every build, newest first, with its state, the ISO download when it is done and Delete, which asks first, for builds that are not queued or running. While a build is queued or running the list asks the server again every 3 seconds, so its state and download appear without reloading. **Builds** in the header opens it. |
 | `#/doctor` | The system check. It opens by itself once per session when a check fails. |
+| `#/about` | The legal notices the GPL asks for: copyright, license, no warranty, and links to the license text and the source code. **About** in the header opens it; on phones Builds and About are icons. |
 
 The header shows the system check as a chip, the language (EN or ES) and the theme (system, light or dark).
 

@@ -460,5 +460,15 @@
     "scriptName": "Usa minúsculas, dígitos, _ y -, hasta 64 caracteres",
     "scriptTooLong": "Un script de primer arranque puede tener como mucho 100.000 caracteres",
     "scriptCheck": "Línea {{line}}: {{message}} (SC{{check}})"
+  },
+  "about": {
+    "link": "Acerca de",
+    "title": "Acerca de Distro Forge",
+    "copyright": "Copyright © 2026 Izan Vilchez Alcantara.",
+    "license": "Distro Forge es software libre: puedes redistribuirlo y modificarlo según los términos de la GNU General Public License, versión 3, con los términos adicionales de su fichero NOTICE. Una versión modificada debe conservar en esta página la línea «Based on Distro Forge by Izan Vilchez Alcantara» y usar otro nombre.",
+    "warranty": "No tiene ninguna garantía, en la medida en que lo permita la ley.",
+    "images": "Las imágenes ISO que construyes son tuyas. El software que llevan dentro mantiene sus propias licencias.",
+    "licenseLink": "Leer la GNU GPL versión 3",
+    "sourceLink": "Código fuente"
   }
 }

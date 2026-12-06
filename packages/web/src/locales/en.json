@@ -460,5 +460,15 @@
     "scriptName": "Use lowercase letters, digits, _ and -, up to 64 characters",
     "scriptTooLong": "A first-boot script can have at most 100,000 characters",
     "scriptCheck": "Line {{line}}: {{message}} (SC{{check}})"
+  },
+  "about": {
+    "link": "About",
+    "title": "About Distro Forge",
+    "copyright": "Copyright © 2026 Izan Vilchez Alcantara.",
+    "license": "Distro Forge is free software: you can redistribute it and modify it under the terms of the GNU General Public License, version 3, with the additional terms in its NOTICE file. A modified version must keep the line “Based on Distro Forge by Izan Vilchez Alcantara” on this page and use another name.",
+    "warranty": "It comes with no warranty, to the extent permitted by law.",
+    "images": "The ISO images you build are yours. The software inside them keeps its own licenses.",
+    "licenseLink": "Read the GNU GPL version 3",
+    "sourceLink": "Source code"
   }
 }
