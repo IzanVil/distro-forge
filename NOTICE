@@ -32,5 +32,9 @@ These terms apply to all of Distro Forge and to every work based on it.
    a trade name, trademark or service mark, except as needed to give the
    attribution in term 1 and to describe truthfully where the work comes from.
 
+Versions 0.1.0 to 0.2.2 of Distro Forge were first published under a license
+that did not allow modifying or redistributing them. The copyright holder also
+licenses those versions under the terms above.
+
 The ISO images that you build with Distro Forge are yours. This license does
 not apply to them: the software inside them keeps its own licenses.

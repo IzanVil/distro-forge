@@ -115,4 +115,4 @@ The ISO images you build are yours: the license does not apply to them, and the 
 
 The additional terms in NOTICE have not been reviewed by a lawyer.
 
-Versions up to 0.2.2 were published under an earlier license that only allowed reading the code and running it unmodified for personal use.
+Versions 0.1.0 to 0.2.2 were first published under a license that only allowed reading the code and running it unmodified for personal use. They are now also available under the GNU GPL version 3 with the same additional terms.
