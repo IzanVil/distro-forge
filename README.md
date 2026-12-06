@@ -19,7 +19,7 @@ Build your own Debian live ISO from a web page. Pick a desktop, packages, theme 
 
 ## Requirements
 
-Distro Forge is developed and tested on Fedora (KDE Plasma). It also works on Ubuntu 26.04 LTS, where the default KDE build passed its boot test (tried on 2026-12-03). Ubuntu 24.04 LTS is not enough: its QEMU 8.2 cannot run the boot test and its Node.js is 18. When it starts, Distro Forge checks Podman, QEMU, KVM, ShellCheck and free space, and shows the command that fixes anything missing, with `apt` on Ubuntu and Debian and `dnf` elsewhere.
+Distro Forge is developed and tested on Fedora (KDE Plasma). It also works on Ubuntu 26.04 LTS, where the default KDE build passed its boot test (tried on 2026-12-03). Ubuntu 24.04 LTS is not enough: its QEMU 8.2 cannot run the boot test and its Node.js is 18. With an older Node.js, pnpm stops at `pnpm install` or `pnpm start` and says which version is needed. When it starts, Distro Forge checks Podman, QEMU, KVM, ShellCheck and free space, and shows the command that fixes anything missing, with `apt` on Ubuntu and Debian and `dnf` elsewhere.
 
 | Need | On Fedora | On Ubuntu 26.04 |
 |---|---|---|
