@@ -47,6 +47,7 @@ const BINARY_LOG = [
 type Locale = typeof en;
 
 async function shot(page: Page, dir: string, name: string): Promise<void> {
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(dir, `${name}.png`) });
 }
