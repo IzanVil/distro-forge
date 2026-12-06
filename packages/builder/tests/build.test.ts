@@ -376,7 +376,7 @@ describe('containerScript', () => {
     expect(wrapperCalls[0]).toMatch(/^unshare --mount --propagation=private /);
     expect(wrapperCalls.slice(1)).toEqual(DEVICES.map((device) => `mount --bind /dev/${device} ${target}/dev/${device}`));
     for (const device of DEVICES) expect(existsSync(join(target, 'dev', device))).toBe(true);
-    expect(run.stderr).toMatch(/^chroot: /m);
+    expect(run.stderr).toMatch(/^(\/usr\/sbin\/)?chroot: /m);
   });
 
   it('restores the shared cache into the build tree before lb runs and saves new packages back', () => {
