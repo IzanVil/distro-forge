@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Distro Forge is now free software under the GNU GPL version 3, with three additional terms in `NOTICE`: modified versions keep the line "Based on Distro Forge by Izan Vilchez Alcantara" in their legal notices, say that they are not the original and use another name, and the license gives no right to the name Distro Forge or its logo.
+- On phones, Builds and About in the header are icons, so the header fits on screens 360 pixels wide.
+
+### Added
+
+- An About page, opened from the header, with the copyright, the license, the lack of warranty, and links to the license text and the source code.
+
+### Fixed
+
+- `pnpm install` and `pnpm start` stop with a clear message on a Node.js older than 22.18, instead of failing later inside the web build.
+
 ## 0.2.2 — 2026-12-05
 
 ### Changed

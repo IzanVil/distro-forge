@@ -103,6 +103,16 @@ El código es un monorepo de pnpm en TypeScript: [`core`](packages/core/README.m
 
 ## Licencia
 
-Distro Forge no es software libre. El código se publica para que se pueda leer, y puedes descargarlo y ejecutarlo sin modificar en tus propios equipos para uso personal y no comercial, que es lo que hacen las instrucciones de arriba. Cualquier otro uso, modificarlo o redistribuirlo necesita el permiso expreso del autor. Mira [LICENSE](LICENSE). No se aceptan contribuciones de código externas.
+Distro Forge es software libre con la [GNU General Public License, versión 3](LICENSE), más tres términos adicionales escritos en [NOTICE](NOTICE), como permite la sección 7 de la licencia:
 
-El texto de la licencia no lo ha revisado un abogado. Debería revisarlo uno antes de vender Distro Forge.
+- Una versión modificada, o un trabajo basado en Distro Forge, debe conservar la línea "Based on Distro Forge by Izan Vilchez Alcantara" donde muestre sus avisos legales, como la página Acerca de de la interfaz.
+- Debe decir con claridad que no es el original, y no puede llamarse Distro Forge.
+- La licencia no da ningún derecho a usar el nombre Distro Forge, su logo ni el nombre del autor, salvo para esa atribución.
+
+Puedes usar, estudiar, cambiar y compartir Distro Forge. Si distribuyes una versión modificada, su código fuente tiene que estar disponible con la misma licencia.
+
+Las imágenes ISO que construyes son tuyas: la licencia no se aplica a ellas, y el software que llevan dentro mantiene sus propias licencias.
+
+Los términos adicionales de NOTICE no los ha revisado un abogado.
+
+Las versiones hasta la 0.2.2 se publicaron con una licencia anterior que solo permitía leer el código y ejecutarlo sin modificar para uso personal.
