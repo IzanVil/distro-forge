@@ -10,6 +10,7 @@
 ### Added
 
 - Versions 0.1.0 to 0.2.2 are also licensed under the GNU GPL version 3 with the same additional terms.
+- Contributions are welcome: `CONTRIBUTING.md` explains how.
 - An About page, opened from the header, with the copyright, the license, the lack of warranty, and links to the license text and the source code.
 
 ### Fixed

@@ -1,0 +1,26 @@
+# Contributing to Distro Forge
+
+Bug reports, ideas and pull requests are welcome.
+
+## Reporting a bug
+
+Open an issue with what you did, what you expected and what happened. For a failed build, attach the build log: the build page links to it, and it is also in `jobs/<id>/log.txt` inside the data folder. Say which distribution runs Distro Forge, and the versions of Podman and QEMU.
+
+## Setting up
+
+Follow the requirements and the start instructions in the [README](README.md). `pnpm install` also turns on the Git hooks in `.githooks`.
+
+## Making a change
+
+- Write the test first and watch it fail, then make it pass. A bug fix starts with a test that reproduces the bug.
+- Run `pnpm check` before you push: it builds everything, checks the types and runs every test, including the browser tests. The pre-push hook runs it too, and so does the CI on every pull request.
+- Keep one change per commit, with a message in the style of the history: `fix(server): …`, `feat(web): …`, `docs: …`.
+- The code has no comments: names, small functions and tests say what it does.
+- Interface texts live in `packages/web/src/locales`, in English and Spanish. A new text needs both.
+- A change to what users see or do goes in `CHANGELOG.md` under "Unreleased", and in the README if it changes how something is used.
+
+## License of contributions
+
+Distro Forge is licensed under the GNU General Public License, version 3, with the additional terms in [NOTICE](NOTICE). By sending a contribution you agree that it is licensed under those same terms.
+
+Add a `Signed-off-by` line to each commit (`git commit -s`) to certify the [Developer Certificate of Origin](https://developercertificate.org/): that you wrote the change, or have the right to send it under this license.

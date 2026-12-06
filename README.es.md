@@ -116,3 +116,5 @@ Las imágenes ISO que construyes son tuyas: la licencia no se aplica a ellas, y 
 Los términos adicionales de NOTICE no los ha revisado un abogado.
 
 Las versiones de la 0.1.0 a la 0.2.2 se publicaron primero con una licencia que solo permitía leer el código y ejecutarlo sin modificar para uso personal. Ahora también están disponibles con la GNU GPL versión 3 y los mismos términos adicionales.
+
+Las contribuciones son bienvenidas: mira [CONTRIBUTING.md](CONTRIBUTING.md) (en inglés).
