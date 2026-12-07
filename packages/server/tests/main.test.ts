@@ -132,7 +132,7 @@ describe('start', () => {
     }, { timeout: 10_000 });
     const builtIn = readFileSync(log, 'utf8')
       .split('\n')
-      .filter((line) => line.includes(' build -t '))
+      .filter((line) => line.split(' ')[1] === 'build')
       .map((line) => line.split(' ')[0]);
     expect(builtIn).toEqual([store.paths(older.id).work, store.paths(newer.id).work]);
   });

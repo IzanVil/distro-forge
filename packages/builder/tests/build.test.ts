@@ -148,6 +148,8 @@ describe('runBuild with a fake lb', () => {
   });
 });
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 describe('runBuild with podman', () => {
   function podmanOptions(extra: Partial<BuildOptions> = {}): BuildOptions & { log: string } {
     const { root, workDir, cacheDir } = dirs();
@@ -161,7 +163,8 @@ describe('runBuild with podman', () => {
     const events = await collect(runBuild(TREE, opts));
     expect(events.at(-1)).toEqual({ type: 'done', isoPath: join(opts.workDir, 'live-image-amd64.hybrid.iso') });
     const calls = podmanCalls(opts.log);
-    expect(calls[0]).toEqual(['image', 'exists', 'localhost/forge-test:1']);
+    expect(calls[0]).toEqual(['image', 'inspect', 'localhost/forge-test:1']);
+    expect(calls.some((call) => call[0] === 'build')).toBe(false);
     const run = calls[1] ?? [];
     expect(run[0]).toBe('run');
     expect(run).toContain('--rm');
@@ -185,17 +188,82 @@ describe('runBuild with podman', () => {
     expect(readFileSync(stdinLog, 'utf8')).toBe('stream\n');
   });
 
-  it('builds the image from the Containerfile when it is missing', async () => {
+  it('builds the image from the Containerfile when it is missing, on a freshly pulled base with every update', async () => {
     vi.stubEnv('FAKE_PODMAN_IMAGE_MISSING', '1');
     const opts = podmanOptions();
     const events = await collect(runBuild(TREE, opts));
     expect(events.at(-1)?.type).toBe('done');
-    const build = podmanCalls(opts.log)[1] ?? [];
-    expect(build.slice(0, 3)).toEqual(['build', '-t', 'localhost/forge-test:1']);
-    const containerfile = build[build.indexOf('-f') + 1] ?? '';
-    expect(readFileSync(containerfile, 'utf8')).toMatch(/^FROM docker\.io\/library\/debian:trixie$/m);
-    expect(readFileSync(containerfile, 'utf8')).toContain('live-build');
+    const build = podmanCalls(opts.log).find((call) => call[0] === 'build') ?? [];
+    expect(build).toEqual(expect.arrayContaining(['--pull=always', '--no-cache']));
+    expect(build.slice(build.indexOf('-t'), build.indexOf('-t') + 2)).toEqual(['-t', 'localhost/forge-test:1']);
+    const containerfile = readFileSync(build[build.indexOf('-f') + 1] ?? '', 'utf8');
+    expect(containerfile).toMatch(/^FROM docker\.io\/library\/debian:trixie$/m);
+    expect(containerfile).toContain('live-build');
+    expect(containerfile).toMatch(/apt-get( -y)? upgrade/);
     expect(events).toContainEqual({ type: 'log', line: 'STEP 1/2: FROM docker.io/library/debian:trixie' });
+  });
+
+  it('removes the images of an earlier Containerfile once the image of the current one is built', async () => {
+    vi.stubEnv('FAKE_PODMAN_IMAGE_MISSING', '1');
+    vi.stubEnv('FAKE_PODMAN_IMAGES', 'sha256:earlier00000000000000000000000000000000000000000000000000000000');
+    const opts = podmanOptions();
+    const events = await collect(runBuild(TREE, opts));
+    expect(events.at(-1)?.type).toBe('done');
+    expect(podmanCalls(opts.log).filter((call) => call[0] === 'rmi')).toEqual([
+      ['rmi', 'sha256:earlier00000000000000000000000000000000000000000000000000000000'],
+    ]);
+  });
+
+  it('rebuilds an image older than 30 days on a fresh base, then removes the images it replaces', async () => {
+    vi.stubEnv('FAKE_PODMAN_IMAGE_CREATED', new Date(Date.now() - 31 * DAY_MS).toISOString());
+    vi.stubEnv('FAKE_PODMAN_IMAGES', 'sha256:old00000000000000000000000000000000000000000000000000000000000 sha256:previous0000000000000000000000000000000000000000000000000000000');
+    const opts = podmanOptions();
+    const events = await collect(runBuild(TREE, opts));
+    expect(events.at(-1)?.type).toBe('done');
+    const calls = podmanCalls(opts.log);
+    const build = calls.findIndex((call) => call[0] === 'build');
+    const run = calls.findIndex((call) => call[0] === 'run');
+    expect(build).toBeGreaterThan(-1);
+    expect(calls[build]).toEqual(expect.arrayContaining(['--pull=always', '--no-cache']));
+    expect(calls).toContainEqual(['images', '--filter', 'reference=localhost/forge-test', '--format', '{{.ID}}', '--no-trunc']);
+    const removed = calls.filter((call) => call[0] === 'rmi');
+    expect(removed).toEqual([
+      ['rmi', 'sha256:old00000000000000000000000000000000000000000000000000000000000'],
+      ['rmi', 'sha256:previous0000000000000000000000000000000000000000000000000000000'],
+    ]);
+    expect(calls.findIndex((call) => call[0] === 'rmi')).toBeGreaterThan(build);
+    expect(run).toBeGreaterThan(build);
+  });
+
+  it('keeps using an image younger than 30 days', async () => {
+    vi.stubEnv('FAKE_PODMAN_IMAGE_CREATED', new Date(Date.now() - 29 * DAY_MS).toISOString());
+    const opts = podmanOptions();
+    const events = await collect(runBuild(TREE, opts));
+    expect(events.at(-1)?.type).toBe('done');
+    const calls = podmanCalls(opts.log);
+    expect(calls.filter((call) => ['build', 'images', 'rmi'].includes(call[0] ?? ''))).toEqual([]);
+  });
+
+  it('goes on with the old image, and says so in the log, when it cannot be refreshed', async () => {
+    vi.stubEnv('FAKE_PODMAN_IMAGE_CREATED', '2026-10-01T08:00:00Z');
+    vi.stubEnv('FAKE_PODMAN_IMAGES', 'sha256:old00000000000000000000000000000000000000000000000000000000000');
+    vi.stubEnv('FAKE_PODMAN_BUILD_EXIT', '125');
+    const opts = podmanOptions();
+    const events = await collect(runBuild(TREE, opts));
+    expect(events.at(-1)?.type).toBe('done');
+    expect(events).toContainEqual({ type: 'log', line: 'W: The build image could not be refreshed, so this build uses the one from 2026-10-01.' });
+    const calls = podmanCalls(opts.log);
+    expect(calls.filter((call) => call[0] === 'rmi')).toEqual([]);
+    expect(calls.at(-1)?.[0]).toBe('run');
+  });
+
+  it('fails when the image is missing and cannot be built', async () => {
+    vi.stubEnv('FAKE_PODMAN_IMAGE_MISSING', '1');
+    vi.stubEnv('FAKE_PODMAN_BUILD_EXIT', '125');
+    const opts = podmanOptions();
+    const events = await collect(runBuild(TREE, opts));
+    expect(events.at(-1)).toMatchObject({ type: 'failed', phase: 'preparing' });
+    expect(podmanCalls(opts.log).some((call) => call[0] === 'run')).toBe(false);
   });
 
   it('names the container after the build id, so podman ps shows the same id as the build', async () => {

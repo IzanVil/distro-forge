@@ -15,7 +15,7 @@ runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGenerator<BuildEvent>
 | `workDir` | Directory the tree is written to and mounted at `/build`. The ISO ends up here. |
 | `cacheDir` | Cache shared between builds of the same release, architecture and mirror, mounted at `/cache`, copied into `/build/cache` before the build and saved back afterwards (also on failure). Never share one directory between different releases, architectures or mirrors. |
 | `id` | Names the container `distro-forge-build-<id>`, so `podman ps` shows the caller's id (the server passes the job id). Default: a random UUID. |
-| `image` | Builder image. Default `DEFAULT_IMAGE`, `localhost/distro-forge-builder:<first 12 hex digits of the Containerfile's SHA-256>`; built from `containers/Containerfile` when missing, so a changed Containerfile gets a new image. Older tags are left behind; remove them with `podman rmi`. |
+| `image` | Builder image. Default `DEFAULT_IMAGE`, `localhost/distro-forge-builder:<first 12 hex digits of the Containerfile's SHA-256>`; built from `containers/Containerfile` when missing, so a changed Containerfile gets a new image. An image older than 30 days is built again on a freshly pulled Debian base with every update, so live-build and debootstrap keep up with Debian; if that fails, for example offline, the build goes on with the old image and says so in the log. After a successful image build, the other images of the same repository are removed. |
 | `lbCommand` | Replaces the whole container command (used by tests with a fake `lb`). |
 | `podmanBin` | Podman executable. Default `podman`. |
 | `signal` | Aborting it kills the process group and force-removes the container. |

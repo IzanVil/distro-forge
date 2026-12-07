@@ -22,6 +22,7 @@ export const CONTAINERFILE = fileURLToPath(new URL('../containers/Containerfile'
 export const DEFAULT_IMAGE = `localhost/distro-forge-builder:${createHash('sha256').update(readFileSync(CONTAINERFILE)).digest('hex').slice(0, 12)}`;
 
 const TAIL_LINES = 50;
+const IMAGE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const KILL_GRACE_MS = 5000;
 const SHARED_CACHE_MOUNT = '/cache';
 
@@ -96,6 +97,41 @@ async function writeTree(tree: ConfigTree, workDir: string): Promise<void> {
     await writeFile(target, content);
     await chmod(target, isExecutablePath(path) ? 0o755 : 0o644);
   }
+}
+
+interface ImageInfo {
+  id: string;
+  created: Date;
+}
+
+async function inspectImage(podman: string, image: string): Promise<ImageInfo | undefined> {
+  const result = await execa(podman, ['image', 'inspect', image], { reject: false, stdin: 'ignore' });
+  if (result.exitCode !== 0) return undefined;
+  try {
+    const [info] = JSON.parse(String(result.stdout)) as { Id?: unknown; Created?: unknown }[];
+    const created = new Date(typeof info?.Created === 'string' ? info.Created : '');
+    if (typeof info?.Id !== 'string' || Number.isNaN(created.getTime())) return undefined;
+    return { id: info.Id, created };
+  } catch {
+    return undefined;
+  }
+}
+
+function bareId(id: string): string {
+  return id.replace(/^sha256:/, '');
+}
+
+async function repositoryImages(podman: string, image: string): Promise<string[]> {
+  const repository = image.replace(/:[^:/]+$/, '');
+  const result = await execa(podman, ['images', '--filter', `reference=${repository}`, '--format', '{{.ID}}', '--no-trunc'], {
+    reject: false,
+    stdin: 'ignore',
+  });
+  if (result.exitCode !== 0) return [];
+  return String(result.stdout)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
 }
 
 async function findIso(workDir: string): Promise<string | undefined> {
@@ -182,17 +218,31 @@ export async function* runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGene
 
     let command = opts.lbCommand;
     if (command === undefined) {
-      const exists = await execa(podman, ['image', 'exists', image], { reject: false, stdin: 'ignore' });
-      if (!cancelled && exists.exitCode !== 0) {
-        current = launch(podman, ['build', '-t', image, '-f', CONTAINERFILE, dirname(CONTAINERFILE)], opts.workDir);
+      const existing = await inspectImage(podman, image);
+      const stale = existing !== undefined && Date.now() - existing.created.getTime() > IMAGE_MAX_AGE_MS;
+      if (!cancelled && (existing === undefined || stale)) {
+        const replaced = await repositoryImages(podman, image);
+        current = launch(podman, ['build', '--pull=always', '--no-cache', '-t', image, '-f', CONTAINERFILE, dirname(CONTAINERFILE)], opts.workDir);
         for await (const line of outputLines(current)) {
           remember(line);
           yield { type: 'log', line };
         }
         const built = await finish(current);
         if (!cancelled && built.exitCode !== 0) {
-          yield failed();
-          return;
+          if (existing === undefined) {
+            yield failed();
+            return;
+          }
+          const line = `W: The build image could not be refreshed, so this build uses the one from ${existing.created.toISOString().slice(0, 10)}.`;
+          remember(line);
+          yield { type: 'log', line };
+        } else if (!cancelled) {
+          const fresh = await inspectImage(podman, image);
+          for (const id of replaced) {
+            if (fresh !== undefined && bareId(id) !== bareId(fresh.id)) {
+              await execa(podman, ['rmi', id], { reject: false, stdin: 'ignore' });
+            }
+          }
         }
       }
       if (cancelled) {

@@ -1,17 +1,29 @@
 #!/bin/sh
 printf '%s\037' "$@" >> "$FAKE_PODMAN_LOG"
 printf '\036' >> "$FAKE_PODMAN_LOG"
+built="$FAKE_PODMAN_LOG.built"
 
 case "$1" in
   image)
-    [ "${FAKE_PODMAN_IMAGE_MISSING:-0}" = "1" ] && exit 1
+    if [ -e "$built" ]; then
+      printf '[{"Id":"%s","Created":"%s"}]\n' "fresh0000000000000000000000000000000000000000000000000000000000" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      exit 0
+    fi
+    [ "${FAKE_PODMAN_IMAGE_MISSING:-0}" = "1" ] && exit 125
+    printf '[{"Id":"%s","Created":"%s"}]\n' "${FAKE_PODMAN_IMAGE_ID:-old00000000000000000000000000000000000000000000000000000000000}" "${FAKE_PODMAN_IMAGE_CREATED:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
+    exit 0
+    ;;
+  images)
+    for id in ${FAKE_PODMAN_IMAGES:-}; do echo "$id"; done
     exit 0
     ;;
   build)
     echo "STEP 1/2: FROM docker.io/library/debian:trixie"
+    [ "${FAKE_PODMAN_BUILD_EXIT:-0}" = "0" ] || exit "$FAKE_PODMAN_BUILD_EXIT"
+    : > "$built"
     exit 0
     ;;
-  rm)
+  rm|rmi)
     exit 0
     ;;
   run)
