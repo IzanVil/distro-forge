@@ -84,6 +84,8 @@ No entra en la versión 1:
 - Compartir perfiles, una galería o cuentas de usuario.
 - Una aplicación de escritorio; Distro Forge funciona en tu navegador.
 
+Como en las imágenes live de Debian, la contraseña del usuario live es `live` y puede usar `sudo` sin contraseña. Es lo normal en un sistema que arranca desde un USB, pero si añades `openssh-server` a una imagen, cualquiera en la misma red puede entrar con esa contraseña y hacerse root: cámbiala con `passwd` en cuanto arranque el sistema.
+
 Lo que trae cada versión está en [CHANGELOG.md](CHANGELOG.md), en inglés.
 
 ## Desarrollo

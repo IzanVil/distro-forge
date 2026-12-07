@@ -84,6 +84,8 @@ Not in version 1:
 - Sharing profiles, a gallery or user accounts.
 - A desktop application; Distro Forge runs in your browser.
 
+As in Debian's own live images, the live user's password is `live` and it can use `sudo` without a password. That is normal for a system that runs from a USB drive, but if you add `openssh-server` to an image, anyone on the same network can log in with that password and become root: change it with `passwd` as soon as the system starts.
+
 What each version brings is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Development
