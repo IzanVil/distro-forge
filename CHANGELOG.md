@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- Updated `ws` to 8.23.1 and `minimatch` to 11.0.10, past their published advisories, and `@fastify/websocket` to 11.3.8, which works with that `ws`.
 - `pnpm install` and `pnpm start` stop with a clear message on a Node.js older than 22.18, instead of failing later inside the web build.
 
 ## 0.2.2 — 2026-12-05
