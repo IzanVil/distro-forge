@@ -11,6 +11,7 @@
 
 - Versions 0.1.0 to 0.2.2 are also licensed under the GNU GPL version 3 with the same additional terms.
 - Contributions are welcome: `CONTRIBUTING.md` explains how.
+- `SECURITY.md` explains how to report a vulnerability privately through GitHub.
 - A GitHub Actions workflow runs `pnpm check` on every push to `master` and every pull request.
 - Another workflow runs `pnpm audit` every Monday and fails when a dependency has a high or critical vulnerability, so the maintainer gets an email.
 - An About page, opened from the header, with the copyright, the license, the lack of warranty, and links to the license text and the source code.
