@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.3 — 2026-12-07
 
 ### Changed
 
@@ -14,6 +14,7 @@
 - `SECURITY.md` explains how to report a vulnerability privately through GitHub.
 - A GitHub Actions workflow runs `pnpm check` on every push to `master` and every pull request.
 - Another workflow runs `pnpm audit` every Monday and fails when a dependency has a high or critical vulnerability, so the maintainer gets an email.
+- The README warns that the live user has the password `live` and `sudo` without a password, as in Debian's live images, which matters if an image adds an SSH server.
 - An About page, opened from the header, with the copyright, the license, the lack of warranty, and links to the license text and the source code.
 
 ### Fixed
