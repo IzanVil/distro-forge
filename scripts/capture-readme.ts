@@ -18,7 +18,7 @@ if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) {
 
 const captured = spawnSync(
   'pnpm',
-  ['--filter', '@distro-forge/web', 'exec', 'playwright', 'test', '-c', 'playwright.capture.config.ts'],
+  ['--filter', '@distro-forge/web', 'exec', 'playwright', 'test', '-c', 'playwright.capture.config.ts', 'readme.capture'],
   { cwd: root, stdio: 'inherit', env: { ...process.env, DISTRO_FORGE_MEDIA_DIR: mediaDir } },
 );
 if (captured.status !== 0) fail('The capture run failed.');
