@@ -18,6 +18,7 @@ Follow the requirements and the start instructions in the [README](README.md). `
 - The code has no comments: names, small functions and tests say what it does.
 - Interface texts live in `packages/web/src/locales`, in English and Spanish. A new text needs both.
 - A change to what users see or do goes in `CHANGELOG.md` under "Unreleased", and in the README if it changes how something is used.
+- The notes of a GitHub release have two parts, `## English` and then `## Español`. The website shows each part on its own language's news page, and publishing a release rebuilds it.
 
 ## License of contributions
 
