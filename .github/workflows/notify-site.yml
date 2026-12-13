@@ -1,0 +1,22 @@
+name: Notify the website
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Ask the website to rebuild its news
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "SITE_DISPATCH_TOKEN is not set, so the website was not asked to rebuild."
+            exit 0
+          fi
+          gh api repos/IzanVil/distro-forge-web/dispatches -f event_type=distro-forge-release
