@@ -24,7 +24,7 @@
     "@fastify/static": "^11.0.0",
     "@fastify/websocket": "^11.3.8",
     "execa": "^10.2.1",
-    "fastify": "^5.12.8"
+    "fastify": "^5.12.9"
   },
   "devDependencies": {
     "@types/ws": "^8.18.2"
