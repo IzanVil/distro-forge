@@ -44,17 +44,28 @@ export function portFromEnv(env: NodeJS.ProcessEnv = process.env): number {
 function portTaken(error: unknown, port: number): Error | undefined {
   if ((error as { code?: unknown }).code !== 'EADDRINUSE') return undefined;
   const other = port < 65535 ? port + 1 : port - 1;
-  return new Error(`Port ${port} is already in use by another program. Stop it or choose another port, for example DISTRO_FORGE_PORT=${other} pnpm start.`);
+  return new Error(
+    `Port ${port} is already in use by another program. Stop it or choose another port, for example DISTRO_FORGE_PORT=${other} pnpm start.`,
+  );
 }
 
 export async function start(opts: StartOptions): Promise<Started> {
   if (opts.webDir !== undefined && !existsSync(join(opts.webDir, 'index.html'))) {
-    throw new Error(`The web interface is not built: ${join(opts.webDir, 'index.html')} is missing. Run pnpm build first.`);
+    throw new Error(
+      `The web interface is not built: ${join(opts.webDir, 'index.html')} is missing. Run pnpm build first.`,
+    );
   }
   const unlock = await lockDataDir(opts.dataDir);
   const podman = opts.podmanBin === undefined ? {} : { podmanBin: opts.podmanBin };
   const store = new JobStore(opts.dataDir, podman);
-  const runner = new JobRunner({ store, generate: generateTree, build: runBuild, test: bootTest, dataDir: opts.dataDir, ...podman });
+  const runner = new JobRunner({
+    store,
+    generate: generateTree,
+    build: runBuild,
+    test: bootTest,
+    dataDir: opts.dataDir,
+    ...podman,
+  });
   const indexes = new PackageIndexes({ cacheDir: join(opts.dataDir, 'package-index') });
   const app = createApp({ store, runner, indexes, doctor: runDoctor, validateScripts });
   try {
@@ -106,7 +117,10 @@ export function stopOnSignals(stop: () => Promise<void>, opts: SignalOptions = {
   const exit = opts.exit ?? ((code: number) => process.exit(code));
   let stopping = false;
   const quit = (): void => {
-    if (stopping) return exit(1);
+    if (stopping) {
+      exit(1);
+      return;
+    }
     stopping = true;
     void stop().then(() => exit(0));
   };
@@ -117,12 +131,21 @@ async function main(): Promise<void> {
   let started: Started;
   const dataDir = resolveDataDir();
   try {
-    started = await start({ port: portFromEnv(), dataDir, webDir: DEFAULT_WEB_DIR, open: openInBrowser });
+    started = await start({
+      port: portFromEnv(),
+      dataDir,
+      webDir: DEFAULT_WEB_DIR,
+      open: openInBrowser,
+    });
   } catch (error) {
-    console.error(`Distro Forge could not start: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(
+      `Distro Forge could not start: ${error instanceof Error ? error.message : String(error)}`,
+    );
     process.exit(1);
   }
-  console.log(`Distro Forge is running on ${started.url} with its data in ${dataDir}. Press Ctrl+C to stop it.`);
+  console.log(
+    `Distro Forge is running on ${started.url} with its data in ${dataDir}. Press Ctrl+C to stop it.`,
+  );
   stopOnSignals(() => started.stop());
 }
 

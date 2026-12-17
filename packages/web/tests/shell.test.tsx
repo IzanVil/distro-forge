@@ -19,7 +19,11 @@ describe('wizard navigation', () => {
     render(<App />);
     expect(heading()).toBe(en.steps.base.title);
 
-    fireEvent.click(screen.getByRole('button', { name: en.wizard.next.replace('{{step}}', en.steps.desktop.nav) }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: en.wizard.next.replace('{{step}}', en.steps.desktop.nav),
+      }),
+    );
     expect(heading()).toBe(en.steps.desktop.title);
     expect(window.location.hash).toBe('#/step/desktop');
 
@@ -32,7 +36,9 @@ describe('wizard navigation', () => {
     const steps = screen.getByRole('navigation', { name: en.wizard.steps });
     fireEvent.click(within(steps).getByText(en.steps.system.nav));
     expect(heading()).toBe(en.steps.system.title);
-    expect(within(steps).getByText(en.steps.system.nav).closest('a')?.getAttribute('aria-current')).toBe('step');
+    expect(
+      within(steps).getByText(en.steps.system.nav).closest('a')?.getAttribute('aria-current'),
+    ).toBe('step');
   });
 
   it('follows the address when it changes', () => {

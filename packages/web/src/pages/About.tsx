@@ -6,7 +6,7 @@ const SOURCE_URL = 'https://github.com/IzanVil/distro-forge';
 export function About() {
   const { t } = useTranslation();
   return (
-    <main id="main" className="page page-narrow">
+    <main id="main" tabIndex={-1} className="page page-narrow">
       <header className="page-header">
         <h1 className="page-title" tabIndex={-1}>
           {t('about.title')}

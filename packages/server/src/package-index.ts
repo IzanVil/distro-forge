@@ -54,7 +54,9 @@ function* blocks(content: string): Generator<Map<string, string[]>> {
   while (start <= content.length) {
     const newline = content.indexOf('\n', start);
     const end = newline === -1 ? content.length : newline;
-    const line = content.endsWith('\r', end) ? content.slice(start, end - 1) : content.slice(start, end);
+    const line = content.endsWith('\r', end)
+      ? content.slice(start, end - 1)
+      : content.slice(start, end);
     start = end + 1;
     if (line.trim() === '') {
       if (block.size > 0) yield block;
@@ -94,7 +96,8 @@ function parsePackages(content: string): Parsed {
     if (raw === undefined || raw === '') continue;
     const name = detach(raw);
     packages.add(name);
-    if (info.get('essential')?.[0] === 'yes' || info.get('protected')?.[0] === 'yes') essential.add(name);
+    if (info.get('essential')?.[0] === 'yes' || info.get('protected')?.[0] === 'yes')
+      essential.add(name);
     for (const virtual of providedNames(info)) {
       const set = providers.get(virtual);
       if (set === undefined) providers.set(detach(virtual), new Set([name]));
@@ -108,18 +111,30 @@ function parsePackages(content: string): Parsed {
       text: detach(`${name} ${description}`.toLowerCase()),
     });
   }
-  const entries = [...byName.values()].sort((a, b) => (a.info.name < b.info.name ? -1 : a.info.name > b.info.name ? 1 : 0));
+  const entries = [...byName.values()].sort((a, b) =>
+    a.info.name < b.info.name ? -1 : a.info.name > b.info.name ? 1 : 0,
+  );
   return { entries, packages, providers, essential };
 }
 
-export function searchIndexes(indexes: PackageIndex[], q: string, limit = DEFAULT_LIMIT): PackageInfo[] {
+export function searchIndexes(
+  indexes: PackageIndex[],
+  q: string,
+  limit = DEFAULT_LIMIT,
+): PackageInfo[] {
   const query = q.trim().toLowerCase();
   if (query === '' || limit <= 0) return [];
   const terms = query.split(/\s+/);
   const buckets: PackageInfo[][] = [[], [], [], []];
-  for (const index of indexes) index.ranked(query, terms).forEach((found, rank) => buckets[rank]?.push(...found));
-  const byName = (a: PackageInfo, b: PackageInfo): number => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-  return buckets.flatMap((bucket) => (indexes.length > 1 ? bucket.sort(byName) : bucket)).slice(0, limit);
+  for (const index of indexes)
+    index.ranked(query, terms).forEach((found, rank) => {
+      buckets[rank]?.push(...found);
+    });
+  const byName = (a: PackageInfo, b: PackageInfo): number =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+  return buckets
+    .flatMap((bucket) => (indexes.length > 1 ? bucket.sort(byName) : bucket))
+    .slice(0, limit);
 }
 
 export class PackageIndex {
@@ -186,7 +201,8 @@ export class PackageIndex {
   }
 
   private loaded(): Parsed {
-    if (this.data === undefined) throw new Error('The package index is not loaded yet; call refresh() first');
+    if (this.data === undefined)
+      throw new Error('The package index is not loaded yet; call refresh() first');
     return this.data;
   }
 
@@ -247,7 +263,9 @@ export class PackageIndex {
   }
 
   private async download(): Promise<void> {
-    const response = await this.fetchImpl(this.url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    const response = await this.fetchImpl(this.url, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
     if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`.trim());
     const compressed = Buffer.from(await response.arrayBuffer());
     const data = parsePackages((await gunzipAsync(compressed)).toString('utf8'));

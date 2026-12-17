@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defaultBlueprint } from '@distro-forge/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { JobStore, type Job } from '../src/store.js';
+import { type Job, JobStore } from '../src/store.js';
 import { FAKE_PODMAN, fakePodmanLog, tempDir } from './helpers.js';
 
 afterEach(() => {
@@ -36,7 +36,10 @@ describe('JobStore', () => {
     const store = new JobStore(dataDir);
     const job = await store.create(defaultBlueprint());
     await store.update({ ...job, state: 'done', isoPath: '/x/forge.iso' });
-    expect(await new JobStore(dataDir).get(job.id)).toMatchObject({ state: 'done', isoPath: '/x/forge.iso' });
+    expect(await new JobStore(dataDir).get(job.id)).toMatchObject({
+      state: 'done',
+      isoPath: '/x/forge.iso',
+    });
   });
 
   it('returns undefined for unknown or malformed ids without touching paths outside the store', async () => {
@@ -62,7 +65,15 @@ describe('JobStore', () => {
     const dataDir = tempDir();
     const store = new JobStore(dataDir, { podmanBin: FAKE_PODMAN });
     const jobs: Record<string, Job> = {};
-    for (const state of ['queued', 'generating', 'building', 'testing', 'done', 'failed', 'cancelled'] as const) {
+    for (const state of [
+      'queued',
+      'generating',
+      'building',
+      'testing',
+      'done',
+      'failed',
+      'cancelled',
+    ] as const) {
       const job = await store.create(defaultBlueprint());
       await store.appendLog(job.id, `last line of ${state}`);
       jobs[state] = { ...job, state };
@@ -108,12 +119,15 @@ describe('JobStore', () => {
     vi.stubEnv('FAKE_PODMAN_PS', `${OTHER_CONTAINER}\ndistro-forge-build-${building.id}\n`);
     await store.recoverInterrupted();
     expect(readFileSync(log, 'utf8')).toBe(
-      'ps --all --filter name=^distro-forge-build- --format {{.Names}}\n' + `rm --force --time 0 distro-forge-build-${building.id}\n`,
+      'ps --all --filter name=^distro-forge-build- --format {{.Names}}\n' +
+        `rm --force --time 0 distro-forge-build-${building.id}\n`,
     );
     expect((await store.get(building.id))?.error?.tail.at(-1)).toBe(
       `distro-forge: stopped the leftover build container distro-forge-build-${building.id}`,
     );
-    expect((await store.get(testing.id))?.error?.tail.at(-1)).toBe('distro-forge: interrupted while testing because the server stopped');
+    expect((await store.get(testing.id))?.error?.tail.at(-1)).toBe(
+      'distro-forge: interrupted while testing because the server stopped',
+    );
   });
 
   it('leaves the build containers of other Distro Forge instances running', async () => {
@@ -123,10 +137,14 @@ describe('JobStore', () => {
     const job = await store.create(defaultBlueprint());
     await store.update({ ...job, state: 'building' });
     await store.recoverInterrupted();
-    expect(readFileSync(log, 'utf8')).toBe('ps --all --filter name=^distro-forge-build- --format {{.Names}}\n');
+    expect(readFileSync(log, 'utf8')).toBe(
+      'ps --all --filter name=^distro-forge-build- --format {{.Names}}\n',
+    );
     const recovered = await store.get(job.id);
     expect(recovered?.error?.reason).toBe('interrupted');
-    expect(recovered?.error?.tail.at(-1)).toBe('distro-forge: interrupted while building because the server stopped');
+    expect(recovered?.error?.tail.at(-1)).toBe(
+      'distro-forge: interrupted while building because the server stopped',
+    );
   });
 
   it('does not touch podman when no job was interrupted', async () => {
@@ -148,7 +166,9 @@ describe('JobStore', () => {
     const recovered = await store.get(job.id);
     expect(recovered?.state).toBe('failed');
     expect(recovered?.error?.reason).toBe('interrupted');
-    expect(recovered?.error?.tail.at(-1)).toMatch(/could not look for a leftover build container: Error: fake podman failure/);
+    expect(recovered?.error?.tail.at(-1)).toMatch(
+      /could not look for a leftover build container: Error: fake podman failure/,
+    );
   });
 
   it('removes a work directory through podman unshare', async () => {

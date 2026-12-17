@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { bootTest, type BootTestOptions } from '../src/index.js';
+import { type BootTestOptions, bootTest } from '../src/index.js';
 
 const MARKER = 'DISTRO-FORGE-BOOT-OK';
 
@@ -13,7 +13,14 @@ function fixture(name: string): string {
 
 function options(qemu: string, extra: Partial<BootTestOptions> = {}): BootTestOptions {
   const workDir = mkdtempSync(join(tmpdir(), 'distro-forge-tester-'));
-  return { isoPath: '/images/live.iso', marker: MARKER, timeoutMs: 5000, qemuBin: fixture(qemu), workDir, ...extra };
+  return {
+    isoPath: '/images/live.iso',
+    marker: MARKER,
+    timeoutMs: 5000,
+    qemuBin: fixture(qemu),
+    workDir,
+    ...extra,
+  };
 }
 
 function isAlive(pid: number): boolean {
@@ -101,7 +108,9 @@ describe('bootTest', () => {
     await bootTest(opts);
     const args = qemuArgs(opts.workDir);
     expect(args).toEqual(expect.arrayContaining(['-display', 'none']));
-    expect(args).toEqual(expect.arrayContaining(['-serial', `file:${join(opts.workDir, 'serial.log')}`]));
+    expect(args).toEqual(
+      expect.arrayContaining(['-serial', `file:${join(opts.workDir, 'serial.log')}`]),
+    );
     expect(args).toEqual(expect.arrayContaining(['-m', '2048']));
     expect(args).toEqual(expect.arrayContaining(['-cdrom', '/images/live.iso']));
     expect(args).toContain('-no-reboot');
@@ -125,7 +134,10 @@ describe('bootTest', () => {
   it('removes its QMP socket afterwards', async () => {
     const opts = options('fake-qemu-silent.mjs', { timeoutMs: 600 });
     await bootTest(opts);
-    const socket = (qemuArgs(opts.workDir)[qemuArgs(opts.workDir).indexOf('-qmp') + 1] ?? '').replace(/^unix:/, '').split(',')[0] ?? '';
+    const socket =
+      (qemuArgs(opts.workDir)[qemuArgs(opts.workDir).indexOf('-qmp') + 1] ?? '')
+        .replace(/^unix:/, '')
+        .split(',')[0] ?? '';
     expect(socket).not.toBe('');
     expect(existsSync(socket)).toBe(false);
   });

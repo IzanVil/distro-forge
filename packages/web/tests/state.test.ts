@@ -1,4 +1,4 @@
-import { defaultBlueprint, fieldError, type Blueprint, type FieldError } from '@distro-forge/core';
+import { type Blueprint, defaultBlueprint, type FieldError, fieldError } from '@distro-forge/core';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -22,7 +22,10 @@ describe('useBlueprint', () => {
   it('deep-merges a nested patch and leaves the rest untouched', () => {
     const { result } = setup();
     act(() => result.current.set({ system: { hostname: 'box' } }));
-    expect(result.current.blueprint.system).toEqual({ ...defaultBlueprint().system, hostname: 'box' });
+    expect(result.current.blueprint.system).toEqual({
+      ...defaultBlueprint().system,
+      hostname: 'box',
+    });
     expect(result.current.blueprint.desktop).toEqual(defaultBlueprint().desktop);
   });
 
@@ -73,7 +76,10 @@ describe('useBlueprint', () => {
   it('ignores a corrupted draft or one from another blueprint version', () => {
     localStorage.setItem(DRAFT_KEY, '{not json');
     expect(setup().result.current.blueprint).toEqual(defaultBlueprint());
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...defaultBlueprint(), version: 99, name: 'Future' }));
+    localStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({ ...defaultBlueprint(), version: 99, name: 'Future' }),
+    );
     expect(setup().result.current.blueprint).toEqual(defaultBlueprint());
   });
 
@@ -103,14 +109,25 @@ describe('validation errors', () => {
   it('shows each error in the current language and follows a language change', async () => {
     const { result } = setup(async () => []);
     await waitFor(() => expect(result.current.validation).toBe('valid'));
-    act(() => result.current.showErrors([fieldError('system.hostname', 'hostname'), fieldError('packages.add[0]', 'packageUnknown', { name: 'htopp', release: 'trixie', areas: 'main' })]));
+    act(() =>
+      result.current.showErrors([
+        fieldError('system.hostname', 'hostname'),
+        fieldError('packages.add[0]', 'packageUnknown', {
+          name: 'htopp',
+          release: 'trixie',
+          areas: 'main',
+        }),
+      ]),
+    );
     expect(result.current.errors).toEqual({
-      'system.hostname': 'Use lowercase letters, digits and hyphens, dot-separated, up to 63 characters',
+      'system.hostname':
+        'Use lowercase letters, digits and hyphens, dot-separated, up to 63 characters',
       'packages.add[0]': 'Package "htopp" does not exist in Debian trixie (main)',
     });
     await act(() => i18n.changeLanguage('es'));
     expect(result.current.errors).toEqual({
-      'system.hostname': 'Usa minúsculas, dígitos y guiones, separados por puntos, hasta 63 caracteres',
+      'system.hostname':
+        'Usa minúsculas, dígitos y guiones, separados por puntos, hasta 63 caracteres',
       'packages.add[0]': 'El paquete "htopp" no existe en Debian trixie (main)',
     });
     await act(() => i18n.changeLanguage('en'));
@@ -119,21 +136,31 @@ describe('validation errors', () => {
   it('shows the message of an error whose code this interface does not know', async () => {
     const { result } = setup(async () => []);
     await waitFor(() => expect(result.current.validation).toBe('valid'));
-    act(() => result.current.showErrors([{ path: 'name', code: 'future' as FieldError['code'], message: 'A newer server said no' }]));
+    act(() =>
+      result.current.showErrors([
+        { path: 'name', code: 'future' as FieldError['code'], message: 'A newer server said no' },
+      ]),
+    );
     expect(result.current.errors).toEqual({ name: 'A newer server said no' });
   });
 
   it('validates the current blueprint and exposes errors by field path', async () => {
     const validate = vi.fn<Validate>(async (bp) =>
-      bp.system.hostname === 'Bad Host' ? [{ path: 'system.hostname', code: 'invalid', message: 'Use lowercase letters' }] : [],
+      bp.system.hostname === 'Bad Host'
+        ? [{ path: 'system.hostname', code: 'invalid', message: 'Use lowercase letters' }]
+        : [],
     );
     const { result } = setup(validate);
     await waitFor(() => expect(result.current.validation).toBe('valid'));
 
     act(() => result.current.set({ system: { hostname: 'Bad Host' } }));
-    await waitFor(() => expect(result.current.errors).toEqual({ 'system.hostname': 'This value is not valid' }));
+    await waitFor(() =>
+      expect(result.current.errors).toEqual({ 'system.hostname': 'This value is not valid' }),
+    );
     expect(result.current.validation).toBe('invalid');
-    expect(validate).toHaveBeenLastCalledWith(expect.objectContaining({ system: expect.objectContaining({ hostname: 'Bad Host' }) }));
+    expect(validate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ system: expect.objectContaining({ hostname: 'Bad Host' }) }),
+    );
 
     act(() => result.current.set({ system: { hostname: 'good' } }));
     await waitFor(() => expect(result.current.errors).toEqual({}));
@@ -164,8 +191,16 @@ describe('validation errors', () => {
 
   it('keeps every message when several errors point at the same field', async () => {
     const { result } = setup(async () => [
-      fieldError('firstBoot.scripts[0].content', 'scriptCheck', { line: '2', message: "Couldn't find 'done'", check: '1061' }),
-      fieldError('firstBoot.scripts[0].content', 'scriptCheck', { line: '1', message: 'Unterminated loop', check: '1073' }),
+      fieldError('firstBoot.scripts[0].content', 'scriptCheck', {
+        line: '2',
+        message: "Couldn't find 'done'",
+        check: '1061',
+      }),
+      fieldError('firstBoot.scripts[0].content', 'scriptCheck', {
+        line: '1',
+        message: 'Unterminated loop',
+        check: '1073',
+      }),
     ]);
     await waitFor(() => expect(result.current.validation).toBe('invalid'));
     expect(result.current.errors['firstBoot.scripts[0].content']).toBe(
@@ -175,8 +210,18 @@ describe('validation errors', () => {
 
   it('shows errors handed to it, for example by a rejected build', () => {
     const { result } = setup(() => new Promise(() => {}));
-    act(() => result.current.showErrors([fieldError('packages.add[0]', 'packageUnknown', { name: 'htopp', release: 'trixie', areas: 'main' })]));
-    expect(result.current.errors).toEqual({ 'packages.add[0]': 'Package "htopp" does not exist in Debian trixie (main)' });
+    act(() =>
+      result.current.showErrors([
+        fieldError('packages.add[0]', 'packageUnknown', {
+          name: 'htopp',
+          release: 'trixie',
+          areas: 'main',
+        }),
+      ]),
+    );
+    expect(result.current.errors).toEqual({
+      'packages.add[0]': 'Package "htopp" does not exist in Debian trixie (main)',
+    });
     expect(result.current.validation).toBe('invalid');
   });
 });

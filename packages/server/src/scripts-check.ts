@@ -1,4 +1,4 @@
-import { fieldError, normalizeScript, type Blueprint, type FieldError } from '@distro-forge/core';
+import { type Blueprint, type FieldError, fieldError, normalizeScript } from '@distro-forge/core';
 import { execa } from 'execa';
 
 interface ShellcheckComment {
@@ -21,7 +21,9 @@ async function shellcheck(bin: string, script: string): Promise<ShellcheckCommen
     throw new Error(`shellcheck is not available (${bin}): ${result.shortMessage}`);
   }
   if (result.exitCode !== 0 && result.exitCode !== 1) {
-    throw new Error(`shellcheck failed with exit code ${result.exitCode}: ${result.stderr || result.shortMessage}`);
+    throw new Error(
+      `shellcheck failed with exit code ${result.exitCode}: ${result.stderr || result.shortMessage}`,
+    );
   }
   try {
     return (JSON.parse(result.stdout) as { comments: ShellcheckComment[] }).comments;
@@ -30,7 +32,10 @@ async function shellcheck(bin: string, script: string): Promise<ShellcheckCommen
   }
 }
 
-export async function validateScripts(bp: Blueprint, shellcheckBin = 'shellcheck'): Promise<FieldError[]> {
+export async function validateScripts(
+  bp: Blueprint,
+  shellcheckBin = 'shellcheck',
+): Promise<FieldError[]> {
   const errors: FieldError[] = [];
   for (const [index, script] of bp.firstBoot.scripts.entries()) {
     const offset = addedShebang(script.content) ? 1 : 0;

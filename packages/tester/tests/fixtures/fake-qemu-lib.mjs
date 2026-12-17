@@ -23,12 +23,13 @@ export function start() {
       let buffer = '';
       socket.on('data', (chunk) => {
         buffer += chunk.toString();
-        let newline;
-        while ((newline = buffer.indexOf('\n')) !== -1) {
+        let newline = buffer.indexOf('\n');
+        while (newline !== -1) {
           const message = JSON.parse(buffer.slice(0, newline));
           buffer = buffer.slice(newline + 1);
           if (message.execute === 'screendump') writeFileSync(message.arguments.filename, PNG);
           socket.write(`${JSON.stringify({ return: {} })}\n`);
+          newline = buffer.indexOf('\n');
         }
       });
     }).listen(qmp);

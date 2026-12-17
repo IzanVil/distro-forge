@@ -1,4 +1,4 @@
-import { appearancePackage, type AppearanceField } from '@distro-forge/core';
+import { type AppearanceField, appearancePackage } from '@distro-forge/core';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../components/EmptyState';
 import { Field, TextField } from '../components/Field';
@@ -19,7 +19,11 @@ export function Appearance() {
       <EmptyState
         title={t('appearance.none.title')}
         action={
-          <button type="button" className="button button-secondary" onClick={() => navigate({ name: 'step', step: 'desktop' })}>
+          <button
+            type="button"
+            className="button button-secondary"
+            onClick={() => navigate({ name: 'step', step: 'desktop' })}
+          >
             {t('appearance.none.action')}
           </button>
         }
@@ -64,7 +68,11 @@ export function Appearance() {
           suggestions={suggestions.font}
           onChange={(value) => set({ appearance: { font: value } })}
         />
-        <Field label={t('appearance.wallpaper.label')} hint={t('appearance.wallpaper.hint')} path="appearance.wallpaperColor">
+        <Field
+          label={t('appearance.wallpaper.label')}
+          hint={t('appearance.wallpaper.hint')}
+          path="appearance.wallpaperColor"
+        >
           {(control) => (
             <div className="color-field">
               <input
@@ -86,12 +94,20 @@ export function Appearance() {
           )}
         </Field>
       </div>
-      <figure className={`desk-sketch desk-sketch-${environment}`} data-dark={dark} role="img" aria-label={t('appearance.previewLabel')}>
+      <figure
+        className={`desk-sketch desk-sketch-${environment}`}
+        data-dark={dark}
+        role="img"
+        aria-label={t('appearance.previewLabel')}
+      >
         <span className="desk-sketch-screen" style={{ background: swatch }}>
           <span className="desk-sketch-bar" />
           <span className="desk-sketch-window">
             <span className="desk-sketch-titlebar" />
-            <span className="desk-sketch-text" style={{ fontFamily: `"${font}", var(--font-sans)` }}>
+            <span
+              className="desk-sketch-text"
+              style={{ fontFamily: `"${font}", var(--font-sans)` }}
+            >
               {t('appearance.sample')}
             </span>
           </span>

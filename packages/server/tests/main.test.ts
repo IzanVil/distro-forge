@@ -1,15 +1,23 @@
-import { chmodSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { EventEmitter } from 'node:events';
+import { chmodSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { defaultBlueprint } from '@distro-forge/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_WEB_DIR, isEntryPoint, portFromEnv, start, stopOnSignals, type Started } from '../src/main.js';
+import {
+  DEFAULT_WEB_DIR,
+  isEntryPoint,
+  portFromEnv,
+  type Started,
+  start,
+  stopOnSignals,
+} from '../src/main.js';
 import { JobStore } from '../src/store.js';
 import { FAKE_PODMAN, fakePodmanLog, tempDir } from './helpers.js';
 
-const INDEX_HTML = '<!doctype html><html><head><title>Distro Forge</title></head><body><div id="root"></div></body></html>';
+const INDEX_HTML =
+  '<!doctype html><html><head><title>Distro Forge</title></head><body><div id="root"></div></body></html>';
 
 function webDir(): string {
   const dir = tempDir('distro-forge-web-');
@@ -34,7 +42,13 @@ let started: Started | undefined;
 
 async function launch(options: Partial<Parameters<typeof start>[0]> = {}): Promise<Started> {
   fakePodmanLog();
-  started = await start({ port: 0, dataDir: tempDir(), webDir: webDir(), podmanBin: FAKE_PODMAN, ...options });
+  started = await start({
+    port: 0,
+    dataDir: tempDir(),
+    webDir: webDir(),
+    podmanBin: FAKE_PODMAN,
+    ...options,
+  });
   return started;
 }
 
@@ -73,7 +87,10 @@ describe('start', () => {
     const job = await store.create(defaultBlueprint());
     await store.update({ ...job, state: 'building' });
     const { url } = await launch({ dataDir });
-    const recovered = (await (await fetch(`${url}/api/builds/${job.id}`)).json()) as { state: string; error?: { reason?: string } };
+    const recovered = (await (await fetch(`${url}/api/builds/${job.id}`)).json()) as {
+      state: string;
+      error?: { reason?: string };
+    };
     expect(recovered.state).toBe('failed');
     expect(recovered.error?.reason).toBe('interrupted');
   });
@@ -84,7 +101,9 @@ describe('start', () => {
     const store = new JobStore(dataDir, { podmanBin: FAKE_PODMAN });
     const job = await store.create(defaultBlueprint());
     await store.update({ ...job, state: 'building' });
-    await expect(start({ port: 0, dataDir, webDir: webDir(), podmanBin: FAKE_PODMAN })).rejects.toThrow(
+    await expect(
+      start({ port: 0, dataDir, webDir: webDir(), podmanBin: FAKE_PODMAN }),
+    ).rejects.toThrow(
       `Distro Forge is already running with the data directory ${dataDir} (process ${process.pid}).`,
     );
     expect((await store.get(job.id))?.state).toBe('building');
@@ -102,7 +121,9 @@ describe('start', () => {
     const dataDir = tempDir();
     const busy = await launch();
     const port = Number(new URL(busy.url).port);
-    await expect(start({ port, dataDir, webDir: webDir(), podmanBin: FAKE_PODMAN })).rejects.toThrow('already in use');
+    await expect(
+      start({ port, dataDir, webDir: webDir(), podmanBin: FAKE_PODMAN }),
+    ).rejects.toThrow('already in use');
     const later = await start({ port: 0, dataDir, webDir: webDir(), podmanBin: FAKE_PODMAN });
     await later.stop();
   });
@@ -110,7 +131,9 @@ describe('start', () => {
   it('says how to choose another port when its port is taken', async () => {
     const busy = await launch();
     const port = Number(new URL(busy.url).port);
-    await expect(start({ port, dataDir: tempDir(), webDir: webDir(), podmanBin: FAKE_PODMAN })).rejects.toThrow(
+    await expect(
+      start({ port, dataDir: tempDir(), webDir: webDir(), podmanBin: FAKE_PODMAN }),
+    ).rejects.toThrow(
       `Port ${port} is already in use by another program. Stop it or choose another port, for example DISTRO_FORGE_PORT=${port + 1} pnpm start.`,
     );
   });
@@ -122,14 +145,20 @@ describe('start', () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     const newer = await store.create(defaultBlueprint());
     const podman = join(tempDir('distro-forge-podman-'), 'podman');
-    writeFileSync(podman, '#!/bin/sh\nprintf \'%s %s\\n\' "$PWD" "$*" >> "$FAKE_PODMAN_LOG"\nexit 125\n');
+    writeFileSync(
+      podman,
+      '#!/bin/sh\nprintf \'%s %s\\n\' "$PWD" "$*" >> "$FAKE_PODMAN_LOG"\nexit 125\n',
+    );
     chmodSync(podman, 0o755);
     const log = fakePodmanLog();
     started = await start({ port: 0, dataDir, webDir: webDir(), podmanBin: podman });
-    await vi.waitFor(async () => {
-      expect((await store.get(older.id))?.state).toBe('failed');
-      expect((await store.get(newer.id))?.state).toBe('failed');
-    }, { timeout: 10_000 });
+    await vi.waitFor(
+      async () => {
+        expect((await store.get(older.id))?.state).toBe('failed');
+        expect((await store.get(newer.id))?.state).toBe('failed');
+      },
+      { timeout: 10_000 },
+    );
     const builtIn = readFileSync(log, 'utf8')
       .split('\n')
       .filter((line) => line.split(' ')[1] === 'build')
@@ -147,7 +176,9 @@ describe('start', () => {
 
   it('refuses to start when the web interface has not been built', async () => {
     const dir = tempDir('distro-forge-web-');
-    await expect(start({ port: 0, dataDir: tempDir(), webDir: dir, podmanBin: FAKE_PODMAN })).rejects.toThrow(
+    await expect(
+      start({ port: 0, dataDir: tempDir(), webDir: dir, podmanBin: FAKE_PODMAN }),
+    ).rejects.toThrow(
       `The web interface is not built: ${join(dir, 'index.html')} is missing. Run pnpm build first.`,
     );
   });
@@ -173,15 +204,18 @@ describe('start', () => {
 });
 
 describe('stopOnSignals', () => {
-  it.each(['SIGINT', 'SIGTERM', 'SIGHUP'])('stops the server once and exits with 0 on %s', async (signal) => {
-    const signals = new EventEmitter();
-    const stop = vi.fn(async () => {});
-    const exit = vi.fn();
-    stopOnSignals(stop, { signals, exit });
-    signals.emit(signal);
-    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
-    expect(stop).toHaveBeenCalledTimes(1);
-  });
+  it.each(['SIGINT', 'SIGTERM', 'SIGHUP'])(
+    'stops the server once and exits with 0 on %s',
+    async (signal) => {
+      const signals = new EventEmitter();
+      const stop = vi.fn(async () => {});
+      const exit = vi.fn();
+      stopOnSignals(stop, { signals, exit });
+      signals.emit(signal);
+      await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
+      expect(stop).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('exits at once on a second signal when stopping hangs', () => {
     const signals = new EventEmitter();
@@ -232,4 +266,3 @@ describe('isEntryPoint', () => {
     expect(isEntryPoint(undefined, pathToFileURL(real).href)).toBe(false);
   });
 });
-

@@ -1,6 +1,9 @@
 import { vi } from 'vitest';
 
-export type FakeRoute = (url: string, init: RequestInit | undefined) => { status: number; body?: unknown } | undefined;
+export type FakeRoute = (
+  url: string,
+  init: RequestInit | undefined,
+) => { status: number; body?: unknown } | undefined;
 
 export function stubFetch(route: FakeRoute = () => undefined) {
   const calls: { url: string; init: RequestInit | undefined }[] = [];

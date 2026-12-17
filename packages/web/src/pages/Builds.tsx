@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, isoUrl, serverUnreachable, type Job } from '../api';
+import { api, isoUrl, type Job, serverUnreachable } from '../api';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
-import { navigate, routeHref, type Route } from '../route';
+import { navigate, type Route, routeHref } from '../route';
 
 const FINISHED: readonly Job['state'][] = ['done', 'failed', 'cancelled'];
 const FIRST_STEP: Route = { name: 'step', step: 'base' };
 const REFRESH_MS = 3000;
 
-type Load = { status: 'loading' } | { status: 'ready'; jobs: Job[] } | { status: 'failed'; offline: boolean; message: string };
+type Load =
+  | { status: 'loading' }
+  | { status: 'ready'; jobs: Job[] }
+  | { status: 'failed'; offline: boolean; message: string };
 
 function reason(error: unknown): { offline: boolean; message: string } {
-  return { offline: serverUnreachable(error), message: error instanceof Error ? error.message : String(error) };
+  return {
+    offline: serverUnreachable(error),
+    message: error instanceof Error ? error.message : String(error),
+  };
 }
 
 function DeleteControl({ id, onDeleted }: { id: string; onDeleted: () => void }) {
@@ -78,7 +84,10 @@ function DeleteControl({ id, onDeleted }: { id: string; onDeleted: () => void })
 
 function BuildRow({ job, onDeleted }: { job: Job; onDeleted: () => void }) {
   const { t, i18n } = useTranslation();
-  const created = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(job.createdAt));
+  const created = new Intl.DateTimeFormat(i18n.language, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(job.createdAt));
   const target: Route = { name: 'build', id: job.id };
   return (
     <li className="build-row">
@@ -133,12 +142,14 @@ export function Builds() {
 
   useEffect(refresh, [refresh]);
 
-  const unfinished = load.status === 'ready' && load.jobs.some((job) => !FINISHED.includes(job.state));
+  const unfinished =
+    load.status === 'ready' && load.jobs.some((job) => !FINISHED.includes(job.state));
   useEffect(() => {
     if (!unfinished) return;
     const timer = setInterval(() => {
       api.listBuilds().then(
-        (jobs) => setLoad((current) => (current.status === 'ready' ? { status: 'ready', jobs } : current)),
+        (jobs) =>
+          setLoad((current) => (current.status === 'ready' ? { status: 'ready', jobs } : current)),
         () => undefined,
       );
     }, REFRESH_MS);
@@ -146,10 +157,14 @@ export function Builds() {
   }, [unfinished]);
 
   const removeRow = (id: string) =>
-    setLoad((current) => (current.status === 'ready' ? { status: 'ready', jobs: current.jobs.filter((job) => job.id !== id) } : current));
+    setLoad((current) =>
+      current.status === 'ready'
+        ? { status: 'ready', jobs: current.jobs.filter((job) => job.id !== id) }
+        : current,
+    );
 
   return (
-    <main id="main" className="page page-narrow">
+    <main id="main" tabIndex={-1} className="page page-narrow">
       <header className="page-header">
         <h1 className="page-title" tabIndex={-1}>
           {t('builds.title')}
@@ -166,7 +181,9 @@ export function Builds() {
       {load.status === 'failed' && (
         <div className="notice notice-danger" role="status">
           <Icon name="alert" size={16} />
-          <p>{load.offline ? t('errors.offline') : t('builds.loadFailed', { message: load.message })}</p>
+          <p>
+            {load.offline ? t('errors.offline') : t('builds.loadFailed', { message: load.message })}
+          </p>
           <button type="button" className="button button-quiet" onClick={refresh}>
             {t('builds.retry')}
           </button>

@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, type Page } from '@playwright/test';
+import { type Page, test } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
 import es from '../src/locales/es.json' with { type: 'json' };
 import { routeHref, STEPS, type StepId } from '../src/route';
@@ -23,7 +23,9 @@ test.skip(SITE_DIR === undefined || SITE_DIR === '', 'DISTRO_FORGE_SITE_DIR is n
 
 async function settle(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
-  await page.waitForFunction(() => document.querySelector('.preview')?.getAttribute('data-status') !== 'loading');
+  await page.waitForFunction(
+    () => document.querySelector('.preview')?.getAttribute('data-status') !== 'loading',
+  );
   await page.waitForTimeout(300);
 }
 
@@ -55,7 +57,13 @@ async function snapshot(page: Page, t: Locale, id: StepId): Promise<StepSnapshot
     copy.querySelector('.skip-link')?.remove();
     return copy.outerHTML;
   });
-  return { id, route: routeHref({ name: 'step', step: id }), nav: t.steps[id].nav, title: t.steps[id].title, html };
+  return {
+    id,
+    route: routeHref({ name: 'step', step: id }),
+    nav: t.steps[id].nav,
+    title: t.steps[id].title,
+    html,
+  };
 }
 
 async function appStyles(page: Page): Promise<string> {
@@ -70,7 +78,8 @@ async function appStyles(page: Page): Promise<string> {
     const walk = (rules: CSSRuleList): string[] =>
       [...rules].flatMap((rule) => {
         if (rule instanceof CSSFontFaceRule) return [];
-        if (rule instanceof CSSStyleRule) return [units(`${host(rule.selectorText)} { ${rule.style.cssText} }`)];
+        if (rule instanceof CSSStyleRule)
+          return [units(`${host(rule.selectorText)} { ${rule.style.cssText} }`)];
         if (rule instanceof CSSMediaRule) {
           const inner = walk(rule.cssRules).join('\n');
           const at = width.test(rule.conditionText) ? '@container' : '@media';
@@ -83,7 +92,9 @@ async function appStyles(page: Page): Promise<string> {
 }
 
 async function next(page: Page, t: Locale, step: StepId): Promise<void> {
-  await page.getByRole('button', { name: t.wizard.next.replace('{{step}}', t.steps[step].nav) }).click();
+  await page
+    .getByRole('button', { name: t.wizard.next.replace('{{step}}', t.steps[step].nav) })
+    .click();
   await page.getByRole('heading', { level: 1, name: t.steps[step].title }).waitFor();
 }
 
@@ -95,7 +106,8 @@ async function addPackage(page: Page, t: Locale, name: string): Promise<void> {
 async function capture(page: Page, language: 'en' | 'es', t: Locale): Promise<void> {
   const dir = SITE_DIR ?? '';
   await page.addInitScript((value) => {
-    if (localStorage.getItem('distro-forge.language') === null) localStorage.setItem('distro-forge.language', value);
+    if (localStorage.getItem('distro-forge.language') === null)
+      localStorage.setItem('distro-forge.language', value);
   }, language);
   await mockApi(page);
 
@@ -116,13 +128,18 @@ async function capture(page: Page, language: 'en' | 'es', t: Locale): Promise<vo
     if (id === 'scripts') {
       await page.getByRole('button', { name: t.scripts.add }).click();
       await page.getByLabel(t.scripts.name.label, { exact: true }).fill('welcome');
-      await page.getByLabel(t.scripts.content.label, { exact: true }).fill('echo "Welcome to Forge Lab" > /etc/motd');
+      await page
+        .getByLabel(t.scripts.content.label, { exact: true })
+        .fill('echo "Welcome to Forge Lab" > /etc/motd');
     }
     steps.push(await snapshot(page, t, id));
   }
 
   mkdirSync(join(dir, 'snapshots'), { recursive: true });
-  writeFileSync(join(dir, 'snapshots', `${language}.json`), `${JSON.stringify({ locale: language, steps }, null, 2)}\n`);
+  writeFileSync(
+    join(dir, 'snapshots', `${language}.json`),
+    `${JSON.stringify({ locale: language, steps }, null, 2)}\n`,
+  );
   writeFileSync(join(dir, 'app.css'), `${await appStyles(page)}\n`);
 }
 

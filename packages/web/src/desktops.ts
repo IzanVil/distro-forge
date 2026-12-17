@@ -1,4 +1,4 @@
-import { defaultBlueprint, type Blueprint } from '@distro-forge/core';
+import { type Blueprint, defaultBlueprint } from '@distro-forge/core';
 
 export type Environment = Blueprint['desktop']['environment'];
 export type DisplayManager = Blueprint['desktop']['displayManager'];
@@ -10,16 +10,33 @@ export const RELEASES = ['trixie', 'forky', 'bookworm'] as const;
 
 const { theme, icons, font } = defaultBlueprint().appearance;
 
-export const DESKTOP_DEFAULTS: Record<Environment, { displayManager: DisplayManager; look?: Look }> = {
+export const DESKTOP_DEFAULTS: Record<
+  Environment,
+  { displayManager: DisplayManager; look?: Look }
+> = {
   kde: { displayManager: 'sddm', look: { theme, icons, font } },
-  gnome: { displayManager: 'gdm3', look: { theme: 'Adwaita', icons: 'Adwaita', font: 'Cantarell' } },
-  xfce: { displayManager: 'lightdm', look: { theme: 'Adwaita', icons: 'Adwaita', font: 'DejaVu Sans' } },
+  gnome: {
+    displayManager: 'gdm3',
+    look: { theme: 'Adwaita', icons: 'Adwaita', font: 'Cantarell' },
+  },
+  xfce: {
+    displayManager: 'lightdm',
+    look: { theme: 'Adwaita', icons: 'Adwaita', font: 'DejaVu Sans' },
+  },
   none: { displayManager: 'none' },
 };
 
 export const SUGGESTIONS: Record<Exclude<Environment, 'none'>, Record<keyof Look, string[]>> = {
-  kde: { theme: ['Breeze', 'Breeze Dark'], icons: ['breeze', 'breeze-dark'], font: ['Noto Sans', 'DejaVu Sans'] },
-  gnome: { theme: ['Adwaita', 'Adwaita-dark'], icons: ['Adwaita'], font: ['Cantarell', 'DejaVu Sans', 'Noto Sans'] },
+  kde: {
+    theme: ['Breeze', 'Breeze Dark'],
+    icons: ['breeze', 'breeze-dark'],
+    font: ['Noto Sans', 'DejaVu Sans'],
+  },
+  gnome: {
+    theme: ['Adwaita', 'Adwaita-dark'],
+    icons: ['Adwaita'],
+    font: ['Cantarell', 'DejaVu Sans', 'Noto Sans'],
+  },
   xfce: {
     theme: ['Adwaita', 'Adwaita-dark', 'Greybird'],
     icons: ['Adwaita', 'elementary-xfce', 'elementary-xfce-dark'],
@@ -27,7 +44,28 @@ export const SUGGESTIONS: Record<Exclude<Environment, 'none'>, Record<keyof Look
   },
 };
 
-export const KEYBOARDS = ['us', 'gb', 'es', 'latam', 'de', 'fr', 'it', 'pt', 'br', 'ch', 'be', 'nl', 'se', 'no', 'dk', 'fi', 'pl', 'cz', 'ru', 'tr'];
+export const KEYBOARDS = [
+  'us',
+  'gb',
+  'es',
+  'latam',
+  'de',
+  'fr',
+  'it',
+  'pt',
+  'br',
+  'ch',
+  'be',
+  'nl',
+  'se',
+  'no',
+  'dk',
+  'fi',
+  'pl',
+  'cz',
+  'ru',
+  'tr',
+];
 
 export const LOCALES = [
   'en_US.UTF-8',
@@ -46,7 +84,8 @@ export const LOCALES = [
 ];
 
 export function timeZones(): string[] {
-  const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
+  const zones =
+    typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
   return zones.includes('UTC') ? zones : ['UTC', ...zones];
 }
 

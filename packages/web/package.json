@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "preview": "vite preview",
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
     "test:e2e": "pnpm --filter @distro-forge/core build && playwright test"
   },
   "dependencies": {

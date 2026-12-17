@@ -1,4 +1,4 @@
-import { SYSTEMD_DIR, include, type ConfigTree } from './tree.js';
+import { type ConfigTree, include, SYSTEMD_DIR } from './tree.js';
 
 export const BOOT_MARKER = 'DISTRO-FORGE-BOOT-OK';
 

@@ -21,7 +21,10 @@ export function CopyCommand({ command }: { command: string }) {
         aria-label={t('doctor.copy', { command })}
         title={copied ? t('doctor.copied') : t('doctor.copy', { command })}
         onClick={() => {
-          void navigator.clipboard?.writeText(command).then(() => setCopied(true), () => setCopied(false));
+          void navigator.clipboard?.writeText(command).then(
+            () => setCopied(true),
+            () => setCopied(false),
+          );
         }}
       >
         <Icon name={copied ? 'check' : 'copy'} size={16} />

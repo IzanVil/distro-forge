@@ -1,13 +1,33 @@
-import { BLUEPRINT_VERSION, defaultBlueprint, isFieldErrorCode, type Blueprint, type FieldError } from '@distro-forge/core';
+import {
+  BLUEPRINT_VERSION,
+  type Blueprint,
+  defaultBlueprint,
+  type FieldError,
+  isFieldErrorCode,
+} from '@distro-forge/core';
 import type { TFunction } from 'i18next';
-import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  createElement,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from './api';
 import { readStored, writeStored } from './storage';
 
 export const DRAFT_KEY = 'distro-forge.draft';
 
-export type DeepPartial<T> = T extends readonly unknown[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
+export type DeepPartial<T> = T extends readonly unknown[]
+  ? T
+  : T extends object
+    ? { [K in keyof T]?: DeepPartial<T[K]> }
+    : T;
 
 export type Validation = 'pending' | 'valid' | 'invalid' | 'unavailable';
 
@@ -52,7 +72,8 @@ function restore<T>(base: T, saved: unknown): T {
   if (!isRecord(base)) return sameKind(base, saved) ? (saved as T) : base;
   if (!isRecord(saved)) return base;
   const result: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(base)) result[key] = key in saved ? restore(value, saved[key]) : value;
+  for (const [key, value] of Object.entries(base))
+    result[key] = key in saved ? restore(value, saved[key]) : value;
   return result as T;
 }
 
@@ -72,7 +93,9 @@ function parseDraft(raw: string | null): Blueprint {
 }
 
 export function fieldErrorText(error: FieldError, t: TFunction): string {
-  return isFieldErrorCode(error.code) ? t(`fieldErrors.${error.code}`, { replace: error.params ?? {} }) : error.message;
+  return isFieldErrorCode(error.code)
+    ? t(`fieldErrors.${error.code}`, { replace: error.params ?? {} })
+    : error.message;
 }
 
 function byPath(errors: FieldError[], t: TFunction): Record<string, string> {
@@ -107,7 +130,8 @@ export function BlueprintProvider({
 
   useEffect(() => {
     const changed = (event: StorageEvent) => {
-      if (event.key === DRAFT_KEY && event.newValue !== null) setBlueprint(parseDraft(event.newValue));
+      if (event.key === DRAFT_KEY && event.newValue !== null)
+        setBlueprint(parseDraft(event.newValue));
     };
     window.addEventListener('storage', changed);
     return () => window.removeEventListener('storage', changed);
@@ -131,7 +155,10 @@ export function BlueprintProvider({
     return () => clearTimeout(timer);
   }, [blueprint, validate, validateDelayMs]);
 
-  const set = useCallback((patch: DeepPartial<Blueprint>) => setBlueprint((current) => merge(current, patch)), []);
+  const set = useCallback(
+    (patch: DeepPartial<Blueprint>) => setBlueprint((current) => merge(current, patch)),
+    [],
+  );
   const reset = useCallback(() => setBlueprint(defaultBlueprint()), []);
   const showErrors = useCallback((result: FieldError[]) => {
     latest.current += 1;

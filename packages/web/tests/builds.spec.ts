@@ -1,26 +1,39 @@
 import { defaultBlueprint } from '@distro-forge/core';
-import { expect, test, type Page } from '@playwright/test';
-import en from '../src/locales/en.json' with { type: 'json' };
+import { expect, type Page, test } from '@playwright/test';
 import type { Job } from '../src/api';
+import en from '../src/locales/en.json' with { type: 'json' };
 import { mockApi } from './mock-api';
 
 const RUNNING = '11111111-1111-4111-8111-111111111111';
 const DONE = '22222222-2222-4222-8222-222222222222';
 const FAILED = '33333333-3333-4333-8333-333333333333';
 
-function job(id: string, name: string, state: Job['state'], createdAt: string, extra: Partial<Job> = {}): Job {
+function job(
+  id: string,
+  name: string,
+  state: Job['state'],
+  createdAt: string,
+  extra: Partial<Job> = {},
+): Job {
   return { id, blueprint: { ...defaultBlueprint(), name }, state, createdAt, ...extra };
 }
 
 const BUILDS: Job[] = [
   job(RUNNING, 'Forge lab', 'building', '2026-11-28T10:00:00.000Z'),
-  job(DONE, 'Forge desk', 'done', '2026-11-27T09:00:00.000Z', { isoPath: '/data/jobs/x/out/forge-desk-amd64.iso' }),
-  job(FAILED, 'Forge broken', 'failed', '2026-11-26T08:00:00.000Z', { error: { phase: 'building', tail: ['E: boom'] } }),
+  job(DONE, 'Forge desk', 'done', '2026-11-27T09:00:00.000Z', {
+    isoPath: '/data/jobs/x/out/forge-desk-amd64.iso',
+  }),
+  job(FAILED, 'Forge broken', 'failed', '2026-11-26T08:00:00.000Z', {
+    error: { phase: 'building', tail: ['E: boom'] },
+  }),
 ];
 
-const rows = (page: Page) => page.getByRole('list', { name: en.builds.title }).getByRole('listitem');
+const rows = (page: Page) =>
+  page.getByRole('list', { name: en.builds.title }).getByRole('listitem');
 
-test('the header opens the list of builds, newest first, each with its state and what can be done with it', async ({ page }) => {
+test('the header opens the list of builds, newest first, each with its state and what can be done with it', async ({
+  page,
+}) => {
   await mockApi(page, { builds: BUILDS });
   await page.goto('/#/step/base');
   await page.getByRole('link', { name: en.builds.link }).click();
@@ -29,12 +42,18 @@ test('the header opens the list of builds, newest first, each with its state and
   await expect(rows(page)).toHaveCount(3);
 
   const [running, done, failed] = [rows(page).nth(0), rows(page).nth(1), rows(page).nth(2)];
-  await expect(running.getByRole('link', { name: 'Forge lab' })).toHaveAttribute('href', `#/builds/${RUNNING}`);
+  await expect(running.getByRole('link', { name: 'Forge lab' })).toHaveAttribute(
+    'href',
+    `#/builds/${RUNNING}`,
+  );
   await expect(running).toContainText(en.builds.state.building);
   await expect(running.getByRole('button', { name: en.builds.delete })).toHaveCount(0);
 
   await expect(done).toContainText(en.builds.state.done);
-  await expect(done.getByRole('link', { name: en.builds.download })).toHaveAttribute('href', `/api/builds/${DONE}/iso`);
+  await expect(done.getByRole('link', { name: en.builds.download })).toHaveAttribute(
+    'href',
+    `/api/builds/${DONE}/iso`,
+  );
   await expect(done.getByRole('button', { name: en.builds.delete })).toBeVisible();
 
   await expect(failed).toContainText(en.builds.state.failed);
@@ -42,7 +61,9 @@ test('the header opens the list of builds, newest first, each with its state and
   await expect(failed.getByRole('button', { name: en.builds.delete })).toBeVisible();
 });
 
-test('deleting a build asks first, can be kept, and then removes it from the list', async ({ page }) => {
+test('deleting a build asks first, can be kept, and then removes it from the list', async ({
+  page,
+}) => {
   const api = await mockApi(page, { builds: BUILDS });
   await page.goto('/#/builds');
   const failed = rows(page).nth(2);
@@ -61,13 +82,20 @@ test('deleting a build asks first, can be kept, and then removes it from the lis
   await expect(rows(page)).toHaveCount(2);
 });
 
-test('a build the server cannot delete stays in the list and the reason is shown', async ({ page }) => {
-  await mockApi(page, { builds: BUILDS, deleteError: 'Could not remove /data/jobs/x: permission denied' });
+test('a build the server cannot delete stays in the list and the reason is shown', async ({
+  page,
+}) => {
+  await mockApi(page, {
+    builds: BUILDS,
+    deleteError: 'Could not remove /data/jobs/x: permission denied',
+  });
   await page.goto('/#/builds');
   const done = rows(page).nth(1);
   await done.getByRole('button', { name: en.builds.delete }).click();
   await done.getByRole('button', { name: en.builds.confirmDelete }).click();
-  await expect(done.getByRole('alert')).toContainText('Could not remove /data/jobs/x: permission denied');
+  await expect(done.getByRole('alert')).toContainText(
+    'Could not remove /data/jobs/x: permission denied',
+  );
   await expect(rows(page)).toHaveCount(3);
 });
 
@@ -79,9 +107,15 @@ test('with no builds yet it offers to start one in the wizard', async ({ page })
   await expect(page).toHaveURL(/#\/step\/base$/);
 });
 
-test('a running build in the list shows its new state when it finishes, without reloading', async ({ page }) => {
+test('a running build in the list shows its new state when it finishes, without reloading', async ({
+  page,
+}) => {
   await mockApi(page, { builds: BUILDS });
-  const finished = BUILDS.map((item) => (item.id === RUNNING ? { ...item, state: 'done' as const, isoPath: '/data/jobs/y/out/forge-lab-amd64.iso' } : item));
+  const finished = BUILDS.map((item) =>
+    item.id === RUNNING
+      ? { ...item, state: 'done' as const, isoPath: '/data/jobs/y/out/forge-lab-amd64.iso' }
+      : item,
+  );
   let done = false;
   await page.route('**/api/builds', (route) => route.fulfill({ json: done ? finished : BUILDS }));
   await page.goto('/#/builds');
@@ -89,5 +123,8 @@ test('a running build in the list shows its new state when it finishes, without 
   await expect(running).toContainText(en.builds.state.building);
   done = true;
   await expect(running).toContainText(en.builds.state.done, { timeout: 10_000 });
-  await expect(running.getByRole('link', { name: en.builds.download })).toHaveAttribute('href', `/api/builds/${RUNNING}/iso`);
+  await expect(running.getByRole('link', { name: en.builds.download })).toHaveAttribute(
+    'href',
+    `/api/builds/${RUNNING}/iso`,
+  );
 });

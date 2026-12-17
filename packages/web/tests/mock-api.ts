@@ -1,11 +1,26 @@
-import { defaultBlueprint, fieldError, generateTree, parseBlueprint, type Blueprint, type FieldError } from '@distro-forge/core';
+import {
+  type Blueprint,
+  defaultBlueprint,
+  type FieldError,
+  fieldError,
+  generateTree,
+  parseBlueprint,
+} from '@distro-forge/core';
 import type { Page } from '@playwright/test';
 import type { DoctorCheck, Job, PackageInfo } from '../src/api';
 
 export const PACKAGES: PackageInfo[] = [
   { name: 'btop', description: 'Modern and colorful command line resource monitor', sizeKb: 1890 },
-  { name: 'curl', description: 'command line tool for transferring data with URL syntax', sizeKb: 502 },
-  { name: 'firefox-esr', description: 'Mozilla Firefox web browser - Extended Support Release (ESR)', sizeKb: 262144 },
+  {
+    name: 'curl',
+    description: 'command line tool for transferring data with URL syntax',
+    sizeKb: 502,
+  },
+  {
+    name: 'firefox-esr',
+    description: 'Mozilla Firefox web browser - Extended Support Release (ESR)',
+    sizeKb: 262144,
+  },
   { name: 'git', description: 'fast, scalable, distributed revision control system', sizeKb: 9528 },
   { name: 'htop', description: 'interactive processes viewer', sizeKb: 424 },
   { name: 'nano', description: 'small, friendly text editor inspired by Pico', sizeKb: 2911 },
@@ -32,7 +47,10 @@ export interface MockOptions {
   deleteError?: string;
 }
 
-const ONE_PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const ONE_PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 export interface MockApi {
   validations: Blueprint[];
@@ -54,7 +72,13 @@ function serverErrors(input: unknown): FieldError[] {
     names.flatMap((name, i) =>
       known.has(name)
         ? []
-        : [fieldError(`packages.${field}[${i}]`, 'packageUnknown', { name, release: parsed.value.base.release, areas: parsed.value.base.nonFreeFirmware ? 'main, non-free-firmware' : 'main' })],
+        : [
+            fieldError(`packages.${field}[${i}]`, 'packageUnknown', {
+              name,
+              release: parsed.value.base.release,
+              areas: parsed.value.base.nonFreeFirmware ? 'main, non-free-firmware' : 'main',
+            }),
+          ],
     );
   return [...missing(add, 'add'), ...missing(remove, 'remove')];
 }
@@ -76,9 +100,17 @@ export async function seedDraft(page: Page, bp: Blueprint): Promise<void> {
 }
 
 export async function mockApi(page: Page, options: MockOptions = {}): Promise<MockApi> {
-  const calls: MockApi = { validations: [], previews: [], searches: [], builds: [], cancels: [], deletes: [] };
+  const calls: MockApi = {
+    validations: [],
+    previews: [],
+    searches: [],
+    builds: [],
+    cancels: [],
+    deletes: [],
+  };
   await page.addInitScript(() => {
-    if (localStorage.getItem('distro-forge.language') === null) localStorage.setItem('distro-forge.language', 'en');
+    if (localStorage.getItem('distro-forge.language') === null)
+      localStorage.setItem('distro-forge.language', 'en');
   });
   await page.route('**/api/**', async (route) => {
     const request = route.request();
@@ -90,7 +122,9 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
       const input = body();
       calls.validations.push(input as Blueprint);
       const errors = serverErrors(input);
-      return route.fulfill(errors.length === 0 ? { json: { errors: [] } } : { status: 400, json: { errors } });
+      return route.fulfill(
+        errors.length === 0 ? { json: { errors: [] } } : { status: 400, json: { errors } },
+      );
     }
     if (path === '/api/blueprint/preview') {
       const input = body();
@@ -101,9 +135,17 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
     }
     if (path === '/api/packages') {
       const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-      calls.searches.push({ q, release: url.searchParams.get('release'), nonFreeFirmware: url.searchParams.get('nonFreeFirmware') });
-      const found = PACKAGES.filter((p) => p.name.includes(q) || p.description.toLowerCase().includes(q));
-      found.sort((a, b) => Number(b.name === q) - Number(a.name === q) || a.name.localeCompare(b.name));
+      calls.searches.push({
+        q,
+        release: url.searchParams.get('release'),
+        nonFreeFirmware: url.searchParams.get('nonFreeFirmware'),
+      });
+      const found = PACKAGES.filter(
+        (p) => p.name.includes(q) || p.description.toLowerCase().includes(q),
+      );
+      found.sort(
+        (a, b) => Number(b.name === q) - Number(a.name === q) || a.name.localeCompare(b.name),
+      );
       return route.fulfill({ json: found });
     }
     if (path === '/api/doctor') return route.fulfill({ json: options.doctor ?? ALL_OK });
@@ -112,34 +154,62 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
       const errors = options.rejectBuild ?? serverErrors(input);
       if (errors.length > 0) return route.fulfill({ status: 400, json: { errors } });
       calls.builds.push(input as Blueprint);
-      const job: Job = { id: JOB_ID, blueprint: input as Blueprint, state: 'queued', createdAt: new Date().toISOString(), ...options.job };
+      const job: Job = {
+        id: JOB_ID,
+        blueprint: input as Blueprint,
+        state: 'queued',
+        createdAt: new Date().toISOString(),
+        ...options.job,
+      };
       return route.fulfill({ status: 201, json: job });
     }
-    if (path === '/api/builds' && request.method() === 'GET') return route.fulfill({ json: (options.builds ?? []).filter((item) => !calls.deletes.includes(item.id)) });
+    if (path === '/api/builds' && request.method() === 'GET')
+      return route.fulfill({
+        json: (options.builds ?? []).filter((item) => !calls.deletes.includes(item.id)),
+      });
     const removed = /^\/api\/builds\/([^/]+)$/.exec(path);
     if (removed !== null && request.method() === 'DELETE') {
-      if (options.deleteError !== undefined) return route.fulfill({ status: 500, json: { error: options.deleteError } });
+      if (options.deleteError !== undefined)
+        return route.fulfill({ status: 500, json: { error: options.deleteError } });
       calls.deletes.push(decodeURIComponent(removed[1] ?? ''));
       return route.fulfill({ status: 204 });
     }
     const boot = /^\/api\/builds\/[^/]+\/boot\/(screenshot\.png|serial\.log)$/.exec(path);
     if (boot !== null) {
-      if (boot[1] === 'serial.log') return route.fulfill({ contentType: 'text/plain; charset=utf-8', body: 'serial line 1\nserial line 2\n' });
-      if (options.bootScreenshot === true) return route.fulfill({ contentType: 'image/png', body: ONE_PIXEL_PNG });
-      return route.fulfill({ status: 404, json: { error: 'The boot test left no screenshot.png' } });
+      if (boot[1] === 'serial.log')
+        return route.fulfill({
+          contentType: 'text/plain; charset=utf-8',
+          body: 'serial line 1\nserial line 2\n',
+        });
+      if (options.bootScreenshot === true)
+        return route.fulfill({ contentType: 'image/png', body: ONE_PIXEL_PNG });
+      return route.fulfill({
+        status: 404,
+        json: { error: 'The boot test left no screenshot.png' },
+      });
     }
     const build = /^\/api\/builds\/([^/]+)(\/cancel)?$/.exec(path);
     if (build !== null) {
       const id = decodeURIComponent(build[1] ?? '');
-      if (options.jobMissing === true) return route.fulfill({ status: 404, json: { error: 'Build not found' } });
-      const job: Job = { id, blueprint: calls.builds.at(-1) ?? defaultBlueprint(), state: 'building', createdAt: new Date().toISOString(), ...options.job };
+      if (options.jobMissing === true)
+        return route.fulfill({ status: 404, json: { error: 'Build not found' } });
+      const job: Job = {
+        id,
+        blueprint: calls.builds.at(-1) ?? defaultBlueprint(),
+        state: 'building',
+        createdAt: new Date().toISOString(),
+        ...options.job,
+      };
       if (build[2] !== undefined) {
         calls.cancels.push(id);
         return route.fulfill({ status: 202, json: job });
       }
       return route.fulfill({ json: job });
     }
-    return route.fulfill({ status: 404, json: { error: `Not mocked: ${request.method()} ${path}` } });
+    return route.fulfill({
+      status: 404,
+      json: { error: `Not mocked: ${request.method()} ${path}` },
+    });
   });
   return calls;
 }

@@ -15,14 +15,25 @@ describe('applyEvent', () => {
   });
 
   it('keeps the ISO path of a done event and the error of a failed build', () => {
-    const done = applyEvent(applyEvent(initialView('testing'), { type: 'done', isoPath: '/d/out/x-amd64.iso' }), { type: 'state', state: 'done' });
+    const done = applyEvent(
+      applyEvent(initialView('testing'), { type: 'done', isoPath: '/d/out/x-amd64.iso' }),
+      { type: 'state', state: 'done' },
+    );
     expect(done).toMatchObject({ state: 'done', isoPath: '/d/out/x-amd64.iso' });
 
     const failed = applyEvent(
-      applyEvent(initialView('building'), { type: 'error', phase: 'building', tail: ['E: boom'], reason: 'interrupted' }),
+      applyEvent(initialView('building'), {
+        type: 'error',
+        phase: 'building',
+        tail: ['E: boom'],
+        reason: 'interrupted',
+      }),
       { type: 'state', state: 'failed' },
     );
-    expect(failed).toMatchObject({ state: 'failed', error: { phase: 'building', tail: ['E: boom'], reason: 'interrupted' } });
+    expect(failed).toMatchObject({
+      state: 'failed',
+      error: { phase: 'building', tail: ['E: boom'], reason: 'interrupted' },
+    });
   });
 
   it('gives the same view when a snapshot is replayed after a reconnection', () => {

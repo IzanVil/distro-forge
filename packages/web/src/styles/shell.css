@@ -43,11 +43,19 @@
   width: 1.625rem;
   height: 1.625rem;
   border-radius: 50%;
-  background: conic-gradient(from 200deg, var(--straw), var(--bronze), var(--peacock), var(--temper-blue), var(--steel), var(--straw));
+  background: conic-gradient(
+    from 200deg,
+    var(--straw),
+    var(--bronze),
+    var(--peacock),
+    var(--temper-blue),
+    var(--steel),
+    var(--straw)
+  );
 }
 
 .brand-mark::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 32%;
   border-radius: 50%;
@@ -121,7 +129,7 @@
 }
 
 .steps-item:not(:last-child)::after {
-  content: '';
+  content: "";
   position: absolute;
   left: calc(var(--space-3) + 0.8125rem - 0.5px);
   top: 2.375rem;
@@ -163,17 +171,17 @@
   font-weight: 520;
 }
 
-.steps-link[aria-current='step'] {
+.steps-link[aria-current="step"] {
   color: var(--ink);
 }
 
-.steps-link[aria-current='step'] .steps-number {
+.steps-link[aria-current="step"] .steps-number {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--bg);
 }
 
-.steps-link[aria-current='step'] .steps-label {
+.steps-link[aria-current="step"] .steps-label {
   font-weight: 680;
 }
 
@@ -297,7 +305,7 @@
     white-space: nowrap;
   }
 
-  .steps-link:not([aria-current='step']) .steps-label {
+  .steps-link:not([aria-current="step"]) .steps-label {
     position: absolute;
     width: 1px;
     height: 1px;

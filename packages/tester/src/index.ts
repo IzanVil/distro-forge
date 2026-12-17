@@ -1,1 +1,1 @@
-export { bootTest, type BootTestOptions, type BootTestResult } from './boot-test.js';
+export { type BootTestOptions, type BootTestResult, bootTest } from './boot-test.js';

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, serverUnreachable } from '../api';
+import { ApiError, api, serverUnreachable } from '../api';
 import type { StepId } from '../route';
 import { useBlueprint } from '../state';
 import { Icon } from './Icon';
@@ -27,7 +27,10 @@ export function preferredFile(step: StepId, paths: readonly string[]): string | 
   return paths[0];
 }
 
-function changedPaths(before: Record<string, string> | undefined, after: Record<string, string>): Set<string> {
+function changedPaths(
+  before: Record<string, string> | undefined,
+  after: Record<string, string>,
+): Set<string> {
   if (before === undefined) return new Set();
   return new Set(Object.keys(after).filter((path) => before[path] !== after[path]));
 }
@@ -73,7 +76,8 @@ export function PreviewPanel({ step }: { step: StepId }) {
   useEffect(() => setChosen(undefined), [step]);
 
   const paths = useMemo(() => Object.keys(files ?? {}).sort(), [files]);
-  const focus = chosen !== undefined && paths.includes(chosen) ? chosen : preferredFile(step, paths);
+  const focus =
+    chosen !== undefined && paths.includes(chosen) ? chosen : preferredFile(step, paths);
   const content = focus !== undefined ? (files?.[focus] ?? '') : '';
   useEffect(() => {
     const container = list.current;
@@ -82,7 +86,8 @@ export function PreviewPanel({ step }: { step: StepId }) {
     const top = item.offsetTop;
     const bottom = top + item.offsetHeight;
     if (top < container.scrollTop) container.scrollTop = top - 4;
-    else if (bottom > container.scrollTop + container.clientHeight) container.scrollTop = bottom - container.clientHeight + 4;
+    else if (bottom > container.scrollTop + container.clientHeight)
+      container.scrollTop = bottom - container.clientHeight + 4;
   }, [focus, files]);
 
   const lines = content.endsWith('\n') ? content.slice(0, -1).split('\n') : content.split('\n');
@@ -144,7 +149,12 @@ export function PreviewPanel({ step }: { step: StepId }) {
             })}
           </ul>
           {focus !== undefined && (
-            <pre className="code preview-code" aria-label={t('preview.contents', { path: focus })} tabIndex={0}>
+            <pre
+              className="code preview-code"
+              role="region"
+              aria-label={t('preview.contents', { path: focus })}
+              tabIndex={0}
+            >
               <code>
                 {lines.map((line, index) => (
                   <span key={index} className="code-line">

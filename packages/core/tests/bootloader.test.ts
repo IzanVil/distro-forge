@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isExecutablePath, type Blueprint } from '../src/index.js';
+import { type Blueprint, isExecutablePath } from '../src/index.js';
 import { fileOf, treeOf } from './helpers/tree.js';
 
 const ISOLINUX_CFG = 'config/bootloaders/isolinux/isolinux.cfg';
@@ -58,13 +58,16 @@ describe('GRUB boot menu (UEFI)', () => {
 });
 
 describe('boot menus for every desktop', () => {
-  it.each(['kde', 'gnome', 'xfce', 'none'] as const)('are generated for %s and are plain data files', (environment) => {
-    const tree = treeOf((bp: Blueprint) => {
-      bp.desktop = { environment, displayManager: environment === 'none' ? 'none' : 'lightdm' };
-    });
-    expect(tree.has(ISOLINUX_CFG)).toBe(true);
-    expect(tree.has(GRUB_CONFIG_CFG)).toBe(true);
-    expect(isExecutablePath(ISOLINUX_CFG)).toBe(false);
-    expect(isExecutablePath(GRUB_CONFIG_CFG)).toBe(false);
-  });
+  it.each(['kde', 'gnome', 'xfce', 'none'] as const)(
+    'are generated for %s and are plain data files',
+    (environment) => {
+      const tree = treeOf((bp: Blueprint) => {
+        bp.desktop = { environment, displayManager: environment === 'none' ? 'none' : 'lightdm' };
+      });
+      expect(tree.has(ISOLINUX_CFG)).toBe(true);
+      expect(tree.has(GRUB_CONFIG_CFG)).toBe(true);
+      expect(isExecutablePath(ISOLINUX_CFG)).toBe(false);
+      expect(isExecutablePath(GRUB_CONFIG_CFG)).toBe(false);
+    },
+  );
 });

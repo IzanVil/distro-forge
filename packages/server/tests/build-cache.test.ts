@@ -1,5 +1,5 @@
 import { basename, dirname, join } from 'node:path';
-import { defaultBlueprint, type Blueprint } from '@distro-forge/core';
+import { type Blueprint, defaultBlueprint } from '@distro-forge/core';
 import { describe, expect, it } from 'vitest';
 import { buildCacheDir } from '../src/build-cache.js';
 
@@ -21,28 +21,43 @@ describe('buildCacheDir', () => {
   });
 
   it('changes with the release', () => {
-    expect(buildCacheDir('/data', base({ release: 'forky' }))).not.toBe(buildCacheDir('/data', base({ release: 'trixie' })));
+    expect(buildCacheDir('/data', base({ release: 'forky' }))).not.toBe(
+      buildCacheDir('/data', base({ release: 'trixie' })),
+    );
   });
 
   it('changes with the architecture', () => {
-    expect(buildCacheDir('/data', base({ arch: 'arm64' }))).not.toBe(buildCacheDir('/data', base({ arch: 'amd64' })));
+    expect(buildCacheDir('/data', base({ arch: 'arm64' }))).not.toBe(
+      buildCacheDir('/data', base({ arch: 'amd64' })),
+    );
   });
 
   it('changes with the mirror', () => {
-    expect(buildCacheDir('/data', base({ mirror: 'http://ftp.es.debian.org/debian' }))).not.toBe(buildCacheDir('/data', base()));
-    expect(buildCacheDir('/data', base({ mirror: 'https://deb.debian.org/debian' }))).not.toBe(buildCacheDir('/data', base()));
+    expect(buildCacheDir('/data', base({ mirror: 'http://ftp.es.debian.org/debian' }))).not.toBe(
+      buildCacheDir('/data', base()),
+    );
+    expect(buildCacheDir('/data', base({ mirror: 'https://deb.debian.org/debian' }))).not.toBe(
+      buildCacheDir('/data', base()),
+    );
   });
 
   it('ignores trailing slashes in the mirror', () => {
-    expect(buildCacheDir('/data', base({ mirror: 'http://deb.debian.org/debian/' }))).toBe(buildCacheDir('/data', base()));
+    expect(buildCacheDir('/data', base({ mirror: 'http://deb.debian.org/debian/' }))).toBe(
+      buildCacheDir('/data', base()),
+    );
   });
 
   it('names the release and the architecture so the folder can be recognised', () => {
-    expect(basename(buildCacheDir('/data', base({ release: 'forky' })))).toMatch(/^forky-amd64-[0-9a-f]{12}$/);
+    expect(basename(buildCacheDir('/data', base({ release: 'forky' })))).toMatch(
+      /^forky-amd64-[0-9a-f]{12}$/,
+    );
   });
 
   it('stays one plain path segment whatever the mirror looks like', () => {
-    const dir = buildCacheDir('/data', base({ mirror: 'http://mirror.test/a/../../b c/?x=1:2&y=%2F' }));
+    const dir = buildCacheDir(
+      '/data',
+      base({ mirror: 'http://mirror.test/a/../../b c/?x=1:2&y=%2F' }),
+    );
     expect(dirname(dir)).toBe(join('/data', 'cache'));
     expect(basename(dir)).toMatch(/^[a-z0-9-]+$/);
   });

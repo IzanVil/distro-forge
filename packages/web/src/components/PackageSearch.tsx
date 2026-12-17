@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, serverUnreachable, type PackageInfo } from '../api';
+import { api, type PackageInfo, serverUnreachable } from '../api';
 import { formatSize } from '../format';
 import { Icon } from './Icon';
 
@@ -53,7 +53,8 @@ export function PackageSearch({
           if (ticket === latest.current) setSearch({ status: 'done', results });
         },
         (error: unknown) => {
-          if (ticket === latest.current) setSearch({ status: 'failed', offline: serverUnreachable(error) });
+          if (ticket === latest.current)
+            setSearch({ status: 'failed', offline: serverUnreachable(error) });
         },
       );
     }, DEBOUNCE_MS);
@@ -71,7 +72,8 @@ export function PackageSearch({
   ];
   const open = trimmed.length > 0;
   const optionId = (index: number) => `${id}-option-${index}`;
-  const isPicked = (option: Option) => option.kind === 'package' && selected.includes(option.info.name);
+  const isPicked = (option: Option) =>
+    option.kind === 'package' && selected.includes(option.info.name);
 
   const pick = (option: Option | undefined) => {
     if (option === undefined || isPicked(option)) return;
@@ -119,7 +121,9 @@ export function PackageSearch({
         />
       </div>
       <div className="search-results" hidden={!open}>
-        {trimmed.length > 0 && trimmed.length < MIN_QUERY && <p className="search-status">{t('packages.search.short')}</p>}
+        {trimmed.length > 0 && trimmed.length < MIN_QUERY && (
+          <p className="search-status">{t('packages.search.short')}</p>
+        )}
         {search.status === 'loading' && (
           <p className="search-status" role="status">
             <span className="spinner" aria-hidden="true" />
@@ -136,7 +140,12 @@ export function PackageSearch({
             {search.offline ? t('errors.offline') : t('packages.search.unavailable')}
           </p>
         )}
-        <ul id={`${id}-listbox`} role="listbox" aria-label={t('packages.search.results')} className="search-list">
+        <ul
+          id={`${id}-listbox`}
+          role="listbox"
+          aria-label={t('packages.search.results')}
+          className="search-list"
+        >
           {options.map((option, index) => {
             const picked = isPicked(option);
             const name = option.kind === 'package' ? option.info.name : option.name;
@@ -156,7 +165,9 @@ export function PackageSearch({
                   <>
                     <span className="search-option-name">{option.info.name}</span>
                     <span className="search-option-description">{option.info.description}</span>
-                    <span className="search-option-size">{formatSize(option.info.sizeKb, t, i18n.language)}</span>
+                    <span className="search-option-size">
+                      {formatSize(option.info.sizeKb, t, i18n.language)}
+                    </span>
                     <span className="search-option-action">
                       {picked ? t('packages.search.added') : <Icon name="plus" size={16} />}
                     </span>

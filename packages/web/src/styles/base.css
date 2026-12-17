@@ -75,7 +75,7 @@ samp {
   box-shadow: var(--focus);
 }
 
-[tabindex='-1']:focus {
+[tabindex="-1"]:focus {
   outline: none;
   box-shadow: none;
 }

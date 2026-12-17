@@ -55,7 +55,7 @@
   min-height: 0;
 }
 
-.preview[data-status='stale'] .preview-body {
+.preview[data-status="stale"] .preview-body {
   opacity: 0.6;
 }
 
@@ -91,7 +91,7 @@
   background: var(--sunken);
 }
 
-.preview-file[aria-pressed='true'] {
+.preview-file[aria-pressed="true"] {
   background: var(--accent-soft);
   color: var(--ink);
 }
@@ -112,8 +112,8 @@
   color: var(--ink);
 }
 
-.preview-file[data-changed='true']::after {
-  content: '';
+.preview-file[data-changed="true"]::after {
+  content: "";
   flex: none;
   width: 0.4375rem;
   height: 0.4375rem;

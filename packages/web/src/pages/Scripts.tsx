@@ -28,7 +28,11 @@ export function Scripts() {
     update(next);
   };
   const add = (
-    <button type="button" className="button button-secondary" onClick={() => update([...scripts, { name: freeName(scripts), content: '' }])}>
+    <button
+      type="button"
+      className="button button-secondary"
+      onClick={() => update([...scripts, { name: freeName(scripts), content: '' }])}
+    >
       <Icon name="plus" size={16} />
       {t('scripts.add')}
     </button>
@@ -47,7 +51,8 @@ export function Scripts() {
       <p className="form-note">{t('scripts.checked')}</p>
       <ol className="scripts">
         {scripts.map((script, index) => {
-          const label = script.name === '' ? t('scripts.position', { position: index + 1 }) : script.name;
+          const label =
+            script.name === '' ? t('scripts.position', { position: index + 1 }) : script.name;
           return (
             <li key={index} className="script">
               <div className="script-header">
@@ -95,7 +100,11 @@ export function Scripts() {
                 value={script.name}
                 onChange={(name) => change(index, { name })}
               />
-              <Field label={t('scripts.content.label')} hint={t('scripts.content.hint')} path={`firstBoot.scripts[${index}].content`}>
+              <Field
+                label={t('scripts.content.label')}
+                hint={t('scripts.content.hint')}
+                path={`firstBoot.scripts[${index}].content`}
+              >
                 {(control) => (
                   <textarea
                     {...control}

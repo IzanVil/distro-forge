@@ -4,7 +4,12 @@ import { createWriteStream, existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runBuild } from '../packages/builder/dist/index.js';
-import { BOOT_MARKER, defaultBlueprint, generateTree, parseBlueprint } from '../packages/core/dist/index.js';
+import {
+  BOOT_MARKER,
+  defaultBlueprint,
+  generateTree,
+  parseBlueprint,
+} from '../packages/core/dist/index.js';
 import { buildCacheDir, resolveDataDir } from '../packages/server/dist/index.js';
 import { bootTest } from '../packages/tester/dist/index.js';
 
@@ -41,7 +46,9 @@ draft.desktop = { environment: 'none', displayManager: 'none' };
 draft.firstBoot.scripts = [{ name: 'slow', content: 'sleep 900' }];
 const parsed = parseBlueprint(draft);
 if (!parsed.ok) {
-  console.error(`The end-to-end Blueprint is invalid: ${parsed.errors.map((e) => `${e.path}: ${e.message}`).join('; ')}`);
+  console.error(
+    `The end-to-end Blueprint is invalid: ${parsed.errors.map((e) => `${e.path}: ${e.message}`).join('; ')}`,
+  );
   process.exit(1);
 }
 const blueprint = parsed.value;
@@ -50,11 +57,18 @@ removeWorkDir();
 await mkdir(workDir, { recursive: true });
 const cacheDir = buildCacheDir(root, blueprint.base);
 const log = createWriteStream(logPath);
-say(`building a minimal Debian ${blueprint.base.release} ISO without a desktop, with a first-boot script that sleeps through the boot test; log in ${logPath}`);
+say(
+  `building a minimal Debian ${blueprint.base.release} ISO without a desktop, with a first-boot script that sleeps through the boot test; log in ${logPath}`,
+);
 
 let isoPath: string | undefined;
 const buildStarted = Date.now();
-for await (const event of runBuild(generateTree(blueprint), { workDir, cacheDir, id: `e2e-${randomUUID()}`, signal: controller.signal })) {
+for await (const event of runBuild(generateTree(blueprint), {
+  workDir,
+  cacheDir,
+  id: `e2e-${randomUUID()}`,
+  signal: controller.signal,
+})) {
   if (event.type === 'log') log.write(`${event.line}\n`);
   else if (event.type === 'phase') say(event.phase);
   else if (event.type === 'done') isoPath = event.isoPath;
@@ -76,12 +90,24 @@ const buildTime = clock(buildStarted);
 say(`built ${isoPath} in ${buildTime}; booting it in QEMU`);
 
 const bootStarted = Date.now();
-const result = await bootTest({ isoPath, marker: BOOT_MARKER, timeoutMs: BOOT_TIMEOUT_MS, workDir: bootDir, signal: controller.signal });
+const result = await bootTest({
+  isoPath,
+  marker: BOOT_MARKER,
+  timeoutMs: BOOT_TIMEOUT_MS,
+  workDir: bootDir,
+  signal: controller.signal,
+});
 if (!result.ok) {
   say(`boot test failed (${result.reason}); serial log and screenshot in ${bootDir}`);
-  for (const line of result.serialLog.split(/\r?\n/).filter((l) => l !== '').slice(-20)) console.error(`  ${line}`);
+  for (const line of result.serialLog
+    .split(/\r?\n/)
+    .filter((l) => l !== '')
+    .slice(-20))
+    console.error(`  ${line}`);
   process.exit(result.reason === 'cancelled' ? 130 : 1);
 }
 const bootTime = clock(bootStarted);
 removeWorkDir();
-say(`done: build ${buildTime}, boot ${bootTime}, total ${clock()}. Cache kept in ${cacheDir}; remove everything with: podman unshare rm -rf ${root}`);
+say(
+  `done: build ${buildTime}, boot ${bootTime}, total ${clock()}. Cache kept in ${cacheDir}; remove everything with: podman unshare rm -rf ${root}`,
+);

@@ -1,6 +1,6 @@
 import { defaultBlueprint } from '@distro-forge/core';
 import { describe, expect, it, vi } from 'vitest';
-import { api, ApiError, isoUrl, serverUnreachable } from '../src/api';
+import { ApiError, api, isoUrl, serverUnreachable } from '../src/api';
 import { stubFetch, stubWebSocket } from './helpers';
 
 const ID = '7f1c2a9e-3b4d-4e5f-8a6b-1c2d3e4f5a6b';
@@ -21,7 +21,12 @@ describe('api over HTTP', () => {
   });
 
   it('createBuild rejects with the field errors of a 400 answer', async () => {
-    const errors = [{ path: 'packages.add[0]', message: 'Package "htopp" does not exist in Debian trixie (main)' }];
+    const errors = [
+      {
+        path: 'packages.add[0]',
+        message: 'Package "htopp" does not exist in Debian trixie (main)',
+      },
+    ];
     stubFetch(() => ({ status: 400, body: { errors } }));
     const failure = await api.createBuild(defaultBlueprint()).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(ApiError);
@@ -30,36 +35,55 @@ describe('api over HTTP', () => {
   });
 
   it('rejects with the server message and status when the server cannot answer', async () => {
-    stubFetch(() => ({ status: 503, body: { error: 'The Debian package index is not available' } }));
-    const failure = (await api.searchPackages('htop', 'trixie', false).catch((error: unknown) => error)) as ApiError;
+    stubFetch(() => ({
+      status: 503,
+      body: { error: 'The Debian package index is not available' },
+    }));
+    const failure = (await api
+      .searchPackages('htop', 'trixie', false)
+      .catch((error: unknown) => error)) as ApiError;
     expect(failure).toBeInstanceOf(ApiError);
     expect(failure.status).toBe(503);
     expect(failure.message).toBe('The Debian package index is not available');
   });
 
   it('rejects with status 0 when the server cannot be reached', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))),
+    );
     const failure = (await api.doctor().catch((error: unknown) => error)) as ApiError;
     expect(failure).toBeInstanceOf(ApiError);
     expect(failure.status).toBe(0);
   });
 
   it('counts a lost connection and the gateway errors of the dev proxy as an unreachable server, and nothing the server answers itself', () => {
-    for (const status of [0, 502, 504]) expect(serverUnreachable(new ApiError('down', status))).toBe(true);
-    for (const status of [400, 403, 404, 500, 503]) expect(serverUnreachable(new ApiError('answered', status))).toBe(false);
+    for (const status of [0, 502, 504])
+      expect(serverUnreachable(new ApiError('down', status))).toBe(true);
+    for (const status of [400, 403, 404, 500, 503])
+      expect(serverUnreachable(new ApiError('answered', status))).toBe(false);
     expect(serverUnreachable(new Error('other'))).toBe(false);
   });
 
   it('encodes the search query and sends the release to search in', async () => {
-    const { calls } = stubFetch(() => ({ status: 200, body: [{ name: 'g++', description: 'GNU C++ compiler', sizeKb: 14 }] }));
-    expect(await api.searchPackages('g++ 14', 'forky', false)).toEqual([{ name: 'g++', description: 'GNU C++ compiler', sizeKb: 14 }]);
+    const { calls } = stubFetch(() => ({
+      status: 200,
+      body: [{ name: 'g++', description: 'GNU C++ compiler', sizeKb: 14 }],
+    }));
+    expect(await api.searchPackages('g++ 14', 'forky', false)).toEqual([
+      { name: 'g++', description: 'GNU C++ compiler', sizeKb: 14 },
+    ]);
     expect(calls[0]?.url).toBe('/api/packages?q=g%2B%2B%2014&release=forky');
     await api.searchPackages('iwlwifi', 'trixie', true);
     expect(calls[1]?.url).toBe('/api/packages?q=iwlwifi&release=trixie&nonFreeFirmware=true');
   });
 
   it('listBuilds gets every build and deleteBuild sends DELETE to the build, accepting an empty 204', async () => {
-    const { calls } = stubFetch((url, init) => (init?.method === 'DELETE' ? { status: 204 } : { status: 200, body: [{ id: ID, state: 'done' }] }));
+    const { calls } = stubFetch((_url, init) =>
+      init?.method === 'DELETE'
+        ? { status: 204 }
+        : { status: 200, body: [{ id: ID, state: 'done' }] },
+    );
     expect(await api.listBuilds()).toEqual([{ id: ID, state: 'done' }]);
     expect(calls[0]?.url).toBe('/api/builds');
     await api.deleteBuild(ID);
@@ -68,10 +92,15 @@ describe('api over HTTP', () => {
   });
 
   it('deleteBuild rejects with the reason the server gives', async () => {
-    stubFetch(() => ({ status: 409, body: { error: 'The build is building; cancel it before deleting it' } }));
+    stubFetch(() => ({
+      status: 409,
+      body: { error: 'The build is building; cancel it before deleting it' },
+    }));
     const failure = await api.deleteBuild(ID).catch((error: unknown) => error);
     expect((failure as ApiError).status).toBe(409);
-    expect((failure as ApiError).message).toBe('The build is building; cancel it before deleting it');
+    expect((failure as ApiError).message).toBe(
+      'The build is building; cancel it before deleting it',
+    );
   });
 
   it('cancelBuild posts to the cancel route without a body', async () => {
@@ -111,7 +140,11 @@ describe('api.subscribe', () => {
     vi.useFakeTimers();
     const Socket = stubWebSocket();
     const status: string[] = [];
-    api.subscribe(ID, () => {}, (s) => status.push(s));
+    api.subscribe(
+      ID,
+      () => {},
+      (s) => status.push(s),
+    );
     Socket.instances[0]?.open();
     Socket.instances[0]?.drop();
     expect(status).toEqual(['open', 'reconnecting']);

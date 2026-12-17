@@ -1,4 +1,4 @@
-const SAFE_WORD = /^[A-Za-z0-9_\/.:=,+@%-]+$/;
+const SAFE_WORD = /^[A-Za-z0-9_/.:=,+@%-]+$/;
 
 export function shellQuote(value: string): string {
   if (SAFE_WORD.test(value)) return value;

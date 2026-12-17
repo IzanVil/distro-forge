@@ -34,7 +34,11 @@ export function viewOfJob(job: Job): BuildView {
 export function applyEvent(view: BuildView, event: JobEvent): BuildView {
   switch (event.type) {
     case 'state':
-      return { ...view, state: event.state, ...(isRunning(event.state) ? { lastPhase: event.state as Phase } : {}) };
+      return {
+        ...view,
+        state: event.state,
+        ...(isRunning(event.state) ? { lastPhase: event.state as Phase } : {}),
+      };
     case 'done':
       return { ...view, isoPath: event.isoPath };
     case 'error': {
@@ -69,5 +73,7 @@ export function formatElapsed(ms: number): string {
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const seconds = String(total % 60).padStart(2, '0');
-  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`;
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
+    : `${minutes}:${seconds}`;
 }

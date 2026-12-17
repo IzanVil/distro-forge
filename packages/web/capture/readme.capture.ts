@@ -1,12 +1,14 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, type Page } from '@playwright/test';
+import { type Page, test } from '@playwright/test';
 import type { JobEvent } from '../src/api';
 import en from '../src/locales/en.json' with { type: 'json' };
 import es from '../src/locales/es.json' with { type: 'json' };
 import { JOB_ID, mockApi } from '../tests/mock-api';
 
-const MEDIA_DIR = process.env.DISTRO_FORGE_MEDIA_DIR ?? join(import.meta.dirname, '..', '..', '..', 'docs', 'media');
+const MEDIA_DIR =
+  process.env.DISTRO_FORGE_MEDIA_DIR ??
+  join(import.meta.dirname, '..', '..', '..', 'docs', 'media');
 const EVENTS = /\/api\/builds\/[^/]+\/events$/;
 const PAUSE_MS = 900;
 
@@ -54,7 +56,9 @@ async function shot(page: Page, dir: string, name: string): Promise<void> {
 
 async function next(page: Page, t: Locale, step: keyof Locale['steps']): Promise<void> {
   await page.waitForTimeout(PAUSE_MS);
-  await page.getByRole('button', { name: t.wizard.next.replace('{{step}}', t.steps[step].nav) }).click();
+  await page
+    .getByRole('button', { name: t.wizard.next.replace('{{step}}', t.steps[step].nav) })
+    .click();
   await page.getByRole('heading', { level: 1, name: t.steps[step].title }).waitFor();
 }
 
@@ -69,7 +73,8 @@ async function walkThrough(page: Page, language: 'en' | 'es', t: Locale): Promis
   const dir = join(MEDIA_DIR, language);
   mkdirSync(dir, { recursive: true });
   await page.addInitScript((value) => {
-    if (localStorage.getItem('distro-forge.language') === null) localStorage.setItem('distro-forge.language', value);
+    if (localStorage.getItem('distro-forge.language') === null)
+      localStorage.setItem('distro-forge.language', value);
   }, language);
   await mockApi(page, { job: { state: 'queued' } });
   const sockets: { send: (message: string) => void }[] = [];
@@ -108,8 +113,12 @@ async function walkThrough(page: Page, language: 'en' | 'es', t: Locale): Promis
 
   await next(page, t, 'scripts');
   await page.getByRole('button', { name: t.scripts.add }).click();
-  await page.getByLabel(t.scripts.name.label, { exact: true }).pressSequentially('welcome', { delay: 70 });
-  await page.getByLabel(t.scripts.content.label, { exact: true }).pressSequentially('echo "Welcome to Forge Lab" > /etc/motd', { delay: 30 });
+  await page
+    .getByLabel(t.scripts.name.label, { exact: true })
+    .pressSequentially('welcome', { delay: 70 });
+  await page
+    .getByLabel(t.scripts.content.label, { exact: true })
+    .pressSequentially('echo "Welcome to Forge Lab" > /etc/motd', { delay: 30 });
   await shot(page, dir, '7-scripts');
 
   await next(page, t, 'review');
@@ -138,7 +147,10 @@ async function walkThrough(page: Page, language: 'en' | 'es', t: Locale): Promis
   await lines(BINARY_LOG);
   send({ type: 'state', state: 'testing' });
   await page.waitForTimeout(1800);
-  send({ type: 'done', isoPath: `/home/demo/.local/share/distro-forge/jobs/${JOB_ID}/out/forge-lab-amd64.iso` });
+  send({
+    type: 'done',
+    isoPath: `/home/demo/.local/share/distro-forge/jobs/${JOB_ID}/out/forge-lab-amd64.iso`,
+  });
   send({ type: 'state', state: 'done' });
   await page.getByRole('link', { name: new RegExp(t.progress.download) }).waitFor();
   await shot(page, dir, '10-done');

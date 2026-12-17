@@ -1,23 +1,49 @@
+import type { TFunction } from 'i18next';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
-import { api, ApiError, bootFileUrl, isoUrl, serverUnreachable, type Job, type JobEvent } from '../api';
+import {
+  ApiError,
+  api,
+  bootFileUrl,
+  isoUrl,
+  type Job,
+  type JobEvent,
+  serverUnreachable,
+} from '../api';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
 import { useDoctor } from '../doctor';
-import { applyEvent, formatElapsed, isRunning, LogBuffer, PHASES, viewOfJob, type BuildView, type Phase } from '../progress';
+import {
+  applyEvent,
+  type BuildView,
+  formatElapsed,
+  isRunning,
+  LogBuffer,
+  PHASES,
+  type Phase,
+  viewOfJob,
+} from '../progress';
 import { navigate } from '../route';
 import { fieldErrorText } from '../state';
-import { LAST_BUILD_KEY } from './Review';
 import { writeStored } from '../storage';
+import { LAST_BUILD_KEY } from './Review';
 
 const LOG_LIMIT = 1500;
 const FAILED_PHASES = ['generating', 'building', 'testing'] as const;
 
-type Load = { status: 'loading' } | { status: 'ready'; job: Job } | { status: 'missing' } | { status: 'unreachable'; offline: boolean; message: string };
+type Load =
+  | { status: 'loading' }
+  | { status: 'ready'; job: Job }
+  | { status: 'missing' }
+  | { status: 'unreachable'; offline: boolean; message: string };
 
-function failureLines(error: unknown, t: TFunction, key: 'progress.cancelFailed' | 'progress.retryFailed'): string[] {
-  if (error instanceof ApiError && error.status === 400 && error.errors.length > 0) return error.errors.map((item) => fieldErrorText(item, t));
+function failureLines(
+  error: unknown,
+  t: TFunction,
+  key: 'progress.cancelFailed' | 'progress.retryFailed',
+): string[] {
+  if (error instanceof ApiError && error.status === 400 && error.errors.length > 0)
+    return error.errors.map((item) => fieldErrorText(item, t));
   if (serverUnreachable(error)) return [t('errors.offline')];
   return [t(key, { message: error instanceof Error ? error.message : String(error) })];
 }
@@ -58,9 +84,19 @@ function PhaseRail({ view }: { view: BuildView }) {
   const current = phaseIndex(view);
   const progress = view.state === 'done' ? 1 : current / (PHASES.length - 1);
   return (
-    <ol className="phases" aria-label={t('progress.phases')} data-state={view.state} style={{ ['--progress' as string]: progress }}>
+    <ol
+      className="phases"
+      aria-label={t('progress.phases')}
+      data-state={view.state}
+      style={{ ['--progress' as string]: progress }}
+    >
       {PHASES.map((phase, index) => (
-        <li key={phase} className="phase" data-state={stopState(view, index, current)} aria-current={index === current ? 'step' : undefined}>
+        <li
+          key={phase}
+          className="phase"
+          data-state={stopState(view, index, current)}
+          aria-current={index === current ? 'step' : undefined}
+        >
           <span className="phase-dot" aria-hidden="true" />
           <span className="phase-label">{t(`progress.phase.${phase}`)}</span>
         </li>
@@ -76,7 +112,11 @@ function Elapsed({ since }: { since: string }) {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  return <span className="progress-elapsed">{t('progress.elapsed', { time: formatElapsed(now - Date.parse(since)) })}</span>;
+  return (
+    <span className="progress-elapsed">
+      {t('progress.elapsed', { time: formatElapsed(now - Date.parse(since)) })}
+    </span>
+  );
 }
 
 function atBottom(element: HTMLElement): boolean {
@@ -118,13 +158,20 @@ function LogView({ log, version }: { log: LogBuffer; version: number }) {
           {t('progress.log')}
         </h2>
         <label className="toggle">
-          <input type="checkbox" checked={follow} onChange={(event) => setFollow(event.target.checked)} />
+          <input
+            type="checkbox"
+            checked={follow}
+            onChange={(event) => setFollow(event.target.checked)}
+          />
           <span>{t('progress.follow')}</span>
         </label>
       </div>
       {start > 0 && (
         <p className="log-truncated">
-          {t('progress.logTruncated', { shown: number.format(lines.length), total: number.format(log.length) })}
+          {t('progress.logTruncated', {
+            shown: number.format(lines.length),
+            total: number.format(log.length),
+          })}
         </p>
       )}
       <div
@@ -147,7 +194,11 @@ function LogView({ log, version }: { log: LogBuffer; version: number }) {
             <p className="log-empty">{t('progress.logEmpty')}</p>
           ) : (
             lines.map((line, i) => (
-              <div key={start + i} className="log-line" data-marker={line.startsWith('distro-forge:')}>
+              <div
+                key={start + i}
+                className="log-line"
+                data-marker={line.startsWith('distro-forge:')}
+              >
                 {line}
               </div>
             ))
@@ -215,9 +266,19 @@ function BootTestFiles({ id }: { id: string }) {
   return (
     <div className="boot-files">
       {screenshot && (
-        <img className="boot-screen" src={bootFileUrl(id, 'screenshot.png')} alt={t('progress.bootScreen')} onError={() => setScreenshot(false)} />
+        <img
+          className="boot-screen"
+          src={bootFileUrl(id, 'screenshot.png')}
+          alt={t('progress.bootScreen')}
+          onError={() => setScreenshot(false)}
+        />
       )}
-      <a className="button button-quiet" href={bootFileUrl(id, 'serial.log')} target="_blank" rel="noreferrer">
+      <a
+        className="button button-quiet"
+        href={bootFileUrl(id, 'serial.log')}
+        target="_blank"
+        rel="noreferrer"
+      >
         {t('progress.serialLog')}
       </a>
     </div>
@@ -294,7 +355,12 @@ function Outcome({ job, view }: { job: Job; view: BuildView }) {
         {view.error?.phase === 'testing' && <BootTestFiles id={job.id} />}
         {retryFailure !== undefined && <Failure lines={retryFailure} />}
         <div className="outcome-actions">
-          <button type="button" className="button button-primary" disabled={retrying} onClick={retry}>
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={retrying}
+            onClick={retry}
+          >
             {retrying && <span className="spinner" aria-hidden="true" />}
             {t('progress.retry')}
           </button>
@@ -366,7 +432,12 @@ export function Progress({ id }: { id: string }) {
       (error: unknown) => {
         if (!active) return;
         if (error instanceof ApiError && error.status === 404) setLoad({ status: 'missing' });
-        else setLoad({ status: 'unreachable', offline: serverUnreachable(error), message: error instanceof Error ? error.message : String(error) });
+        else
+          setLoad({
+            status: 'unreachable',
+            offline: serverUnreachable(error),
+            message: error instanceof Error ? error.message : String(error),
+          });
       },
     );
     return () => {
@@ -384,7 +455,7 @@ export function Progress({ id }: { id: string }) {
 
   if (load.status === 'loading') {
     return (
-      <main id="main" className="page">
+      <main id="main" tabIndex={-1} className="page">
         <p className="notice notice-quiet" role="status">
           <span className="spinner" aria-hidden="true" />
           {t('progress.loading')}
@@ -395,11 +466,15 @@ export function Progress({ id }: { id: string }) {
 
   if (load.status === 'missing') {
     return (
-      <main id="main" className="page page-narrow">
+      <main id="main" tabIndex={-1} className="page page-narrow">
         <EmptyState
           title={t('progress.missing.title')}
           action={
-            <button type="button" className="button button-secondary" onClick={() => navigate({ name: 'step', step: 'base' })}>
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => navigate({ name: 'step', step: 'base' })}
+            >
               {t('progress.missing.action')}
             </button>
           }
@@ -412,7 +487,7 @@ export function Progress({ id }: { id: string }) {
 
   if (load.status === 'unreachable') {
     return (
-      <main id="main" className="page page-narrow">
+      <main id="main" tabIndex={-1} className="page page-narrow">
         <p className="notice notice-danger" role="alert">
           <Icon name="alert" size={16} />
           {load.offline ? t('errors.offline') : t('progress.loadFailed', { message: load.message })}
@@ -435,7 +510,7 @@ export function Progress({ id }: { id: string }) {
       : t(`progress.status.${current.state}`);
 
   return (
-    <main id="main" className="page progress-page" data-state={current.state}>
+    <main id="main" tabIndex={-1} className="page progress-page" data-state={current.state}>
       <header className="progress-header">
         <h1 className="progress-name" tabIndex={-1}>
           {job.blueprint.name}

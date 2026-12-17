@@ -11,5 +11,13 @@
     "declaration": false,
     "sourceMap": false
   },
-  "include": ["src", "tests", "capture", "vite.config.ts", "vitest.config.ts", "playwright.config.ts", "playwright.capture.config.ts"]
+  "include": [
+    "src",
+    "tests",
+    "capture",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "playwright.capture.config.ts"
+  ]
 }

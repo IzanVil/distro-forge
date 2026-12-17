@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { chmod, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isExecutablePath, type ConfigTree } from '@distro-forge/core';
+import { type ConfigTree, isExecutablePath } from '@distro-forge/core';
 import { execa } from 'execa';
-import { isLaterPhase, phaseFromLine, type BuildEvent, type BuildPhase } from './events.js';
+import { type BuildEvent, type BuildPhase, isLaterPhase, phaseFromLine } from './events.js';
 
 export interface BuildOptions {
   workDir: string;
@@ -57,7 +57,12 @@ export function containerScript(sharedCache: string): string {
   ].join('; ');
 }
 
-function launch(file: string, args: readonly string[], cwd: string, stdin: 'ignore' | 'pipe' = 'ignore') {
+function launch(
+  file: string,
+  args: readonly string[],
+  cwd: string,
+  stdin: 'ignore' | 'pipe' = 'ignore',
+) {
   return execa(file, args, { cwd, all: true, buffer: false, reject: false, detached: true, stdin });
 }
 
@@ -105,7 +110,10 @@ interface ImageInfo {
 }
 
 async function inspectImage(podman: string, image: string): Promise<ImageInfo | undefined> {
-  const result = await execa(podman, ['image', 'inspect', image], { reject: false, stdin: 'ignore' });
+  const result = await execa(podman, ['image', 'inspect', image], {
+    reject: false,
+    stdin: 'ignore',
+  });
   if (result.exitCode !== 0) return undefined;
   try {
     const [info] = JSON.parse(String(result.stdout)) as { Id?: unknown; Created?: unknown }[];
@@ -123,10 +131,14 @@ function bareId(id: string): string {
 
 async function repositoryImages(podman: string, image: string): Promise<string[]> {
   const repository = image.replace(/:[^:/]+$/, '');
-  const result = await execa(podman, ['images', '--filter', `reference=${repository}`, '--format', '{{.ID}}', '--no-trunc'], {
-    reject: false,
-    stdin: 'ignore',
-  });
+  const result = await execa(
+    podman,
+    ['images', '--filter', `reference=${repository}`, '--format', '{{.ID}}', '--no-trunc'],
+    {
+      reject: false,
+      stdin: 'ignore',
+    },
+  );
   if (result.exitCode !== 0) return [];
   return String(result.stdout)
     .split('\n')
@@ -194,7 +206,10 @@ export async function* runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGene
     cancelled = true;
     terminate();
     if (containerName !== undefined) {
-      removal = execa(podman, ['rm', '--force', '--time', '0', containerName], { reject: false, stdin: 'ignore' });
+      removal = execa(podman, ['rm', '--force', '--time', '0', containerName], {
+        reject: false,
+        stdin: 'ignore',
+      });
     }
   };
   const failed = (): BuildEvent => ({ type: 'failed', phase, tail: [...tail] });
@@ -219,10 +234,24 @@ export async function* runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGene
     let command = opts.lbCommand;
     if (command === undefined) {
       const existing = await inspectImage(podman, image);
-      const stale = existing !== undefined && Date.now() - existing.created.getTime() > IMAGE_MAX_AGE_MS;
+      const stale =
+        existing !== undefined && Date.now() - existing.created.getTime() > IMAGE_MAX_AGE_MS;
       if (!cancelled && (existing === undefined || stale)) {
         const replaced = await repositoryImages(podman, image);
-        current = launch(podman, ['build', '--pull=always', '--no-cache', '-t', image, '-f', CONTAINERFILE, dirname(CONTAINERFILE)], opts.workDir);
+        current = launch(
+          podman,
+          [
+            'build',
+            '--pull=always',
+            '--no-cache',
+            '-t',
+            image,
+            '-f',
+            CONTAINERFILE,
+            dirname(CONTAINERFILE),
+          ],
+          opts.workDir,
+        );
         for await (const line of outputLines(current)) {
           remember(line);
           yield { type: 'log', line };
@@ -289,7 +318,10 @@ export async function* runBuild(tree: ConfigTree, opts: BuildOptions): AsyncGene
     if (current !== undefined) {
       terminate();
       if (containerName !== undefined) {
-        removal ??= execa(podman, ['rm', '--force', '--time', '0', containerName], { reject: false, stdin: 'ignore' });
+        removal ??= execa(podman, ['rm', '--force', '--time', '0', containerName], {
+          reject: false,
+          stdin: 'ignore',
+        });
         await removal;
       }
     }

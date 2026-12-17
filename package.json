@@ -13,9 +13,13 @@
     "dev": "pnpm --filter \"@distro-forge/server...\" build && node scripts/dev.ts",
     "start": "pnpm -r build && node packages/server/dist/main.js",
     "build": "pnpm -r build",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
     "test": "pnpm -r test",
+    "coverage": "pnpm -r coverage",
     "typecheck": "pnpm -r typecheck && tsc -p scripts/tsconfig.json",
-    "check": "pnpm build && pnpm typecheck && pnpm test && pnpm --filter @distro-forge/web test:e2e",
+    "check": "pnpm build && pnpm lint && pnpm typecheck && pnpm test && pnpm --filter @distro-forge/web test:e2e",
     "test:iso": "pnpm --filter \"@distro-forge/server...\" build && node scripts/e2e-iso.ts",
     "capture:readme": "node scripts/capture-readme.ts",
     "capture:site": "node scripts/capture-site.ts",
@@ -23,7 +27,9 @@
     "test:hook": "bash scripts/test-hook.sh"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

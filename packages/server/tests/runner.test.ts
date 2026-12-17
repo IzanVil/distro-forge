@@ -1,12 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { BOOT_MARKER, defaultBlueprint, generateTree, type Blueprint } from '@distro-forge/core';
 import type { BuildEvent, BuildOptions } from '@distro-forge/builder';
+import { type Blueprint, BOOT_MARKER, defaultBlueprint, generateTree } from '@distro-forge/core';
 import type { BootTestOptions, BootTestResult } from '@distro-forge/tester';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCacheDir } from '../src/build-cache.js';
-import { JobRunner, type JobEvent, type JobRunnerDeps } from '../src/runner.js';
-import { JobStore, type Job, type JobState } from '../src/store.js';
+import { type JobEvent, JobRunner, type JobRunnerDeps } from '../src/runner.js';
+import { type Job, type JobState, JobStore } from '../src/store.js';
 import { FAKE_PODMAN, fakePodmanLog, tempDir } from './helpers.js';
 
 type FakeBuild = (tree: Map<string, string>, opts: BuildOptions) => AsyncGenerator<BuildEvent>;
@@ -26,7 +26,10 @@ function liveBuildLike(): FakeBuild {
     const release = /--distribution (\S+)/.exec(tree.get('auto/config') ?? '')?.[1] ?? 'unknown';
     const cached = join(opts.cacheDir, 'bootstrap');
     if (existsSync(cached)) {
-      yield { type: 'log', line: `restored the bootstrap of ${readFileSync(cached, 'utf8')} for ${release}` };
+      yield {
+        type: 'log',
+        line: `restored the bootstrap of ${readFileSync(cached, 'utf8')} for ${release}`,
+      };
     } else {
       mkdirSync(opts.cacheDir, { recursive: true });
       writeFileSync(cached, release);
@@ -170,7 +173,11 @@ describe('JobRunner', () => {
     runner.enqueue(job.id);
     await runner.whenIdle();
     const logged = await store.readLog(job.id);
-    expect(logged.filter((line) => ['first', 'second', 'third'].includes(line))).toEqual(['first', 'second', 'third']);
+    expect(logged.filter((line) => ['first', 'second', 'third'].includes(line))).toEqual([
+      'first',
+      'second',
+      'third',
+    ]);
     const logEvents = events.flatMap((event) => (event.type === 'log' ? [event] : []));
     expect(logEvents.map((event) => event.line)).toEqual(logged);
     expect(logEvents.map((event) => event.seq)).toEqual(logged.map((_, index) => index + 1));
@@ -214,7 +221,12 @@ describe('JobRunner', () => {
 
   it('includes QEMU output in the tail when QEMU itself fails', async () => {
     const { store, runner } = setup({
-      test: async () => ({ ok: false, reason: 'qemu-error', serialLog: '', qemuOutput: 'qemu: Could not open iso\n' }),
+      test: async () => ({
+        ok: false,
+        reason: 'qemu-error',
+        serialLog: '',
+        qemuOutput: 'qemu: Could not open iso\n',
+      }),
     });
     const job = await store.create(defaultBlueprint());
     runner.enqueue(job.id);
@@ -231,7 +243,10 @@ describe('JobRunner', () => {
     const job = await store.create(defaultBlueprint());
     runner.enqueue(job.id);
     await runner.whenIdle();
-    expect((await store.get(job.id))?.error).toEqual({ phase: 'generating', tail: ['E: bad tree'] });
+    expect((await store.get(job.id))?.error).toEqual({
+      phase: 'generating',
+      tail: ['E: bad tree'],
+    });
   });
 
   it('cancels a running build through its abort signal', async () => {
@@ -240,7 +255,9 @@ describe('JobRunner', () => {
       build: async function* (_tree, opts) {
         yield { type: 'phase', phase: 'building' };
         if (opts.signal?.aborted !== true) {
-          await new Promise((resolve) => opts.signal?.addEventListener('abort', resolve, { once: true }));
+          await new Promise((resolve) =>
+            opts.signal?.addEventListener('abort', resolve, { once: true }),
+          );
         }
         aborted = opts.signal?.aborted === true;
         yield { type: 'cancelled' };
@@ -265,7 +282,9 @@ describe('JobRunner', () => {
         writeFileSync(join(opts.workDir, 'chroot.img'), 'big');
         yield { type: 'phase', phase: 'building' };
         if (opts.signal?.aborted !== true) {
-          await new Promise((resolve) => opts.signal?.addEventListener('abort', resolve, { once: true }));
+          await new Promise((resolve) =>
+            opts.signal?.addEventListener('abort', resolve, { once: true }),
+          );
         }
         yield { type: 'cancelled' };
       },
@@ -338,7 +357,8 @@ describe('JobRunner', () => {
     const events: JobEvent[] = [];
     runner.subscribe(job.id, (event) => {
       events.push(event);
-      if (event.type === 'state' && event.state === 'testing') setTimeout(() => runner.cancel(job.id), 5);
+      if (event.type === 'state' && event.state === 'testing')
+        setTimeout(() => runner.cancel(job.id), 5);
     });
     runner.enqueue(job.id);
     await runner.whenIdle();
@@ -358,7 +378,8 @@ describe('JobRunner', () => {
     const events: JobEvent[] = [];
     runner.subscribe(job.id, (event) => {
       events.push(event);
-      if (event.type === 'state' && event.state === 'testing') setTimeout(() => runner.cancel(job.id), 5);
+      if (event.type === 'state' && event.state === 'testing')
+        setTimeout(() => runner.cancel(job.id), 5);
     });
     runner.enqueue(job.id);
     await runner.whenIdle();
@@ -379,7 +400,8 @@ describe('JobRunner', () => {
     });
     const job = await store.create(defaultBlueprint());
     runner.subscribe(job.id, (event) => {
-      if (event.type === 'state' && event.state === 'testing') setTimeout(() => runner.cancel(job.id), 5);
+      if (event.type === 'state' && event.state === 'testing')
+        setTimeout(() => runner.cancel(job.id), 5);
     });
     runner.enqueue(job.id);
     await runner.whenIdle();
@@ -424,7 +446,11 @@ describe('JobRunner', () => {
       active -= 1;
     };
     const { store, runner } = setup({ build });
-    const jobs = [await store.create(defaultBlueprint()), await store.create(defaultBlueprint()), await store.create(defaultBlueprint())];
+    const jobs = [
+      await store.create(defaultBlueprint()),
+      await store.create(defaultBlueprint()),
+      await store.create(defaultBlueprint()),
+    ];
     for (const job of jobs) runner.enqueue(job.id);
     await runner.whenIdle();
     expect(maxActive).toBe(1);
@@ -457,7 +483,13 @@ describe('JobRunner', () => {
         return super.update(job);
       }
     })(dataDir, { podmanBin: FAKE_PODMAN });
-    const runner = new JobRunner({ store, generate: generateTree, build: successfulBuild(), test: passingTest, dataDir });
+    const runner = new JobRunner({
+      store,
+      generate: generateTree,
+      build: successfulBuild(),
+      test: passingTest,
+      dataDir,
+    });
     const first = await store.create(defaultBlueprint());
     const second = await store.create(defaultBlueprint());
     full.add(first.id);
@@ -483,7 +515,13 @@ describe('JobRunner', () => {
         return super.get(id);
       }
     })(dataDir, { podmanBin: FAKE_PODMAN });
-    const runner = new JobRunner({ store, generate: generateTree, build: successfulBuild(), test: passingTest, dataDir });
+    const runner = new JobRunner({
+      store,
+      generate: generateTree,
+      build: successfulBuild(),
+      test: passingTest,
+      dataDir,
+    });
     const first = await store.create(defaultBlueprint());
     const second = await store.create(defaultBlueprint());
     broken = first.id;
@@ -528,7 +566,9 @@ describe('JobRunner.stop', () => {
       calls += 1;
       yield { type: 'log', line: 'lb bootstrap' };
       if (opts.signal?.aborted !== true) {
-        await new Promise((resolve) => opts.signal?.addEventListener('abort', resolve, { once: true }));
+        await new Promise((resolve) =>
+          opts.signal?.addEventListener('abort', resolve, { once: true }),
+        );
       }
       aborted = true;
       yield { type: 'cancelled' };
@@ -553,8 +593,12 @@ describe('JobRunner.stop', () => {
     const saved = await store.get(job.id);
     expect(saved?.state).toBe('failed');
     expect(saved?.error).toMatchObject({ phase: 'building', reason: 'interrupted' });
-    expect(saved?.error?.tail.at(-1)).toBe('distro-forge: interrupted while building because the server stopped');
-    expect(events).toContainEqual(expect.objectContaining({ type: 'error', phase: 'building', reason: 'interrupted' }));
+    expect(saved?.error?.tail.at(-1)).toBe(
+      'distro-forge: interrupted while building because the server stopped',
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'error', phase: 'building', reason: 'interrupted' }),
+    );
     expect(states(events).at(-1)).toBe('failed');
     expect(existsSync(store.paths(job.id).work)).toBe(false);
   });
@@ -564,7 +608,11 @@ describe('JobRunner.stop', () => {
     const { store, runner } = setup({
       test: (opts) =>
         new Promise((resolve) => {
-          opts.signal?.addEventListener('abort', () => resolve({ ok: false, reason: 'cancelled', serialLog: '' }), { once: true });
+          opts.signal?.addEventListener(
+            'abort',
+            () => resolve({ ok: false, reason: 'cancelled', serialLog: '' }),
+            { once: true },
+          );
         }),
     });
     const job = await store.create(defaultBlueprint());
@@ -610,4 +658,3 @@ describe('JobRunner.stop', () => {
     expect((await store.get(job.id))?.state).toBe('queued');
   });
 });
-

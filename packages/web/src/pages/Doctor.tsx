@@ -10,7 +10,7 @@ export function Doctor() {
   const loading = status === 'loading';
 
   return (
-    <main id="main" className="page page-narrow">
+    <main id="main" tabIndex={-1} className="page page-narrow">
       <header className="page-header">
         <h1 className="page-title" tabIndex={-1}>
           {t('doctor.title')}
@@ -47,8 +47,12 @@ export function Doctor() {
                   <Icon name={check.ok ? 'check' : 'alert'} size={16} />
                 </span>
                 <div className="check-body">
-                  <p className="check-name">{known ? t(`doctor.checks.${check.id}.name`) : check.id}</p>
-                  {known && <p className="check-purpose">{t(`doctor.checks.${check.id}.purpose`)}</p>}
+                  <p className="check-name">
+                    {known ? t(`doctor.checks.${check.id}.name`) : check.id}
+                  </p>
+                  {known && (
+                    <p className="check-purpose">{t(`doctor.checks.${check.id}.purpose`)}</p>
+                  )}
                   {!check.ok && (
                     <div className="check-fix">
                       {known ? (
@@ -64,7 +68,9 @@ export function Doctor() {
                     </div>
                   )}
                 </div>
-                <span className="check-status">{check.ok ? t('doctor.ok') : t('doctor.missing')}</span>
+                <span className="check-status">
+                  {check.ok ? t('doctor.ok') : t('doctor.missing')}
+                </span>
               </li>
             );
           })}
@@ -72,11 +78,24 @@ export function Doctor() {
       )}
 
       <div className="page-actions">
-        <button type="button" className="button button-secondary" disabled={loading} onClick={refresh}>
-          {loading ? <span className="spinner" aria-hidden="true" /> : <Icon name="refresh" size={16} />}
+        <button
+          type="button"
+          className="button button-secondary"
+          disabled={loading}
+          onClick={refresh}
+        >
+          {loading ? (
+            <span className="spinner" aria-hidden="true" />
+          ) : (
+            <Icon name="refresh" size={16} />
+          )}
           {t('doctor.recheck')}
         </button>
-        <button type="button" className="button button-primary" onClick={() => navigate({ name: 'step', step: 'base' })}>
+        <button
+          type="button"
+          className="button button-primary"
+          onClick={() => navigate({ name: 'step', step: 'base' })}
+        >
           {t('doctor.continue')}
         </button>
       </div>

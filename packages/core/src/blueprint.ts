@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { DEBIAN_KEYBOARDS, DEBIAN_LOCALES, DEBIAN_TIMEZONES } from './debian-lists.js';
-import { fieldError, isFieldErrorCode, type FieldError, type FieldErrorCode } from './field-errors.js';
+import {
+  type FieldError,
+  type FieldErrorCode,
+  fieldError,
+  isFieldErrorCode,
+} from './field-errors.js';
 
 export const BLUEPRINT_VERSION = 1;
 export const DEFAULT_RELEASE = 'trixie';
@@ -14,12 +19,29 @@ const SCRIPT_NAME_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 export const RELEASE_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
 const APPEARANCE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,63}$/;
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
-const DEBIAN_SYSTEM_ACCOUNTS = new Set(['root', 'daemon', 'bin', 'sys', 'sync', 'games', 'man', 'lp', 'mail', 'news', 'uucp', 'proxy', 'www-data', 'backup', 'list', 'irc', '_apt', 'nobody']);
+const DEBIAN_SYSTEM_ACCOUNTS = new Set([
+  'root',
+  'daemon',
+  'bin',
+  'sys',
+  'sync',
+  'games',
+  'man',
+  'lp',
+  'mail',
+  'news',
+  'uucp',
+  'proxy',
+  'www-data',
+  'backup',
+  'list',
+  'irc',
+  '_apt',
+  'nobody',
+]);
 const MIRROR_PATTERN = /^https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!&'()*+,;=%]+$/;
 
-const packageName = z
-  .string()
-  .regex(PACKAGE_PATTERN, 'packageName' satisfies FieldErrorCode);
+const packageName = z.string().regex(PACKAGE_PATTERN, 'packageName' satisfies FieldErrorCode);
 
 const appearanceName = z
   .string()
@@ -69,7 +91,9 @@ export const BlueprintSchema = z.object({
   base: z.object({
     release: z.string().regex(RELEASE_PATTERN, 'release' satisfies FieldErrorCode),
     arch: z.literal('amd64'),
-    mirror: z.url({ protocol: /^https?$/, error: 'mirror' satisfies FieldErrorCode }).regex(MIRROR_PATTERN, 'mirror' satisfies FieldErrorCode),
+    mirror: z
+      .url({ protocol: /^https?$/, error: 'mirror' satisfies FieldErrorCode })
+      .regex(MIRROR_PATTERN, 'mirror' satisfies FieldErrorCode),
     nonFreeFirmware: z.boolean().default(false),
   }),
   desktop: DesktopSchema,
@@ -88,12 +112,22 @@ export const BlueprintSchema = z.object({
       .refine((user) => user !== 'root', 'liveUserRoot' satisfies FieldErrorCode)
       .superRefine((name, ctx) => {
         if (name !== 'root' && DEBIAN_SYSTEM_ACCOUNTS.has(name)) {
-          ctx.addIssue({ code: 'custom', message: 'liveUserSystem' satisfies FieldErrorCode, params: { name } });
+          ctx.addIssue({
+            code: 'custom',
+            message: 'liveUserSystem' satisfies FieldErrorCode,
+            params: { name },
+          });
         }
       }),
-    timezone: z.string().refine((value) => DEBIAN_TIMEZONES.has(value), 'timezone' satisfies FieldErrorCode),
-    keyboard: z.string().refine((value) => DEBIAN_KEYBOARDS.has(value), 'keyboard' satisfies FieldErrorCode),
-    locale: z.string().refine((value) => DEBIAN_LOCALES.has(value), 'locale' satisfies FieldErrorCode),
+    timezone: z
+      .string()
+      .refine((value) => DEBIAN_TIMEZONES.has(value), 'timezone' satisfies FieldErrorCode),
+    keyboard: z
+      .string()
+      .refine((value) => DEBIAN_KEYBOARDS.has(value), 'keyboard' satisfies FieldErrorCode),
+    locale: z
+      .string()
+      .refine((value) => DEBIAN_LOCALES.has(value), 'locale' satisfies FieldErrorCode),
   }),
   firstBoot: z.object({
     scripts: z.array(
@@ -119,7 +153,11 @@ function formatPath(path: readonly PropertyKey[]): string {
 
 function stringParams(issue: z.core.$ZodIssue): Record<string, string> {
   if (issue.code !== 'custom' || issue.params === undefined) return {};
-  return Object.fromEntries(Object.entries(issue.params).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+  return Object.fromEntries(
+    Object.entries(issue.params).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
+  );
 }
 
 function toFieldError(issue: z.core.$ZodIssue): FieldError {
@@ -141,10 +179,20 @@ export function defaultBlueprint(): Blueprint {
   return {
     version: BLUEPRINT_VERSION,
     name: 'Distro Forge',
-    base: { release: DEFAULT_RELEASE, arch: 'amd64', mirror: DEFAULT_MIRROR, nonFreeFirmware: true },
+    base: {
+      release: DEFAULT_RELEASE,
+      arch: 'amd64',
+      mirror: DEFAULT_MIRROR,
+      nonFreeFirmware: true,
+    },
     desktop: { environment: 'kde', displayManager: 'sddm' },
     packages: { add: [], remove: [] },
-    appearance: { theme: 'Breeze', icons: 'breeze-dark', font: 'Noto Sans', wallpaperColor: '#1e1e2e' },
+    appearance: {
+      theme: 'Breeze',
+      icons: 'breeze-dark',
+      font: 'Noto Sans',
+      wallpaperColor: '#1e1e2e',
+    },
     system: {
       hostname: 'forge',
       liveUser: 'user',

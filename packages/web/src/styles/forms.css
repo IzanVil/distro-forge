@@ -64,7 +64,9 @@
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
   color: var(--ink);
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
 }
 
 .input:hover {
@@ -85,7 +87,7 @@
   color: var(--ink-faint);
 }
 
-.input[aria-invalid='true'] {
+.input[aria-invalid="true"] {
   border-color: var(--danger);
   background: color-mix(in srgb, var(--danger-soft) 45%, var(--surface-raised));
 }
@@ -97,13 +99,13 @@ textarea.input {
   tab-size: 4;
 }
 
-.field-error:empty {
-  display: none;
-}
-
 .field-error {
   display: grid;
   gap: var(--space-1);
+}
+
+.field-error:empty {
+  display: none;
 }
 
 .field-error-line {
@@ -147,11 +149,11 @@ textarea.input {
   margin-top: var(--space-1);
 }
 
-.choice-grid[data-columns='3'] {
+.choice-grid[data-columns="3"] {
   --columns: 3;
 }
 
-.choice-grid[data-columns='4'] {
+.choice-grid[data-columns="4"] {
   --columns: 4;
 }
 
@@ -164,20 +166,22 @@ textarea.input {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
-  transition: border-color 120ms ease, background-color 120ms ease;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
 }
 
 .choice:hover {
   border-color: var(--ink-faint);
 }
 
-.choice[data-checked='true'] {
+.choice[data-checked="true"] {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface-raised));
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.choice[data-disabled='true'] {
+.choice[data-disabled="true"] {
   opacity: 0.45;
 }
 
@@ -215,8 +219,8 @@ textarea.input {
   line-height: 1.45;
 }
 
-.choice[data-checked='true'] .choice-name::after {
-  content: '';
+.choice[data-checked="true"] .choice-name::after {
+  content: "";
   display: inline-block;
   width: 0.5rem;
   height: 0.5rem;
@@ -232,7 +236,11 @@ textarea.input {
   height: 5.5rem;
   overflow: hidden;
   border-radius: var(--radius-sm);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--temper-blue) 55%, var(--surface)), color-mix(in srgb, var(--peacock) 45%, var(--surface)));
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--temper-blue) 55%, var(--surface)),
+    color-mix(in srgb, var(--peacock) 45%, var(--surface))
+  );
 }
 
 .sketch > span {
@@ -307,7 +315,9 @@ textarea.input {
   height: 0.3rem;
   border-radius: 2px;
   background: #8fa3b9;
-  box-shadow: 0 0.75rem 0 #5d6b7b, 0 1.5rem 0 #5d6b7b;
+  box-shadow:
+    0 0.75rem 0 #5d6b7b,
+    0 1.5rem 0 #5d6b7b;
 }
 
 .sketch-none .sketch-window {
@@ -411,6 +421,10 @@ textarea.input {
   color: var(--ink-muted);
 }
 
+.icon-button:disabled {
+  opacity: 0.35;
+}
+
 .icon-button:hover:not(:disabled) {
   border-color: var(--line);
   background: var(--surface-raised);
@@ -421,14 +435,10 @@ textarea.input {
   color: var(--danger);
 }
 
-.icon-button:disabled {
-  opacity: 0.35;
-}
-
 @media (max-width: 640px) {
   .choice-grid,
-  .choice-grid[data-columns='3'],
-  .choice-grid[data-columns='4'] {
+  .choice-grid[data-columns="3"],
+  .choice-grid[data-columns="4"] {
     --columns: 1;
   }
 }

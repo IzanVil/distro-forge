@@ -8,7 +8,8 @@ export const FIELD_ERROR_MESSAGES = {
   packageName: 'Must be a valid Debian package name (lowercase letters, digits, + - .)',
   packageAddedAndRemoved: 'Package "{{name}}" cannot be both added and removed',
   packageUnknown: 'Package "{{name}}" does not exist in Debian {{release}} ({{areas}})',
-  packageVirtual: 'Package "{{name}}" is virtual, provided by {{providers}}; use one of those packages instead',
+  packageVirtual:
+    'Package "{{name}}" is virtual, provided by {{providers}}; use one of those packages instead',
   packageEssential: 'Package "{{name}}" is essential to Debian and cannot be removed',
   appearanceName: 'Use letters, digits, spaces and . _ + - (up to 64 characters)',
   wallpaperColor: 'Must be a hex colour such as #1e1e2e',
@@ -26,13 +27,27 @@ export const FIELD_ERROR_MESSAGES = {
 
 export type FieldErrorCode = keyof typeof FIELD_ERROR_MESSAGES;
 
-export type FieldError = { path: string; code: FieldErrorCode; message: string; params?: Record<string, string> };
+export type FieldError = {
+  path: string;
+  code: FieldErrorCode;
+  message: string;
+  params?: Record<string, string>;
+};
 
 export function isFieldErrorCode(value: unknown): value is FieldErrorCode {
   return typeof value === 'string' && Object.hasOwn(FIELD_ERROR_MESSAGES, value);
 }
 
-export function fieldError(path: string, code: FieldErrorCode, params: Record<string, string> = {}): FieldError {
-  const message = FIELD_ERROR_MESSAGES[code].replace(/\{\{(\w+)\}\}/g, (_, key: string) => params[key] ?? '');
-  return Object.keys(params).length === 0 ? { path, code, message } : { path, code, message, params };
+export function fieldError(
+  path: string,
+  code: FieldErrorCode,
+  params: Record<string, string> = {},
+): FieldError {
+  const message = FIELD_ERROR_MESSAGES[code].replace(
+    /\{\{(\w+)\}\}/g,
+    (_, key: string) => params[key] ?? '',
+  );
+  return Object.keys(params).length === 0
+    ? { path, code, message }
+    : { path, code, message, params };
 }

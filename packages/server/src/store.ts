@@ -5,7 +5,8 @@ import { CONTAINER_PREFIX } from '@distro-forge/builder';
 import type { Blueprint } from '@distro-forge/core';
 import { execa } from 'execa';
 
-export type JobState = 'queued' | 'generating' | 'building' | 'testing' | 'done' | 'failed' | 'cancelled';
+export type JobState =
+  'queued' | 'generating' | 'building' | 'testing' | 'done' | 'failed' | 'cancelled';
 
 export interface JobError {
   phase: string;
@@ -77,7 +78,12 @@ export class JobStore {
   }
 
   async create(blueprint: Blueprint): Promise<Job> {
-    const job: Job = { id: randomUUID(), blueprint, state: 'queued', createdAt: new Date().toISOString() };
+    const job: Job = {
+      id: randomUUID(),
+      blueprint,
+      state: 'queued',
+      createdAt: new Date().toISOString(),
+    };
     const paths = this.paths(job.id);
     await mkdir(paths.dir, { recursive: true });
     await writeFile(paths.log, '');
@@ -136,11 +142,18 @@ export class JobStore {
       const note = cleanup.get(job.id);
       if (note !== undefined) await this.appendLog(job.id, note);
       const tail = (await this.readLog(job.id)).slice(-TAIL_LINES);
-      await this.update({ ...job, state: 'failed', error: { phase: job.state, tail, reason: 'interrupted' } });
+      await this.update({
+        ...job,
+        state: 'failed',
+        error: { phase: job.state, tail, reason: 'interrupted' },
+      });
       try {
         await this.removeWorkDir(job.id);
       } catch (error) {
-        await this.appendLog(job.id, `distro-forge: could not remove the work directory: ${error instanceof Error ? error.message : String(error)}`);
+        await this.appendLog(
+          job.id,
+          `distro-forge: could not remove the work directory: ${error instanceof Error ? error.message : String(error)}`,
+        );
       }
     }
   }
@@ -158,10 +171,15 @@ export class JobStore {
       return notes;
     }
     const existing = new Set(listed.stdout.split('\n').map((name) => name.trim()));
-    const leftovers = jobs.map((job) => ({ id: job.id, name: `${CONTAINER_PREFIX}${job.id}` })).filter(({ name }) => existing.has(name));
+    const leftovers = jobs
+      .map((job) => ({ id: job.id, name: `${CONTAINER_PREFIX}${job.id}` }))
+      .filter(({ name }) => existing.has(name));
     if (leftovers.length === 0) return notes;
     const names = leftovers.map(({ name }) => name);
-    const removed = await execa(this.podmanBin, ['rm', '--force', '--time', '0', ...names], { reject: false, stdin: 'ignore' });
+    const removed = await execa(this.podmanBin, ['rm', '--force', '--time', '0', ...names], {
+      reject: false,
+      stdin: 'ignore',
+    });
     for (const { id, name } of leftovers) {
       notes.set(
         id,
@@ -175,7 +193,10 @@ export class JobStore {
 
   async remove(id: string): Promise<void> {
     const { dir } = this.paths(id);
-    const result = await execa(this.podmanBin, ['unshare', 'rm', '-rf', dir], { reject: false, stdin: 'ignore' });
+    const result = await execa(this.podmanBin, ['unshare', 'rm', '-rf', dir], {
+      reject: false,
+      stdin: 'ignore',
+    });
     if (result.exitCode !== 0) {
       throw new Error(`Could not remove ${dir}: ${result.stderr || result.shortMessage}`);
     }
@@ -184,7 +205,10 @@ export class JobStore {
   async removeWorkDir(id: string): Promise<void> {
     const { work } = this.paths(id);
     if (!(await exists(work))) return;
-    const result = await execa(this.podmanBin, ['unshare', 'rm', '-rf', work], { reject: false, stdin: 'ignore' });
+    const result = await execa(this.podmanBin, ['unshare', 'rm', '-rf', work], {
+      reject: false,
+      stdin: 'ignore',
+    });
     if (result.exitCode !== 0) {
       throw new Error(`Could not remove ${work}: ${result.stderr || result.shortMessage}`);
     }

@@ -70,7 +70,11 @@ function qmpCommand(socketPath: string, commands: object[]): Promise<boolean> {
       buffer += chunk.toString();
       let newline = buffer.indexOf('\n');
       while (newline !== -1) {
-        const message = JSON.parse(buffer.slice(0, newline)) as { QMP?: unknown; return?: unknown; error?: unknown };
+        const message = JSON.parse(buffer.slice(0, newline)) as {
+          QMP?: unknown;
+          return?: unknown;
+          error?: unknown;
+        };
         buffer = buffer.slice(newline + 1);
         if (message.error !== undefined) {
           finish(false);
@@ -151,7 +155,8 @@ export async function bootTest(opts: BootTestOptions): Promise<BootTestResult> {
   try {
     const deadline = Date.now() + opts.timeoutMs;
     for (;;) {
-      if (opts.signal?.aborted) return { ok: false, reason: 'cancelled', serialLog: await readText(serialPath) };
+      if (opts.signal?.aborted)
+        return { ok: false, reason: 'cancelled', serialLog: await readText(serialPath) };
       if ((await readText(serialPath)).includes(opts.marker)) return { ok: true };
       if (exited) {
         const result = await qemu;

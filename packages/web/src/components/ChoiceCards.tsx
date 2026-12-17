@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 import { useBlueprint } from '../state';
 import { FieldError } from './FieldError';
 
@@ -31,12 +31,21 @@ export function ChoiceCards<T extends string>({
   const { errors } = useBlueprint();
   const error = errors[path];
   return (
-    <fieldset className="choices" aria-describedby={`${id}-error`} data-invalid={error !== undefined}>
+    <fieldset
+      className="choices"
+      aria-describedby={`${id}-error`}
+      data-invalid={error !== undefined}
+    >
       <legend className="field-label">{legend}</legend>
       {note !== undefined && <p className="field-hint">{note}</p>}
       <div className="choice-grid" data-columns={columns}>
         {options.map((option) => (
-          <label key={option.value} className="choice" data-checked={option.value === value} data-disabled={option.disabled === true}>
+          <label
+            key={option.value}
+            className="choice"
+            data-checked={option.value === value}
+            data-disabled={option.disabled === true}
+          >
             <input
               className="choice-input"
               type="radio"

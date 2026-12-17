@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { appearancePackage, isExecutablePath, type Blueprint } from '../src/index.js';
-import { fileOf, treeOf } from './helpers/tree.js';
+import { appearancePackage, type Blueprint, isExecutablePath } from '../src/index.js';
 import { runWithFakeCommands } from './helpers/shell.js';
+import { fileOf, treeOf } from './helpers/tree.js';
 
 const WALLPAPER = '/usr/share/backgrounds/distro-forge/wallpaper.svg';
 const WALLPAPER_FILE = `config/includes.chroot${WALLPAPER}`;
 const APPLY_APPEARANCE = 'config/includes.chroot/usr/local/lib/distro-forge/apply-appearance';
 const AUTOSTART = 'config/includes.chroot/etc/xdg/autostart/distro-forge-appearance.desktop';
 const KDEGLOBALS = 'config/includes.chroot/etc/skel/.config/kdeglobals';
-const XSETTINGS = 'config/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml';
+const XSETTINGS =
+  'config/includes.chroot/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml';
 const DCONF_PROFILE = 'config/includes.chroot/etc/dconf/profile/user';
 const DCONF_DB = 'config/includes.chroot/etc/dconf/db/local.d/00-distro-forge';
 const DCONF_HOOK = 'config/hooks/live/9200-dconf-update.chroot';
@@ -29,43 +30,78 @@ function treeFor(environment: Blueprint['desktop']['environment']) {
 }
 
 describe('wallpaper', () => {
-  it.each(['kde', 'gnome', 'xfce'] as const)('%s gets a solid wallpaper in the blueprint colour', (environment) => {
-    const svg = fileOf(treeFor(environment), WALLPAPER_FILE);
-    expect(svg).toContain('<svg');
-    expect(svg).toContain('fill="#336699"');
-  });
+  it.each(['kde', 'gnome', 'xfce'] as const)(
+    '%s gets a solid wallpaper in the blueprint colour',
+    (environment) => {
+      const svg = fileOf(treeFor(environment), WALLPAPER_FILE);
+      expect(svg).toContain('<svg');
+      expect(svg).toContain('fill="#336699"');
+    },
+  );
 
   it('adds no appearance files without a desktop environment', () => {
     const paths = [...treeFor('none').keys()];
-    expect(paths.filter((path) => path.includes('/etc/skel/') || path.includes('dconf') || path.includes('wallpaper'))).toEqual([]);
+    expect(
+      paths.filter(
+        (path) =>
+          path.includes('/etc/skel/') || path.includes('dconf') || path.includes('wallpaper'),
+      ),
+    ).toEqual([]);
   });
 });
 
 describe('appearance packages', () => {
   it.each([
-    ['xfce', { theme: 'Greybird', icons: 'elementary-xfce-dark', font: 'Noto Sans' }, ['elementary-xfce-icon-theme', 'fonts-noto-core', 'greybird-gtk-theme']],
-    ['xfce', { theme: 'Adwaita', icons: 'elementary-xfce', font: 'DejaVu Sans' }, ['elementary-xfce-icon-theme', 'fonts-dejavu-core']],
-    ['gnome', { theme: 'Adwaita-dark', icons: 'Adwaita', font: 'Cantarell' }, ['adwaita-icon-theme', 'fonts-cantarell', 'gnome-themes-extra']],
-    ['kde', { theme: 'Breeze Dark', icons: 'breeze', font: 'Noto Sans' }, ['breeze-icon-theme', 'fonts-noto-core']],
-  ] as const)('%s with %o installs the packages that provide them', (environment, look, packages) => {
-    const tree = treeOf((bp) => {
-      bp.desktop = { environment, displayManager: 'lightdm' };
-      bp.appearance = { ...appearance, ...look };
-    });
-    expect(fileOf(tree, APPEARANCE_LIST)).toBe(`${packages.join('\n')}\n`);
-  });
+    [
+      'xfce',
+      { theme: 'Greybird', icons: 'elementary-xfce-dark', font: 'Noto Sans' },
+      ['elementary-xfce-icon-theme', 'fonts-noto-core', 'greybird-gtk-theme'],
+    ],
+    [
+      'xfce',
+      { theme: 'Adwaita', icons: 'elementary-xfce', font: 'DejaVu Sans' },
+      ['elementary-xfce-icon-theme', 'fonts-dejavu-core'],
+    ],
+    [
+      'gnome',
+      { theme: 'Adwaita-dark', icons: 'Adwaita', font: 'Cantarell' },
+      ['adwaita-icon-theme', 'fonts-cantarell', 'gnome-themes-extra'],
+    ],
+    [
+      'kde',
+      { theme: 'Breeze Dark', icons: 'breeze', font: 'Noto Sans' },
+      ['breeze-icon-theme', 'fonts-noto-core'],
+    ],
+  ] as const)(
+    '%s with %o installs the packages that provide them',
+    (environment, look, packages) => {
+      const tree = treeOf((bp) => {
+        bp.desktop = { environment, displayManager: 'lightdm' };
+        bp.appearance = { ...appearance, ...look };
+      });
+      expect(fileOf(tree, APPEARANCE_LIST)).toBe(`${packages.join('\n')}\n`);
+    },
+  );
 
   it('installs nothing for names it does not know, which the Blueprint has to add to its packages', () => {
     expect(treeFor('xfce').has(APPEARANCE_LIST)).toBe(false);
   });
 
-  it.each(['kde', 'gnome', 'xfce'] as const)('treats names that are also object properties as unknown names on %s', (environment) => {
-    const tree = treeOf((bp) => {
-      bp.desktop = { environment, displayManager: 'lightdm' };
-      bp.appearance = { ...appearance, theme: 'toString', icons: 'constructor', font: 'hasOwnProperty' };
-    });
-    expect(tree.has(APPEARANCE_LIST)).toBe(false);
-  });
+  it.each(['kde', 'gnome', 'xfce'] as const)(
+    'treats names that are also object properties as unknown names on %s',
+    (environment) => {
+      const tree = treeOf((bp) => {
+        bp.desktop = { environment, displayManager: 'lightdm' };
+        bp.appearance = {
+          ...appearance,
+          theme: 'toString',
+          icons: 'constructor',
+          font: 'hasOwnProperty',
+        };
+      });
+      expect(tree.has(APPEARANCE_LIST)).toBe(false);
+    },
+  );
 
   it('installs nothing without a desktop environment', () => {
     const tree = treeOf((bp) => {
@@ -86,7 +122,9 @@ describe('KDE appearance', () => {
 
   it('applies the wallpaper and then the theme as a colour scheme at login', () => {
     const tree = treeFor('kde');
-    expect(fileOf(tree, AUTOSTART)).toMatch(/^Exec=\/usr\/local\/lib\/distro-forge\/apply-appearance$/m);
+    expect(fileOf(tree, AUTOSTART)).toMatch(
+      /^Exec=\/usr\/local\/lib\/distro-forge\/apply-appearance$/m,
+    );
     const run = runWithFakeCommands(
       fileOf(tree, APPLY_APPEARANCE),
       ['plasma-apply-wallpaperimage', 'plasma-apply-colorscheme', 'xfconf-query'],
@@ -108,9 +146,13 @@ describe('KDE appearance', () => {
       bp.desktop = { environment: 'kde', displayManager: 'sddm' };
       bp.appearance = { ...appearance, theme };
     });
-    const run = runWithFakeCommands(fileOf(tree, APPLY_APPEARANCE), ['plasma-apply-wallpaperimage', 'plasma-apply-colorscheme'], {
-      env: { XDG_CURRENT_DESKTOP: 'KDE' },
-    });
+    const run = runWithFakeCommands(
+      fileOf(tree, APPLY_APPEARANCE),
+      ['plasma-apply-wallpaperimage', 'plasma-apply-colorscheme'],
+      {
+        env: { XDG_CURRENT_DESKTOP: 'KDE' },
+      },
+    );
     expect(run.calls.at(-1)).toEqual({ command: 'plasma-apply-colorscheme', args: [scheme] });
   });
 });

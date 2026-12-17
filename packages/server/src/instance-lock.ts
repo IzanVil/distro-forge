@@ -38,7 +38,9 @@ export async function lockDataDir(dataDir: string): Promise<() => Promise<void>>
         const holder = await livingHolder(lock);
         if (holder !== undefined || attempt > 0) {
           const who = holder === undefined ? '' : ` (process ${holder})`;
-          throw new Error(`Distro Forge is already running with the data directory ${dataDir}${who}. If it is not, delete ${lock}.`);
+          throw new Error(
+            `Distro Forge is already running with the data directory ${dataDir}${who}. If it is not, delete ${lock}.`,
+          );
         }
         await unlink(lock).catch(() => undefined);
       }

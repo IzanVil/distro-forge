@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defaultBlueprint, type Blueprint } from '@distro-forge/core';
+import { type Blueprint, defaultBlueprint } from '@distro-forge/core';
 import { execaSync } from 'execa';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validateScripts } from '../src/scripts-check.js';
@@ -40,7 +40,10 @@ describe('validateScripts with a fake shellcheck', () => {
   });
 
   it('returns one field error per shellcheck error, at the content of the failing script', async () => {
-    const errors = await validateScripts(withScripts('#!/bin/sh\necho ok\n', '#!/bin/sh\n# BROKEN\necho "x\n'), FAKE_SHELLCHECK);
+    const errors = await validateScripts(
+      withScripts('#!/bin/sh\necho ok\n', '#!/bin/sh\n# BROKEN\necho "x\n'),
+      FAKE_SHELLCHECK,
+    );
     expect(errors).toEqual([
       {
         path: 'firstBoot.scripts[1].content',
@@ -75,11 +78,15 @@ describe('validateScripts with a fake shellcheck', () => {
   });
 
   it('ignores findings below error level', async () => {
-    expect(await validateScripts(withScripts('#!/bin/sh\n# WARNING\necho $foo\n'), FAKE_SHELLCHECK)).toEqual([]);
+    expect(
+      await validateScripts(withScripts('#!/bin/sh\n# WARNING\necho $foo\n'), FAKE_SHELLCHECK),
+    ).toEqual([]);
   });
 
   it('leaves scripts in languages shellcheck does not support unchecked', async () => {
-    expect(await validateScripts(withScripts('#!/usr/bin/env python3\nprint(1)\n'), FAKE_SHELLCHECK)).toEqual([]);
+    expect(
+      await validateScripts(withScripts('#!/usr/bin/env python3\nprint(1)\n'), FAKE_SHELLCHECK),
+    ).toEqual([]);
   });
 
   it('does not need shellcheck when there are no scripts', async () => {
@@ -87,24 +94,36 @@ describe('validateScripts with a fake shellcheck', () => {
   });
 
   it('fails when shellcheck is not installed', async () => {
-    await expect(validateScripts(withScripts('#!/bin/sh\necho ok\n'), MISSING)).rejects.toThrow(/shellcheck is not available/i);
+    await expect(validateScripts(withScripts('#!/bin/sh\necho ok\n'), MISSING)).rejects.toThrow(
+      /shellcheck is not available/i,
+    );
   });
 
   it('fails when shellcheck itself crashes', async () => {
-    await expect(validateScripts(withScripts('#!/bin/sh\n# CRASH\n'), FAKE_SHELLCHECK)).rejects.toThrow(/internal error/);
+    await expect(
+      validateScripts(withScripts('#!/bin/sh\n# CRASH\n'), FAKE_SHELLCHECK),
+    ).rejects.toThrow(/internal error/);
   });
 });
 
 describe.skipIf(!hasRealShellcheck())('validateScripts with the real shellcheck', () => {
   it('blocks a script with a syntax error', async () => {
-    const errors = await validateScripts(withScripts('#!/bin/sh\nfor f in *; do\n  echo "$f"\n'), 'shellcheck');
+    const errors = await validateScripts(
+      withScripts('#!/bin/sh\nfor f in *; do\n  echo "$f"\n'),
+      'shellcheck',
+    );
     expect(errors.length).toBeGreaterThan(0);
-    expect(new Set(errors.map((error) => error.path))).toEqual(new Set(['firstBoot.scripts[0].content']));
+    expect(new Set(errors.map((error) => error.path))).toEqual(
+      new Set(['firstBoot.scripts[0].content']),
+    );
     expect(errors.map((error) => error.message).join('\n')).toMatch(/done/);
   });
 
   it('accepts a clean script, warnings included, and a CRLF script without a shebang', async () => {
-    const errors = await validateScripts(withScripts('#!/bin/sh\necho $UNSET_VARIABLE\n', 'apt-get update\r\necho ready\r\n'), 'shellcheck');
+    const errors = await validateScripts(
+      withScripts('#!/bin/sh\necho $UNSET_VARIABLE\n', 'apt-get update\r\necho ready\r\n'),
+      'shellcheck',
+    );
     expect(errors).toEqual([]);
   });
 });

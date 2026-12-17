@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { parseRoute, routeHref, stepOfPath, STEPS } from '../src/route';
+import { parseRoute, routeHref, STEPS, stepOfPath } from '../src/route';
 
 const ID = '7f1c2a9e-3b4d-4e5f-8a6b-1c2d3e4f5a6b';
 
 describe('routes', () => {
   it('has the seven wizard steps in order', () => {
-    expect(STEPS).toEqual(['base', 'desktop', 'packages', 'appearance', 'system', 'scripts', 'review']);
+    expect(STEPS).toEqual([
+      'base',
+      'desktop',
+      'packages',
+      'appearance',
+      'system',
+      'scripts',
+      'review',
+    ]);
   });
 
   it('opens the first step by default and for unknown addresses', () => {

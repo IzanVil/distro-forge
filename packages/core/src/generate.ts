@@ -5,9 +5,17 @@ import { addBootloaders } from './bootloader.js';
 import { addDesktop } from './desktop.js';
 import { addFirstBoot } from './first-boot.js';
 import { shellQuote, shellScript } from './shell.js';
-import { HOOKS_DIR, SYSTEMD_DIR, compareStrings, include, lines, sortedUnique, type ConfigTree } from './tree.js';
+import {
+  type ConfigTree,
+  compareStrings,
+  HOOKS_DIR,
+  include,
+  lines,
+  SYSTEMD_DIR,
+  sortedUnique,
+} from './tree.js';
 
-export { isExecutablePath, type ConfigTree } from './tree.js';
+export { type ConfigTree, isExecutablePath } from './tree.js';
 
 export function bootParameters(bp: Blueprint): string[] {
   return [
@@ -63,7 +71,9 @@ function addBase(tree: ConfigTree, bp: Blueprint): void {
 function addTimezone(tree: ConfigTree, bp: Blueprint): void {
   tree.set(
     `${HOOKS_DIR}/9010-timezone.chroot`,
-    shellScript([`ln -sf ${shellQuote(`/usr/share/zoneinfo/${bp.system.timezone}`)} /etc/localtime`]),
+    shellScript([
+      `ln -sf ${shellQuote(`/usr/share/zoneinfo/${bp.system.timezone}`)} /etc/localtime`,
+    ]),
   );
 }
 
@@ -72,7 +82,13 @@ function addLiveUserCheck(tree: ConfigTree, bp: Blueprint): void {
   const error = `E: An installed package already created an account called "${user}", so live-config would not create the live user. Choose another name for the live user.`;
   tree.set(
     `${HOOKS_DIR}/9900-check-live-user.chroot`,
-    shellScript([`if getent passwd ${shellQuote(user)} >/dev/null`, 'then', `  echo ${shellQuote(error)}`, '  exit 1', 'fi']),
+    shellScript([
+      `if getent passwd ${shellQuote(user)} >/dev/null`,
+      'then',
+      `  echo ${shellQuote(error)}`,
+      '  exit 1',
+      'fi',
+    ]),
   );
 }
 
@@ -83,7 +99,10 @@ function addServiceEnableHook(tree: ConfigTree): void {
     .map((path) => path.slice(unitDir.length))
     .sort(compareStrings);
   if (units.length === 0) return;
-  tree.set(`${HOOKS_DIR}/9100-enable-services.chroot`, shellScript([`systemctl enable ${units.join(' ')}`]));
+  tree.set(
+    `${HOOKS_DIR}/9100-enable-services.chroot`,
+    shellScript([`systemctl enable ${units.join(' ')}`]),
+  );
 }
 
 function sortTree(tree: ConfigTree): ConfigTree {

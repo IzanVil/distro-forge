@@ -1,10 +1,10 @@
 import type { Blueprint } from '@distro-forge/core';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError, serverUnreachable } from '../api';
+import { ApiError, api, serverUnreachable } from '../api';
 import { Icon } from '../components/Icon';
 import { useDoctor } from '../doctor';
-import { navigate, routeHref, stepOfPath, type StepId } from '../route';
+import { navigate, routeHref, type StepId, stepOfPath } from '../route';
 import { useBlueprint } from '../state';
 import { readStored, writeStored } from '../storage';
 
@@ -12,7 +12,15 @@ export const LAST_BUILD_KEY = 'distro-forge.lastBuild';
 
 type Row = [label: string, value: ReactNode];
 
-function StepLink({ step, children, className }: { step: StepId; children: ReactNode; className?: string }) {
+function StepLink({
+  step,
+  children,
+  className,
+}: {
+  step: StepId;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <a
       className={className}
@@ -48,7 +56,10 @@ function Summary({ bp }: { bp: Blueprint }) {
         [t('review.rows.name'), bp.name],
         [t('review.rows.release'), bp.base.release],
         [t('review.rows.mirror'), <code key="mirror">{bp.base.mirror}</code>],
-        [t('review.rows.firmware'), t(bp.base.nonFreeFirmware ? 'review.firmware.included' : 'review.firmware.excluded')],
+        [
+          t('review.rows.firmware'),
+          t(bp.base.nonFreeFirmware ? 'review.firmware.included' : 'review.firmware.excluded'),
+        ],
       ],
     ],
     [
@@ -77,7 +88,10 @@ function Summary({ bp }: { bp: Blueprint }) {
               [
                 t('review.rows.wallpaper'),
                 <span key="wallpaper" className="summary-color">
-                  <span className="summary-swatch" style={{ background: bp.appearance.wallpaperColor }} />
+                  <span
+                    className="summary-swatch"
+                    style={{ background: bp.appearance.wallpaperColor }}
+                  />
                   <code>{bp.appearance.wallpaperColor}</code>
                 </span>,
               ],
@@ -94,7 +108,15 @@ function Summary({ bp }: { bp: Blueprint }) {
         [t('review.rows.locale'), bp.system.locale],
       ],
     ],
-    ['scripts', [[t('review.rows.scripts'), <Names key="scripts" names={bp.firstBoot.scripts.map((s) => s.name)} empty={none} />]]],
+    [
+      'scripts',
+      [
+        [
+          t('review.rows.scripts'),
+          <Names key="scripts" names={bp.firstBoot.scripts.map((s) => s.name)} empty={none} />,
+        ],
+      ],
+    ],
   ];
 
   return (
@@ -108,7 +130,9 @@ function Summary({ bp }: { bp: Blueprint }) {
             <h3 className="summary-step">{t(`steps.${step}.nav`)}</h3>
             <StepLink step={step} className="summary-edit">
               <span aria-hidden="true">{t('review.edit')}</span>
-              <span className="visually-hidden">{t('review.editStep', { step: t(`steps.${step}.nav`) })}</span>
+              <span className="visually-hidden">
+                {t('review.editStep', { step: t(`steps.${step}.nav`) })}
+              </span>
             </StepLink>
           </div>
           <dl className="summary-rows">
@@ -144,9 +168,13 @@ export function Review() {
       navigate({ name: 'build', id: job.id });
     } catch (error) {
       setStarting(false);
-      if (error instanceof ApiError && error.status === 400 && error.errors.length > 0) showErrors(error.errors);
+      if (error instanceof ApiError && error.status === 400 && error.errors.length > 0)
+        showErrors(error.errors);
       else if (serverUnreachable(error)) setFailure(t('errors.offline'));
-      else setFailure(t('review.failed', { message: error instanceof Error ? error.message : String(error) }));
+      else
+        setFailure(
+          t('review.failed', { message: error instanceof Error ? error.message : String(error) }),
+        );
     }
   };
 
@@ -209,7 +237,12 @@ export function Review() {
             {failure}
           </p>
         )}
-        <button type="button" className="button button-primary button-large launch-button" disabled={!ready} onClick={() => void build()}>
+        <button
+          type="button"
+          className="button button-primary button-large launch-button"
+          disabled={!ready}
+          onClick={() => void build()}
+        >
           {starting && <span className="spinner" aria-hidden="true" />}
           {starting ? t('review.starting') : t('review.build')}
         </button>

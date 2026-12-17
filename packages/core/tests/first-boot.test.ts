@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isExecutablePath, type ConfigTree } from '../src/index.js';
-import { fileOf, treeOf } from './helpers/tree.js';
+import { type ConfigTree, isExecutablePath } from '../src/index.js';
 import { runWithFakeCommands, type ScriptFile } from './helpers/shell.js';
+import { fileOf, treeOf } from './helpers/tree.js';
 
 const SCRIPTS_DIR = 'config/includes.chroot/usr/local/lib/distro-forge/first-boot.d/';
 const RUNNER = 'config/includes.chroot/usr/local/lib/distro-forge/first-boot';
@@ -42,14 +42,21 @@ describe('first-boot scripts', () => {
   });
 
   it('converts CRLF to LF and leaves no carriage return anywhere in the tree', () => {
-    const tree = treeOf(scripts(['setup', '#!/bin/bash\r\necho one\r\necho two\r\n'], ['legacy', 'echo old\rexit 0\r']));
+    const tree = treeOf(
+      scripts(
+        ['setup', '#!/bin/bash\r\necho one\r\necho two\r\n'],
+        ['legacy', 'echo old\rexit 0\r'],
+      ),
+    );
     expect(fileOf(tree, `${SCRIPTS_DIR}01-setup.sh`)).toBe('#!/bin/bash\necho one\necho two\n');
     expect(fileOf(tree, `${SCRIPTS_DIR}02-legacy.sh`)).toBe('#!/bin/sh\necho old\nexit 0\n');
     expect([...tree.values()].filter((content) => content.includes('\r'))).toEqual([]);
   });
 
   it('adds #!/bin/sh to scripts without a shebang and keeps existing ones', () => {
-    const tree = treeOf(scripts(['plain', 'echo hi'], ['py', '#!/usr/bin/env python3\nprint(1)\n']));
+    const tree = treeOf(
+      scripts(['plain', 'echo hi'], ['py', '#!/usr/bin/env python3\nprint(1)\n']),
+    );
     expect(fileOf(tree, `${SCRIPTS_DIR}01-plain.sh`)).toBe('#!/bin/sh\necho hi\n');
     expect(fileOf(tree, `${SCRIPTS_DIR}02-py.sh`)).toBe('#!/usr/bin/env python3\nprint(1)\n');
   });
@@ -68,16 +75,25 @@ describe('first-boot scripts', () => {
   });
 
   it('runs every script in order and reports failure without stopping', () => {
-    const tree = treeOf(scripts(
-      ['first', 'echo first >> order.log\n'],
-      ['broken', 'echo broken >> order.log\nexit 3\n'],
-      ['last', 'echo last >> order.log\n'],
-    ));
+    const tree = treeOf(
+      scripts(
+        ['first', 'echo first >> order.log\n'],
+        ['broken', 'echo broken >> order.log\nexit 3\n'],
+        ['last', 'echo last >> order.log\n'],
+      ),
+    );
     const files: Record<string, ScriptFile> = {};
     for (const path of scriptPaths(tree)) {
-      files[`first-boot.d/${path.slice(SCRIPTS_DIR.length)}`] = { content: fileOf(tree, path), executable: true };
+      files[`first-boot.d/${path.slice(SCRIPTS_DIR.length)}`] = {
+        content: fileOf(tree, path),
+        executable: true,
+      };
     }
-    const run = runWithFakeCommands(fileOf(tree, RUNNER), [], { args: ['first-boot.d'], files, allowFailure: true });
+    const run = runWithFakeCommands(fileOf(tree, RUNNER), [], {
+      args: ['first-boot.d'],
+      files,
+      allowFailure: true,
+    });
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain('02-broken.sh');
     expect(readFileSync(join(run.dir, 'order.log'), 'utf8')).toBe('first\nbroken\nlast\n');
@@ -98,24 +114,34 @@ describe('first-boot scripts', () => {
 
   it('starts after multi-user.target, so a slow script never holds up the boot or the boot marker', () => {
     const unit = fileOf(treeOf(scripts(['a', 'sleep 900\n'])), UNIT);
-    const after = [...unit.matchAll(/^After=(.*)$/gm)].flatMap((line) => (line[1] ?? '').split(/\s+/));
-    const before = [...unit.matchAll(/^Before=(.*)$/gm)].flatMap((line) => (line[1] ?? '').split(/\s+/));
+    const after = [...unit.matchAll(/^After=(.*)$/gm)].flatMap((line) =>
+      (line[1] ?? '').split(/\s+/),
+    );
+    const before = [...unit.matchAll(/^Before=(.*)$/gm)].flatMap((line) =>
+      (line[1] ?? '').split(/\s+/),
+    );
     expect(after).toContain('multi-user.target');
     expect(before).not.toContain('multi-user.target');
   });
 
   it('waits for the network before the scripts, since without NetworkManager network-online.target does not wait for DHCP', () => {
     const tree = treeOf(scripts(['a', 'true\n']));
-    expect(fileOf(tree, UNIT)).toMatch(/^ExecStartPre=\/usr\/local\/lib\/distro-forge\/wait-for-network$/m);
+    expect(fileOf(tree, UNIT)).toMatch(
+      /^ExecStartPre=\/usr\/local\/lib\/distro-forge\/wait-for-network$/m,
+    );
     expect(isExecutablePath(WAIT)).toBe(true);
     expect(tree.has(WAIT)).toBe(true);
   });
 
   it('stops waiting at once when there is a default route and a name server', () => {
-    const run = runWithFakeCommands(fileOf(treeOf(scripts(['a', 'true\n'])), WAIT), [ROUTE, 'sleep'], {
-      args: ['resolv.conf'],
-      files: { 'resolv.conf': { content: 'nameserver 10.0.2.3\n' } },
-    });
+    const run = runWithFakeCommands(
+      fileOf(treeOf(scripts(['a', 'true\n'])), WAIT),
+      [ROUTE, 'sleep'],
+      {
+        args: ['resolv.conf'],
+        files: { 'resolv.conf': { content: 'nameserver 10.0.2.3\n' } },
+      },
+    );
     expect(run.calls.filter((call) => call.command === 'sleep')).toEqual([]);
   });
 
@@ -124,7 +150,11 @@ describe('first-boot scripts', () => {
       args: ['resolv.conf', '5'],
       files: {
         'resolv.conf': { content: '' },
-        '.fake-bin/sleep': { content: '#!/bin/sh\necho sleep >> slept.log\n[ -s slept.log ] && [ "$(wc -l < slept.log)" -ge 2 ] && echo "nameserver 10.0.2.3" > resolv.conf\nexit 0\n', executable: true },
+        '.fake-bin/sleep': {
+          content:
+            '#!/bin/sh\necho sleep >> slept.log\n[ -s slept.log ] && [ "$(wc -l < slept.log)" -ge 2 ] && echo "nameserver 10.0.2.3" > resolv.conf\nexit 0\n',
+          executable: true,
+        },
       },
     });
     expect(readFileSync(join(run.dir, 'slept.log'), 'utf8')).toBe('sleep\nsleep\n');
@@ -132,40 +162,73 @@ describe('first-boot scripts', () => {
   });
 
   it('gives up after its time limit and lets the scripts run anyway, saying so in the journal', () => {
-    const run = runWithFakeCommands(fileOf(treeOf(scripts(['a', 'true\n'])), WAIT), [{ name: 'ip', stdout: '' }, 'sleep'], {
-      args: ['resolv.conf', '3'],
-      files: { 'resolv.conf': { content: '' } },
-    });
+    const run = runWithFakeCommands(
+      fileOf(treeOf(scripts(['a', 'true\n'])), WAIT),
+      [{ name: 'ip', stdout: '' }, 'sleep'],
+      {
+        args: ['resolv.conf', '3'],
+        files: { 'resolv.conf': { content: '' } },
+      },
+    );
     expect(run.status).toBe(0);
     expect(run.calls.filter((call) => call.command === 'sleep')).toHaveLength(3);
     expect(run.stderr).toMatch(/no network/);
   });
 
   it('checks nothing at build time for scripts run by /bin/sh', () => {
-    expect(treeOf(scripts(['plain', 'echo hi\n'], ['sh', '#!/bin/sh\necho hi\n'])).has(CHECK_HOOK)).toBe(false);
+    expect(
+      treeOf(scripts(['plain', 'echo hi\n'], ['sh', '#!/bin/sh\necho hi\n'])).has(CHECK_HOOK),
+    ).toBe(false);
     expect(treeOf().has(CHECK_HOOK)).toBe(false);
   });
 
   it('stops the build, naming the script, when the image lacks the interpreter of its #! line', () => {
-    const tree = treeOf(scripts(['plain', 'echo hi\n'], ['report', '#!/usr/bin/python3 -u\nprint(1)\n']));
+    const tree = treeOf(
+      scripts(['plain', 'echo hi\n'], ['report', '#!/usr/bin/python3 -u\nprint(1)\n']),
+    );
     expect(isExecutablePath(CHECK_HOOK)).toBe(true);
-    const missing = runWithFakeCommands(fileOf(tree, CHECK_HOOK), [], { args: ['root'], files: { 'root/.keep': { content: '' } }, allowFailure: true });
+    const missing = runWithFakeCommands(fileOf(tree, CHECK_HOOK), [], {
+      args: ['root'],
+      files: { 'root/.keep': { content: '' } },
+      allowFailure: true,
+    });
     expect(missing.status).not.toBe(0);
-    expect(missing.stdout).toContain('E: The first-boot script "report" needs /usr/bin/python3, which is not in the image. Add the package that provides it.');
+    expect(missing.stdout).toContain(
+      'E: The first-boot script "report" needs /usr/bin/python3, which is not in the image. Add the package that provides it.',
+    );
     expect(missing.stdout).not.toContain('"plain"');
-    const present = runWithFakeCommands(fileOf(tree, CHECK_HOOK), [], { args: ['root'], files: { 'root/usr/bin/python3': { content: '', executable: true } } });
+    const present = runWithFakeCommands(fileOf(tree, CHECK_HOOK), [], {
+      args: ['root'],
+      files: { 'root/usr/bin/python3': { content: '', executable: true } },
+    });
     expect(present.status).toBe(0);
   });
 
   it('looks up the command an env #! line names, skipping its options', () => {
-    const tree = treeOf(scripts(['a', '#!/usr/bin/env python3\nprint(1)\n'], ['b', '#!/usr/bin/env -S perl -w\nprint 1;\n']));
-    const missing = runWithFakeCommands(fileOf(tree, CHECK_HOOK), [], { args: ['root'], files: { 'root/usr/sbin/python3': { content: '' } }, allowFailure: true });
+    const tree = treeOf(
+      scripts(
+        ['a', '#!/usr/bin/env python3\nprint(1)\n'],
+        ['b', '#!/usr/bin/env -S perl -w\nprint 1;\n'],
+      ),
+    );
+    const missing = runWithFakeCommands(fileOf(tree, CHECK_HOOK), [], {
+      args: ['root'],
+      files: { 'root/usr/sbin/python3': { content: '' } },
+      allowFailure: true,
+    });
     expect(missing.status).not.toBe(0);
-    expect(missing.stdout).toContain('E: The first-boot script "a" needs python3, which is not in the image.');
-    expect(missing.stdout).toContain('E: The first-boot script "b" needs perl, which is not in the image.');
+    expect(missing.stdout).toContain(
+      'E: The first-boot script "a" needs python3, which is not in the image.',
+    );
+    expect(missing.stdout).toContain(
+      'E: The first-boot script "b" needs perl, which is not in the image.',
+    );
     const present = runWithFakeCommands(fileOf(tree, CHECK_HOOK), [], {
       args: ['root'],
-      files: { 'root/usr/bin/python3': { content: '', executable: true }, 'root/usr/local/bin/perl': { content: '', executable: true } },
+      files: {
+        'root/usr/bin/python3': { content: '', executable: true },
+        'root/usr/local/bin/perl': { content: '', executable: true },
+      },
     });
     expect(present.status).toBe(0);
   });

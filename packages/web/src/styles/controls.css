@@ -13,7 +13,10 @@
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
 }
 
 .button-primary {
@@ -91,7 +94,7 @@
   color: var(--ink);
 }
 
-.segmented-option[aria-pressed='true'] {
+.segmented-option[aria-pressed="true"] {
   background: var(--surface-raised);
   color: var(--ink);
   box-shadow: var(--shadow-raised);

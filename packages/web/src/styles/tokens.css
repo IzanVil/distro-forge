@@ -1,8 +1,9 @@
 :root {
   color-scheme: light dark;
 
-  --font-sans: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Martian Mono Variable', ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
+  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    "Martian Mono Variable", ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
 
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
@@ -32,7 +33,13 @@
   --peacock: #7b4f9e;
   --temper-blue: #3c63b4;
   --steel: #8796aa;
-  --temper: linear-gradient(90deg, var(--straw), var(--bronze) 34%, var(--peacock) 66%, var(--temper-blue));
+  --temper: linear-gradient(
+    90deg,
+    var(--straw),
+    var(--bronze) 34%,
+    var(--peacock) 66%,
+    var(--temper-blue)
+  );
 
   --bg: light-dark(#e7eaee, #161b22);
   --surface: light-dark(#f7f8fa, #1d232c);
@@ -59,17 +66,18 @@
   --code-bg: light-dark(#eef1f4, #12161c);
   --code-ink: light-dark(#1f2630, #d5dbe4);
 
-  --shadow-raised: 0 1px 0 light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.03)) inset,
+  --shadow-raised:
+    0 1px 0 light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.03)) inset,
     0 1px 2px light-dark(rgb(22 27 34 / 0.08), rgb(0 0 0 / 0.4));
   --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 
   --topbar-height: 3.5rem;
 }
 
-:root[data-theme='light'] {
+:root[data-theme="light"] {
   color-scheme: light;
 }
 
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
   color-scheme: dark;
 }

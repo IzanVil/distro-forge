@@ -32,7 +32,11 @@ function PackageList({ target }: { target: Target }) {
       ) : (
         <ul className="chips" aria-label={t(`packages.${target}.list`)} aria-describedby={errorId}>
           {names.map((name, i) => (
-            <li key={name} className="chip" data-invalid={errors[`packages.${target}[${i}]`] !== undefined}>
+            <li
+              key={name}
+              className="chip"
+              data-invalid={errors[`packages.${target}[${i}]`] !== undefined}
+            >
               <span className="chip-name">{name}</span>
               <button
                 type="button"

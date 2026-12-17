@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, type ComponentType } from 'react';
+import { type ComponentType, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/Icon';
 import { PreviewPanel } from '../components/PreviewPanel';
-import { navigate, routeHref, stepOfPath, STEPS, type StepId } from '../route';
+import { navigate, routeHref, STEPS, type StepId, stepOfPath } from '../route';
 import { useBlueprint } from '../state';
 import { Appearance } from './Appearance';
 import { Base } from './Base';
@@ -47,8 +47,12 @@ export function Wizard({ step }: { step: StepId }) {
     <div className="wizard">
       <aside className="wizard-rail">
         <div className="nameplate">
-          <p className="nameplate-name">{blueprint.name.trim() === '' ? t('wizard.untitled') : blueprint.name}</p>
-          <p className="nameplate-meta">{t('wizard.base', { release: blueprint.base.release, arch: blueprint.base.arch })}</p>
+          <p className="nameplate-name">
+            {blueprint.name.trim() === '' ? t('wizard.untitled') : blueprint.name}
+          </p>
+          <p className="nameplate-meta">
+            {t('wizard.base', { release: blueprint.base.release, arch: blueprint.base.arch })}
+          </p>
         </div>
         <nav aria-label={t('wizard.steps')}>
           <ol className="steps">
@@ -78,7 +82,7 @@ export function Wizard({ step }: { step: StepId }) {
           </ol>
         </nav>
       </aside>
-      <main id="main" className="wizard-main">
+      <main id="main" tabIndex={-1} className="wizard-main">
         <header className="step-header">
           <h1 ref={heading} tabIndex={-1} className="step-title">
             {t(`steps.${step}.title`)}
@@ -101,7 +105,11 @@ export function Wizard({ step }: { step: StepId }) {
             </button>
           )}
           {next !== undefined && (
-            <button type="button" className="button button-primary step-next" onClick={() => go(next)}>
+            <button
+              type="button"
+              className="button button-primary step-next"
+              onClick={() => go(next)}
+            >
               {t('wizard.next', { step: t(`steps.${next}.nav`) })}
             </button>
           )}

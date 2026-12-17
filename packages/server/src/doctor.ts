@@ -25,8 +25,16 @@ const MIN_QEMU: [number, number] = [9, 1];
 type Family = 'fedora' | 'debian';
 
 const INSTALL = {
-  fedora: { podman: 'sudo dnf install podman', qemu: 'sudo dnf install qemu-system-x86', shellcheck: 'sudo dnf install ShellCheck' },
-  debian: { podman: 'sudo apt install podman', qemu: 'sudo apt install qemu-system-x86', shellcheck: 'sudo apt install shellcheck' },
+  fedora: {
+    podman: 'sudo dnf install podman',
+    qemu: 'sudo dnf install qemu-system-x86',
+    shellcheck: 'sudo dnf install ShellCheck',
+  },
+  debian: {
+    podman: 'sudo apt install podman',
+    qemu: 'sudo apt install qemu-system-x86',
+    shellcheck: 'sudo apt install shellcheck',
+  },
 } as const;
 
 interface Fix {
@@ -34,20 +42,33 @@ interface Fix {
   commands: string[];
 }
 
-const ROOTLESS = ['sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $USER', 'podman system migrate'];
+const ROOTLESS = [
+  'sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $USER',
+  'podman system migrate',
+];
 const KVM = 'sudo usermod -aG kvm $USER';
 const PRUNE = 'podman system prune';
 
-function fixes(family: Family, ubuntu: boolean, dataDir: string, needed: string): Record<DoctorCheck['id'], Fix> {
+function fixes(
+  family: Family,
+  ubuntu: boolean,
+  dataDir: string,
+  needed: string,
+): Record<DoctorCheck['id'], Fix> {
   const install = INSTALL[family];
-  const qemuRelease = ubuntu ? ' Ubuntu 24.04 only offers QEMU 8.2; Ubuntu 26.04 offers a recent enough one.' : '';
+  const qemuRelease = ubuntu
+    ? ' Ubuntu 24.04 only offers QEMU 8.2; Ubuntu 26.04 offers a recent enough one.'
+    : '';
   return {
     podman: { hint: `Install Podman: ${install.podman}`, commands: [install.podman] },
     'podman-rootless': {
       hint: `Run Distro Forge as your normal user, not as root, and give that user subordinate IDs: ${ROOTLESS.join(' && ')}`,
       commands: ROOTLESS,
     },
-    qemu: { hint: `Install QEMU 9.1 or newer, which the boot test needs: ${install.qemu}.${qemuRelease}`, commands: [install.qemu] },
+    qemu: {
+      hint: `Install QEMU 9.1 or newer, which the boot test needs: ${install.qemu}.${qemuRelease}`,
+      commands: [install.qemu],
+    },
     kvm: {
       hint: `Distro Forge needs KVM to boot-test each ISO in time. Enable virtualization (VT-x or AMD-V) in the firmware settings and allow your user to use /dev/kvm: ${KVM}, then log out and back in.`,
       commands: [KVM],
@@ -56,7 +77,10 @@ function fixes(family: Family, ubuntu: boolean, dataDir: string, needed: string)
       hint: `Free up space for ${dataDir}: at least ${needed} are needed for builds. Each finished build keeps its ISO: delete the builds you no longer need from the list of builds. ${PRUNE} removes unused containers and images.`,
       commands: [PRUNE],
     },
-    shellcheck: { hint: `Install ShellCheck: ${install.shellcheck}`, commands: [install.shellcheck] },
+    shellcheck: {
+      hint: `Install ShellCheck: ${install.shellcheck}`,
+      commands: [install.shellcheck],
+    },
   };
 }
 
@@ -70,7 +94,12 @@ function osIds(osRelease: string): string[] {
 }
 
 const defaultRun: DoctorRun = async (cmd, args) => {
-  const result = await execa(cmd, args, { reject: false, stdin: 'ignore', all: true, timeout: COMMAND_TIMEOUT_MS });
+  const result = await execa(cmd, args, {
+    reject: false,
+    stdin: 'ignore',
+    all: true,
+    timeout: COMMAND_TIMEOUT_MS,
+  });
   return { code: result.exitCode ?? 127, out: result.all ?? '' };
 };
 
@@ -84,7 +113,11 @@ function check(id: DoctorCheck['id'], ok: boolean, fix: Fix): DoctorCheck {
   return ok ? { id, ok } : { id, ok, hint: fix.hint, commands: fix.commands };
 }
 
-async function succeeds(run: DoctorRun, cmd: string, args: string[]): Promise<{ ok: boolean; out: string }> {
+async function succeeds(
+  run: DoctorRun,
+  cmd: string,
+  args: string[],
+): Promise<{ ok: boolean; out: string }> {
   try {
     const { code, out } = await run(cmd, args);
     return { ok: code === 0, out };
@@ -107,7 +140,10 @@ async function freeBytes(run: DoctorRun, dir: string): Promise<number | undefine
   return /^\d+$/.test(last) ? Number(last) : undefined;
 }
 
-export async function runDoctor(run: DoctorRun = defaultRun, opts: DoctorOptions = {}): Promise<DoctorCheck[]> {
+export async function runDoctor(
+  run: DoctorRun = defaultRun,
+  opts: DoctorOptions = {},
+): Promise<DoctorCheck[]> {
   const dataDir = opts.dataDir ?? resolveDataDir();
   const minFree = opts.minFreeBytes ?? DEFAULT_MIN_FREE_BYTES;
   const diskDir = existingAncestor(dataDir);
@@ -123,7 +159,12 @@ export async function runDoctor(run: DoctorRun = defaultRun, opts: DoctorOptions
   const needed = `${Math.round(minFree / GB)} GB`;
   const ids = os.ok ? osIds(os.out) : [];
   const ubuntu = ids.includes('ubuntu');
-  const fix = fixes(ubuntu || ids.includes('debian') ? 'debian' : 'fedora', ubuntu, dataDir, needed);
+  const fix = fixes(
+    ubuntu || ids.includes('debian') ? 'debian' : 'fedora',
+    ubuntu,
+    dataDir,
+    needed,
+  );
   return [
     check('podman', podman.ok, fix.podman),
     check('podman-rootless', rootless.ok && rootless.out.trim() === 'true', fix['podman-rootless']),

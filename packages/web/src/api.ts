@@ -18,7 +18,10 @@ export class ApiError extends Error {
 }
 
 export function serverUnreachable(error: unknown): boolean {
-  return error instanceof ApiError && (error.status === 0 || error.status === 502 || error.status === 504);
+  return (
+    error instanceof ApiError &&
+    (error.status === 0 || error.status === 502 || error.status === 504)
+  );
 }
 
 const RECONNECT_BASE_MS = 1000;
@@ -34,20 +37,42 @@ function parse(text: string): unknown {
 }
 
 function fieldErrors(data: unknown): FieldError[] {
-  if (typeof data !== 'object' || data === null || !('errors' in data) || !Array.isArray(data.errors)) return [];
+  if (
+    typeof data !== 'object' ||
+    data === null ||
+    !('errors' in data) ||
+    !Array.isArray(data.errors)
+  )
+    return [];
   return data.errors.filter(
-    (e): e is FieldError => typeof e === 'object' && e !== null && typeof e.path === 'string' && typeof e.message === 'string',
+    (e): e is FieldError =>
+      typeof e === 'object' &&
+      e !== null &&
+      typeof e.path === 'string' &&
+      typeof e.message === 'string',
   );
 }
 
 function errorMessage(data: unknown, response: Response): string {
-  if (typeof data === 'object' && data !== null && 'error' in data && typeof data.error === 'string') return data.error;
+  if (
+    typeof data === 'object' &&
+    data !== null &&
+    'error' in data &&
+    typeof data.error === 'string'
+  )
+    return data.error;
   return `${response.status} ${response.statusText}`.trim();
 }
 
-async function request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+async function request<T>(
+  method: 'GET' | 'POST' | 'DELETE',
+  path: string,
+  body?: unknown,
+): Promise<T> {
   const init: RequestInit =
-    body === undefined ? { method } : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+    body === undefined
+      ? { method }
+      : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
   let response: Response;
   try {
     response = await fetch(path, init);
@@ -55,7 +80,8 @@ async function request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?
     throw new ApiError(error instanceof Error ? error.message : String(error), 0);
   }
   const data = parse(await response.text());
-  if (!response.ok) throw new ApiError(errorMessage(data, response), response.status, fieldErrors(data));
+  if (!response.ok)
+    throw new ApiError(errorMessage(data, response), response.status, fieldErrors(data));
   return data as T;
 }
 
@@ -74,7 +100,11 @@ function eventsUrl(id: string): string {
   return `${scheme}://${window.location.host}${buildPath(id)}/events`;
 }
 
-function subscribe(id: string, onEvent: (event: JobEvent) => void, onStatus?: (status: ConnectionStatus) => void): () => void {
+function subscribe(
+  id: string,
+  onEvent: (event: JobEvent) => void,
+  onStatus?: (status: ConnectionStatus) => void,
+): () => void {
   let socket: WebSocket | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let attempt = 0;
@@ -89,7 +119,8 @@ function subscribe(id: string, onEvent: (event: JobEvent) => void, onStatus?: (s
     };
     ws.onmessage = (message: MessageEvent) => {
       const event = parse(String(message.data));
-      if (typeof event === 'object' && event !== null && 'type' in event) onEvent(event as JobEvent);
+      if (typeof event === 'object' && event !== null && 'type' in event)
+        onEvent(event as JobEvent);
     };
     ws.onclose = () => {
       if (stopped || socket !== ws) return;
@@ -118,9 +149,13 @@ export const api = {
       throw error;
     }
   },
-  preview: (bp: Blueprint): Promise<Record<string, string>> => request('POST', '/api/blueprint/preview', bp),
+  preview: (bp: Blueprint): Promise<Record<string, string>> =>
+    request('POST', '/api/blueprint/preview', bp),
   searchPackages: (q: string, release: string, nonFreeFirmware: boolean): Promise<PackageInfo[]> =>
-    request('GET', `/api/packages?q=${encodeURIComponent(q)}&release=${encodeURIComponent(release)}${nonFreeFirmware ? '&nonFreeFirmware=true' : ''}`),
+    request(
+      'GET',
+      `/api/packages?q=${encodeURIComponent(q)}&release=${encodeURIComponent(release)}${nonFreeFirmware ? '&nonFreeFirmware=true' : ''}`,
+    ),
   createBuild: (bp: Blueprint): Promise<Job> => request('POST', '/api/builds', bp),
   getBuild: (id: string): Promise<Job> => request('GET', buildPath(id)),
   listBuilds: (): Promise<Job[]> => request('GET', '/api/builds'),

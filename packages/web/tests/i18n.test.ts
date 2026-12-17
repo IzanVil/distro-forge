@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fireEvent, render, screen, within } from '@testing-library/react';
 import { FIELD_ERROR_MESSAGES } from '@distro-forge/core';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App';
@@ -29,7 +29,8 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const placeholders = (text: string): string[] => [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1] ?? '').sort();
+const placeholders = (text: string): string[] =>
+  [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1] ?? '').sort();
 
 const enTexts = new Map(leaves(en));
 const esTexts = new Map(leaves(es));
@@ -51,12 +52,15 @@ describe('locale files', () => {
   });
 
   it('every text uses the same placeholders in both languages', () => {
-    for (const [key, text] of enTexts) expect(placeholders(esTexts.get(key) ?? ''), key).toEqual(placeholders(text));
+    for (const [key, text] of enTexts)
+      expect(placeholders(esTexts.get(key) ?? ''), key).toEqual(placeholders(text));
   });
 
   it('every literal key used in the source exists in the locale files', () => {
     const used = sourceFiles(SRC).flatMap((file) =>
-      [...readFileSync(file, 'utf8').matchAll(/\bt\(\s*'([^'$`]+)'/g)].map((m) => [file, m[1] ?? ''] as const),
+      [...readFileSync(file, 'utf8').matchAll(/\bt\(\s*'([^'$`]+)'/g)].map(
+        (m) => [file, m[1] ?? ''] as const,
+      ),
     );
     expect(used.length).toBeGreaterThan(0);
     for (const [file, key] of used) expect(enTexts.has(key), `${key} in ${file}`).toBe(true);
@@ -65,8 +69,12 @@ describe('locale files', () => {
   it('components contain no hard-coded user-facing text', () => {
     for (const file of sourceFiles(SRC).filter((f) => f.endsWith('.tsx'))) {
       const source = readFileSync(file, 'utf8');
-      const textNodes = [...source.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)<\//g)].map((m) => m[1]?.trim());
-      const attributes = [...source.matchAll(/\b(aria-label|placeholder|title|alt)="([^"]*[A-Za-z][^"]*)"/g)].map((m) => m[0]);
+      const textNodes = [...source.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)<\//g)].map((m) =>
+        m[1]?.trim(),
+      );
+      const attributes = [
+        ...source.matchAll(/\b(aria-label|placeholder|title|alt)="([^"]*[A-Za-z][^"]*)"/g),
+      ].map((m) => m[0]);
       expect([...textNodes, ...attributes], file).toEqual([]);
     }
   });

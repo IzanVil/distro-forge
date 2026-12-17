@@ -1,7 +1,24 @@
-import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, serverUnreachable, type DoctorCheck } from './api';
+import {
+  createContext,
+  createElement,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { api, type DoctorCheck, serverUnreachable } from './api';
 
-export const CHECK_IDS = ['podman', 'podman-rootless', 'qemu', 'kvm', 'disk', 'shellcheck'] as const satisfies readonly DoctorCheck['id'][];
+export const CHECK_IDS = [
+  'podman',
+  'podman-rootless',
+  'qemu',
+  'kvm',
+  'disk',
+  'shellcheck',
+] as const satisfies readonly DoctorCheck['id'][];
 
 export function isKnownCheck(id: string): id is DoctorCheck['id'] {
   return (CHECK_IDS as readonly string[]).includes(id);
@@ -44,7 +61,13 @@ export function DoctorProvider({ children }: { children?: ReactNode }) {
   useEffect(refresh, [refresh]);
 
   const value = useMemo<DoctorState>(
-    () => ({ status, checks, offline, ok: status === 'ready' && checks.every((c) => c.ok), refresh }),
+    () => ({
+      status,
+      checks,
+      offline,
+      ok: status === 'ready' && checks.every((c) => c.ok),
+      refresh,
+    }),
     [status, checks, offline, refresh],
   );
   return createElement(DoctorContext.Provider, { value }, children);

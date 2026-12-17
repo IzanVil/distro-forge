@@ -1,6 +1,6 @@
 import type { Blueprint } from './blueprint.js';
 import { shellQuote } from './shell.js';
-import { HOOKS_DIR, LIB_DIR, SYSTEMD_DIR, include, type ConfigTree } from './tree.js';
+import { type ConfigTree, HOOKS_DIR, include, LIB_DIR, SYSTEMD_DIR } from './tree.js';
 
 const SCRIPTS_DIR = `${LIB_DIR}/first-boot.d`;
 const RUNNER = `${LIB_DIR}/first-boot`;
@@ -8,7 +8,14 @@ const DONE_FLAG = '/var/lib/distro-forge/first-boot.done';
 const WAIT = `${LIB_DIR}/wait-for-network`;
 const WAIT_SECONDS = 120;
 const CHECK_HOOK = `${HOOKS_DIR}/9910-check-first-boot.chroot`;
-const SERVICE_PATH = ['/usr/local/sbin', '/usr/local/bin', '/usr/sbin', '/usr/bin', '/sbin', '/bin'];
+const SERVICE_PATH = [
+  '/usr/local/sbin',
+  '/usr/local/bin',
+  '/usr/sbin',
+  '/usr/bin',
+  '/sbin',
+  '/bin',
+];
 
 type Interpreter = { path: string } | { command: string };
 
@@ -75,7 +82,11 @@ const UNIT = [
 ].join('\n');
 
 function interpreterOf(script: string): Interpreter | undefined {
-  const [program, ...rest] = (script.split('\n', 1)[0] ?? '').slice(2).trim().split(/\s+/).filter((word) => word !== '');
+  const [program, ...rest] = (script.split('\n', 1)[0] ?? '')
+    .slice(2)
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word !== '');
   if (program === undefined || program === '/bin/sh') return undefined;
   if (program.split('/').at(-1) !== 'env') return { path: program };
   const command = rest.find((word) => !word.startsWith('-') && !word.includes('='));

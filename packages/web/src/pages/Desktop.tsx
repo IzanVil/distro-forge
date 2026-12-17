@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { ChoiceCards } from '../components/ChoiceCards';
-import { DISPLAY_MANAGERS, ENVIRONMENTS, desktopPatch, type Environment } from '../desktops';
+import { DISPLAY_MANAGERS, desktopPatch, ENVIRONMENTS, type Environment } from '../desktops';
 import { useBlueprint } from '../state';
 
 function Sketch({ environment }: { environment: Environment }) {

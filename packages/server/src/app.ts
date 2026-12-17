@@ -2,20 +2,20 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import {
+  type Blueprint,
   DEFAULT_RELEASE,
+  type FieldError,
   fieldError,
   generateTree,
+  type ParseResult,
   parseBlueprint,
   RELEASE_PATTERN,
-  type Blueprint,
-  type FieldError,
-  type ParseResult,
 } from '@distro-forge/core';
 import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import type { runDoctor } from './doctor.js';
-import { searchIndexes, type PackageIndex, type PackageIndexes } from './package-index.js';
+import { type PackageIndex, type PackageIndexes, searchIndexes } from './package-index.js';
 import type { JobEvent, JobRunner } from './runner.js';
 import type { validateScripts } from './scripts-check.js';
 import type { Job, JobState, JobStore } from './store.js';
@@ -78,9 +78,16 @@ function providerList(providers: string[]): string {
   return providers.length > MAX_PROVIDERS_SHOWN ? `${shown}, …` : shown;
 }
 
-function archiveIndexes(indexes: PackageIndexes, release: string, nonFreeFirmware: boolean): { main: PackageIndex; all: PackageIndex[] } {
+function archiveIndexes(
+  indexes: PackageIndexes,
+  release: string,
+  nonFreeFirmware: boolean,
+): { main: PackageIndex; all: PackageIndex[] } {
   const main = indexes.forRelease(release);
-  return { main, all: nonFreeFirmware ? [main, indexes.forRelease(release, 'non-free-firmware')] : [main] };
+  return {
+    main,
+    all: nonFreeFirmware ? [main, indexes.forRelease(release, 'non-free-firmware')] : [main],
+  };
 }
 
 async function refreshAll(indexes: PackageIndex[]): Promise<void> {
@@ -94,15 +101,29 @@ async function refreshAll(indexes: PackageIndex[]): Promise<void> {
 async function packageErrors(indexes: PackageIndexes, bp: Blueprint): Promise<FieldError[]> {
   const { add, remove } = bp.packages;
   if (add.length + remove.length === 0) return [];
-  const { main: index, all: areas } = archiveIndexes(indexes, bp.base.release, bp.base.nonFreeFirmware);
+  const { main: index, all: areas } = archiveIndexes(
+    indexes,
+    bp.base.release,
+    bp.base.nonFreeFirmware,
+  );
   await refreshAll(areas);
-  const unknown = new Set(areas.reduce((names, area) => area.unknownPackages(names), [...add, ...remove]));
+  const unknown = new Set(
+    areas.reduce((names, area) => area.unknownPackages(names), [...add, ...remove]),
+  );
   const areaNames = areas.map((area) => area.component).join(', ');
-  const errorsFor = (names: string[], field: 'add' | 'remove', minProviders: number): FieldError[] =>
+  const errorsFor = (
+    names: string[],
+    field: 'add' | 'remove',
+    minProviders: number,
+  ): FieldError[] =>
     names.flatMap((name, i) => {
       const path = `packages.${field}[${i}]`;
-      if (unknown.has(name)) return [fieldError(path, 'packageUnknown', { name, release: bp.base.release, areas: areaNames })];
-      if (field === 'remove' && index.isEssential(name)) return [fieldError(path, 'packageEssential', { name })];
+      if (unknown.has(name))
+        return [
+          fieldError(path, 'packageUnknown', { name, release: bp.base.release, areas: areaNames }),
+        ];
+      if (field === 'remove' && index.isEssential(name))
+        return [fieldError(path, 'packageEssential', { name })];
       const providers = index.providersOf(name);
       if (providers === undefined || providers.length < minProviders) return [];
       return [fieldError(path, 'packageVirtual', { name, providers: providerList(providers) })];
@@ -121,13 +142,17 @@ async function scriptErrors(deps: AppDeps, bp: Blueprint): Promise<FieldError[]>
 async function validate(deps: AppDeps, input: unknown): Promise<ParseResult> {
   const parsed = parseBlueprint(input);
   if (!parsed.ok) return parsed;
-  const errors = [...(await packageErrors(deps.indexes, parsed.value)), ...(await scriptErrors(deps, parsed.value))];
+  const errors = [
+    ...(await packageErrors(deps.indexes, parsed.value)),
+    ...(await scriptErrors(deps, parsed.value)),
+  ];
   return errors.length === 0 ? parsed : { ok: false, errors };
 }
 
 function snapshot(job: Job): JobEvent[] {
   const state: JobEvent = { type: 'state', state: job.state };
-  if (job.state === 'done' && job.isoPath !== undefined) return [{ type: 'done', isoPath: job.isoPath }, state];
+  if (job.state === 'done' && job.isoPath !== undefined)
+    return [{ type: 'done', isoPath: job.isoPath }, state];
   if (job.state === 'failed' && job.error !== undefined) {
     const { phase, tail, reason } = job.error;
     return [{ type: 'error', phase, tail, ...(reason === undefined ? {} : { reason }) }, state];
@@ -148,7 +173,9 @@ async function streamEvents(deps: AppDeps, id: string, socket: WebSocket): Promi
   socket.on('close', unsubscribe);
   try {
     const history = await deps.store.readLog(id);
-    history.forEach((line, i) => send({ type: 'log', line, seq: i + 1 }));
+    history.forEach((line, i) => {
+      send({ type: 'log', line, seq: i + 1 });
+    });
     const beforeSnapshot = buffered.length;
     const job = await deps.store.get(id);
     if (job !== undefined) snapshot(job).forEach(send);
@@ -166,12 +193,18 @@ export function createApp(deps: AppDeps): FastifyInstance {
   const app = Fastify({ logger: false, bodyLimit: BODY_LIMIT_BYTES });
 
   app.addHook('onRequest', async (request, reply) => {
-    if (!localAccess(request)) return reply.code(403).send({ error: 'Distro Forge only answers requests from this computer' });
+    if (!localAccess(request))
+      return reply
+        .code(403)
+        .send({ error: 'Distro Forge only answers requests from this computer' });
   });
 
   app.setErrorHandler(async (error, _request, reply) => {
     if (error instanceof Unavailable) return reply.code(503).send({ error: error.message });
-    const status = typeof (error as { statusCode?: unknown }).statusCode === 'number' ? (error as { statusCode: number }).statusCode : 500;
+    const status =
+      typeof (error as { statusCode?: unknown }).statusCode === 'number'
+        ? (error as { statusCode: number }).statusCode
+        : 500;
     return reply.code(status >= 400 ? status : 500).send({ error: message(error) });
   });
 
@@ -185,17 +218,30 @@ export function createApp(deps: AppDeps): FastifyInstance {
 
     api.post('/api/blueprint/preview', async (request, reply) => {
       const result = parseBlueprint(request.body);
-      return result.ok ? Object.fromEntries(generateTree(result.value)) : reply.code(400).send({ errors: result.errors });
+      return result.ok
+        ? Object.fromEntries(generateTree(result.value))
+        : reply.code(400).send({ errors: result.errors });
     });
 
-    api.get<{ Querystring: { q?: string; limit?: string; release?: string; nonFreeFirmware?: string } }>('/api/packages', async (request, reply) => {
+    api.get<{
+      Querystring: { q?: string; limit?: string; release?: string; nonFreeFirmware?: string };
+    }>('/api/packages', async (request, reply) => {
       const q = request.query.q ?? '';
       const release = request.query.release ?? DEFAULT_RELEASE;
-      if (!RELEASE_PATTERN.test(release)) return reply.code(400).send({ error: 'release must be a Debian release name such as "trixie"' });
+      if (!RELEASE_PATTERN.test(release))
+        return reply
+          .code(400)
+          .send({ error: 'release must be a Debian release name such as "trixie"' });
       if (q.trim() === '') return [];
       const requested = Number.parseInt(request.query.limit ?? '', 10);
-      const limit = Number.isNaN(requested) ? DEFAULT_SEARCH_LIMIT : Math.min(Math.max(requested, 1), MAX_SEARCH_LIMIT);
-      const { all: areas } = archiveIndexes(deps.indexes, release, request.query.nonFreeFirmware === 'true');
+      const limit = Number.isNaN(requested)
+        ? DEFAULT_SEARCH_LIMIT
+        : Math.min(Math.max(requested, 1), MAX_SEARCH_LIMIT);
+      const { all: areas } = archiveIndexes(
+        deps.indexes,
+        release,
+        request.query.nonFreeFirmware === 'true',
+      );
       await refreshAll(areas);
       return searchIndexes(areas, q, limit);
     });
@@ -218,7 +264,8 @@ export function createApp(deps: AppDeps): FastifyInstance {
     api.post<IdParams>('/api/builds/:id/cancel', async (request, reply) => {
       const job = await deps.store.get(request.params.id);
       if (job === undefined) return reply.code(404).send(NOT_FOUND);
-      if (FINISHED.has(job.state)) return reply.code(409).send({ error: `The build is already ${job.state}` });
+      if (FINISHED.has(job.state))
+        return reply.code(409).send({ error: `The build is already ${job.state}` });
       deps.runner.cancel(job.id);
       return reply.code(202).send(job);
     });
@@ -226,7 +273,10 @@ export function createApp(deps: AppDeps): FastifyInstance {
     api.delete<IdParams>('/api/builds/:id', async (request, reply) => {
       const job = await deps.store.get(request.params.id);
       if (job === undefined) return reply.code(404).send(NOT_FOUND);
-      if (!FINISHED.has(job.state)) return reply.code(409).send({ error: `The build is ${job.state}; cancel it before deleting it` });
+      if (!FINISHED.has(job.state))
+        return reply
+          .code(409)
+          .send({ error: `The build is ${job.state}; cancel it before deleting it` });
       try {
         await deps.store.remove(job.id);
       } catch (error) {
@@ -239,7 +289,9 @@ export function createApp(deps: AppDeps): FastifyInstance {
       const job = await deps.store.get(request.params.id);
       if (job === undefined) return reply.code(404).send(NOT_FOUND);
       if (job.state !== 'done' || job.isoPath === undefined) {
-        return reply.code(409).send({ error: `The build is ${job.state}; the ISO is only available when it is done` });
+        return reply
+          .code(409)
+          .send({ error: `The build is ${job.state}; the ISO is only available when it is done` });
       }
       let size: number;
       try {
@@ -265,7 +317,10 @@ export function createApp(deps: AppDeps): FastifyInstance {
       } catch {
         return reply.code(404).send({ error: `The boot test left no ${request.params.file}` });
       }
-      return reply.header('content-type', type).header('content-length', size).send(createReadStream(path));
+      return reply
+        .header('content-type', type)
+        .header('content-length', size)
+        .send(createReadStream(path));
     });
 
     api.get('/api/doctor', async () => deps.doctor(undefined, { dataDir: deps.store.dataDir }));
@@ -275,7 +330,8 @@ export function createApp(deps: AppDeps): FastifyInstance {
       {
         websocket: true,
         preValidation: async (request, reply) => {
-          if ((await deps.store.get(request.params.id)) === undefined) return reply.code(404).send(NOT_FOUND);
+          if ((await deps.store.get(request.params.id)) === undefined)
+            return reply.code(404).send(NOT_FOUND);
         },
       },
       (socket, request) => {

@@ -1,6 +1,6 @@
 import type { Blueprint } from './blueprint.js';
 import { shellQuote, shellScript } from './shell.js';
-import { HOOKS_DIR, LIB_DIR, include, lines, sortedUnique, type ConfigTree } from './tree.js';
+import { type ConfigTree, HOOKS_DIR, include, LIB_DIR, lines, sortedUnique } from './tree.js';
 
 type Appearance = Blueprint['appearance'];
 
@@ -112,7 +112,9 @@ function addKde(tree: ConfigTree, appearance: Appearance): void {
       '',
     ].join('\n'),
   );
-  addAppearanceAutostart(tree, [`plasma-apply-colorscheme ${shellQuote(kdeColorScheme(appearance.theme))}`]);
+  addAppearanceAutostart(tree, [
+    `plasma-apply-colorscheme ${shellQuote(kdeColorScheme(appearance.theme))}`,
+  ]);
 }
 
 function addXfce(tree: ConfigTree, appearance: Appearance): void {
@@ -167,8 +169,13 @@ export function addAppearance(tree: ConfigTree, bp: Blueprint): void {
   if (environment === 'none') return;
   tree.set(include(WALLPAPER), wallpaperSvg(bp.appearance.wallpaperColor));
   const { theme, icons, font } = bp.appearance;
-  const packages = [appearancePackage('theme', theme), appearancePackage('icons', icons), appearancePackage('font', font)].filter((name) => name !== undefined);
-  if (packages.length > 0) tree.set('config/package-lists/appearance.list.chroot', lines(sortedUnique(packages)));
+  const packages = [
+    appearancePackage('theme', theme),
+    appearancePackage('icons', icons),
+    appearancePackage('font', font),
+  ].filter((name) => name !== undefined);
+  if (packages.length > 0)
+    tree.set('config/package-lists/appearance.list.chroot', lines(sortedUnique(packages)));
   if (environment === 'kde') addKde(tree, bp.appearance);
   if (environment === 'xfce') addXfce(tree, bp.appearance);
   if (environment === 'gnome') addGnome(tree, bp.appearance);

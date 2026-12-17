@@ -1,5 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -16,7 +23,13 @@ export type RunOptions = {
   allowFailure?: boolean;
 };
 
-export type ScriptRun = { calls: FakeCall[]; dir: string; status: number; stdout: string; stderr: string };
+export type ScriptRun = {
+  calls: FakeCall[];
+  dir: string;
+  status: number;
+  stdout: string;
+  stderr: string;
+};
 
 const FIELD = '\u001f';
 const RECORD = '\u001e';
@@ -39,7 +52,11 @@ function installFake(bin: string, command: FakeCommand): void {
   chmodSync(fake, 0o755);
 }
 
-export function runWithFakeCommands(script: string, commands: FakeCommand[], options: RunOptions = {}): ScriptRun {
+export function runWithFakeCommands(
+  script: string,
+  commands: FakeCommand[],
+  options: RunOptions = {},
+): ScriptRun {
   const dir = mkdtempSync(join(tmpdir(), 'distro-forge-core-'));
   const bin = join(dir, '.fake-bin');
   const log = join(dir, '.calls.log');
@@ -55,7 +72,12 @@ export function runWithFakeCommands(script: string, commands: FakeCommand[], opt
   writeFileSync(scriptPath, script);
   const result = spawnSync('sh', [scriptPath, ...(options.args ?? [])], {
     cwd: dir,
-    env: { ...process.env, ...options.env, PATH: `${bin}:${process.env.PATH ?? ''}`, FAKE_LOG: log },
+    env: {
+      ...process.env,
+      ...options.env,
+      PATH: `${bin}:${process.env.PATH ?? ''}`,
+      FAKE_LOG: log,
+    },
     encoding: 'utf8',
   });
   const status = result.status ?? -1;

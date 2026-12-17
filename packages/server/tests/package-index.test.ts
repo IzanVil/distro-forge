@@ -1,8 +1,15 @@
-import { existsSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
 import { DEFAULT_MIRROR } from '@distro-forge/core';
+import { describe, expect, it } from 'vitest';
 import { PackageIndex, PackageIndexes, type PackageIndexOptions } from '../src/package-index.js';
 import { tempDir } from './helpers.js';
 
@@ -25,7 +32,11 @@ function fakeFetch(...replies: Reply[]) {
   return { impl, calls };
 }
 
-function makeIndex(cacheDir: string, fetchImpl: typeof fetch, extra: Partial<PackageIndexOptions> = {}): PackageIndex {
+function makeIndex(
+  cacheDir: string,
+  fetchImpl: typeof fetch,
+  extra: Partial<PackageIndexOptions> = {},
+): PackageIndex {
   return new PackageIndex({ cacheDir, mirror: MIRROR, release: 'trixie', fetchImpl, ...extra });
 }
 
@@ -66,7 +77,11 @@ describe('PackageIndex parsing', () => {
 
   it('does not mix other multi-line fields into the description', async () => {
     const index = await loaded();
-    expect(index.search('vim')[0]).toEqual({ name: 'vim', description: 'Vi IMproved - enhanced vi editor', sizeKb: 3930 });
+    expect(index.search('vim')[0]).toEqual({
+      name: 'vim',
+      description: 'Vi IMproved - enhanced vi editor',
+      sizeKb: 3930,
+    });
     expect(index.search('role::program')).toEqual([]);
   });
 
@@ -76,9 +91,12 @@ describe('PackageIndex parsing', () => {
   });
 
   it('accepts CRLF line endings', async () => {
-    const text = 'Package: crlf-pkg\r\nInstalled-Size: 12\r\nDescription: windows endings\r\n\r\nPackage: other\r\nDescription: second\r\n';
+    const text =
+      'Package: crlf-pkg\r\nInstalled-Size: 12\r\nDescription: windows endings\r\n\r\nPackage: other\r\nDescription: second\r\n';
     const index = await loaded(fakeFetch(gzipSync(text)).impl);
-    expect(index.search('crlf-pkg')).toEqual([{ name: 'crlf-pkg', description: 'windows endings', sizeKb: 12 }]);
+    expect(index.search('crlf-pkg')).toEqual([
+      { name: 'crlf-pkg', description: 'windows endings', sizeKb: 12 },
+    ]);
     expect(index.unknownPackages(['crlf-pkg', 'other'])).toEqual([]);
   });
 });
@@ -86,12 +104,20 @@ describe('PackageIndex parsing', () => {
 describe('PackageIndex.search', () => {
   it('ranks the exact name, then name prefixes, then other name matches, then description matches', async () => {
     const index = await loaded();
-    expect(index.search('vim').map((pkg) => pkg.name)).toEqual(['vim', 'vim-common', 'vim-tiny', 'neovim', 'kakoune']);
+    expect(index.search('vim').map((pkg) => pkg.name)).toEqual([
+      'vim',
+      'vim-common',
+      'vim-tiny',
+      'neovim',
+      'kakoune',
+    ]);
   });
 
   it('ignores case and surrounding spaces', async () => {
     const index = await loaded();
-    expect(index.search('  VIM ').map((pkg) => pkg.name)).toEqual(index.search('vim').map((pkg) => pkg.name));
+    expect(index.search('  VIM ').map((pkg) => pkg.name)).toEqual(
+      index.search('vim').map((pkg) => pkg.name),
+    );
   });
 
   it('matches every word of a multi-word query against the name and the description', async () => {
@@ -107,7 +133,10 @@ describe('PackageIndex.search', () => {
   });
 
   it('returns at most limit results, 50 by default', async () => {
-    const text = Array.from({ length: 60 }, (_, i) => `Package: pkg-${String(i).padStart(2, '0')}\nDescription: number ${i}\n`).join('\n');
+    const text = Array.from(
+      { length: 60 },
+      (_, i) => `Package: pkg-${String(i).padStart(2, '0')}\nDescription: number ${i}\n`,
+    ).join('\n');
     const index = await loaded(fakeFetch(gzipSync(text)).impl);
     expect(index.search('pkg')).toHaveLength(50);
     expect(index.search('pkg', 3).map((pkg) => pkg.name)).toEqual(['pkg-00', 'pkg-01', 'pkg-02']);
@@ -122,12 +151,18 @@ describe('PackageIndex.unknownPackages', () => {
 
   it('keeps the order of the names it is given', async () => {
     const index = await loaded();
-    expect(index.unknownPackages(['zzz', 'nano', 'aaa', 'hello', 'mmm'])).toEqual(['zzz', 'aaa', 'mmm']);
+    expect(index.unknownPackages(['zzz', 'nano', 'aaa', 'hello', 'mmm'])).toEqual([
+      'zzz',
+      'aaa',
+      'mmm',
+    ]);
   });
 
   it('treats names provided by another package as known', async () => {
     const index = await loaded();
-    expect(index.unknownPackages(['editor', 'mail-transport-agent', 'default-mta', 'libfoo-abi'])).toEqual([]);
+    expect(
+      index.unknownPackages(['editor', 'mail-transport-agent', 'default-mta', 'libfoo-abi']),
+    ).toEqual([]);
   });
 
   it('lists the packages behind a name that only exists as a Provides', async () => {
@@ -139,15 +174,22 @@ describe('PackageIndex.unknownPackages', () => {
   });
 
   it('treats a name that is a real package as a package even when others provide it', async () => {
-    const content = 'Package: mawk\nProvides: awk\n\nPackage: awk\n\nPackage: gawk\nProvides: awk\n';
+    const content =
+      'Package: mawk\nProvides: awk\n\nPackage: awk\n\nPackage: gawk\nProvides: awk\n';
     const index = await loaded(fakeFetch(gzipSync(content)).impl);
     expect(index.providersOf('awk')).toBeUndefined();
   });
 
   it('knows the packages apt will not remove because Debian needs them', async () => {
-    const content = 'Package: bash\nEssential: yes\n\nPackage: login\nProtected: yes\n\nPackage: vim\nEssential: no\n';
+    const content =
+      'Package: bash\nEssential: yes\n\nPackage: login\nProtected: yes\n\nPackage: vim\nEssential: no\n';
     const index = await loaded(fakeFetch(gzipSync(content)).impl);
-    expect(['bash', 'login', 'vim', 'vimm'].map((name) => index.isEssential(name))).toEqual([true, true, false, false]);
+    expect(['bash', 'login', 'vim', 'vimm'].map((name) => index.isEssential(name))).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 
   it('refuses to answer before the index has been loaded', () => {
@@ -274,7 +316,9 @@ describe('PackageIndex.refresh', () => {
       const [file] = cacheFiles(cacheDir);
       writeFileSync(join(cacheDir, file ?? ''), FIXTURE.subarray(0, 100));
       age(cacheDir, ageMs);
-      await expect(makeIndex(cacheDir, fakeFetch(networkDown()).impl).refresh()).rejects.toThrow(INDEX_URL);
+      await expect(makeIndex(cacheDir, fakeFetch(networkDown()).impl).refresh()).rejects.toThrow(
+        INDEX_URL,
+      );
     }
   });
 
@@ -306,7 +350,9 @@ describe('PackageIndex.refresh', () => {
     const fetch = fakeFetch(gzipSync('Package: only-in-sid\nDescription: x\n'));
     const sid = makeIndex(cacheDir, fetch.impl, { release: 'sid' });
     await sid.refresh();
-    expect(fetch.calls.map((call) => call.url)).toEqual([`${MIRROR}/dists/sid/main/binary-amd64/Packages.gz`]);
+    expect(fetch.calls.map((call) => call.url)).toEqual([
+      `${MIRROR}/dists/sid/main/binary-amd64/Packages.gz`,
+    ]);
     expect(sid.unknownPackages(['only-in-sid', 'vim'])).toEqual(['vim']);
     expect(cacheFiles(cacheDir)).toHaveLength(2);
   });
@@ -325,26 +371,42 @@ describe('PackageIndexes', () => {
     expect(trixie.release).toBe('trixie');
     await forky.refresh();
     await trixie.refresh();
-    expect(fetched.calls.map((call) => call.url)).toEqual([`${MIRROR}/dists/forky/main/binary-amd64/Packages.gz`, INDEX_URL]);
-    expect(cacheFiles(cacheDir).sort()).toEqual(['Packages-forky-amd64.gz', 'Packages-trixie-amd64.gz']);
+    expect(fetched.calls.map((call) => call.url)).toEqual([
+      `${MIRROR}/dists/forky/main/binary-amd64/Packages.gz`,
+      INDEX_URL,
+    ]);
+    expect(cacheFiles(cacheDir).sort()).toEqual([
+      'Packages-forky-amd64.gz',
+      'Packages-trixie-amd64.gz',
+    ]);
   });
 
   it('keeps the non-free-firmware index of a release apart from its main index', async () => {
     const cacheDir = tempDir();
-    const fetched = fakeFetch(gzipSync('Package: firmware-iwlwifi\nDescription: Binary firmware for Intel Wireless cards\n'));
+    const fetched = fakeFetch(
+      gzipSync(
+        'Package: firmware-iwlwifi\nDescription: Binary firmware for Intel Wireless cards\n',
+      ),
+    );
     const indexes = new PackageIndexes({ cacheDir, mirror: MIRROR, fetchImpl: fetched.impl });
     const firmware = indexes.forRelease('trixie', 'non-free-firmware');
     expect(indexes.forRelease('trixie', 'non-free-firmware')).toBe(firmware);
     expect(indexes.forRelease('trixie')).not.toBe(firmware);
     await firmware.refresh();
-    expect(fetched.calls.map((call) => call.url)).toEqual([`${MIRROR}/dists/trixie/non-free-firmware/binary-amd64/Packages.gz`]);
+    expect(fetched.calls.map((call) => call.url)).toEqual([
+      `${MIRROR}/dists/trixie/non-free-firmware/binary-amd64/Packages.gz`,
+    ]);
     expect(cacheFiles(cacheDir)).toEqual(['Packages-trixie-non-free-firmware-amd64.gz']);
     expect(firmware.unknownPackages(['firmware-iwlwifi', 'vim'])).toEqual(['vim']);
   });
 
   it('downloads from the official Debian mirror unless told otherwise', async () => {
     const fetched = fakeFetch(FIXTURE);
-    await new PackageIndexes({ cacheDir: tempDir(), fetchImpl: fetched.impl }).forRelease('bookworm').refresh();
-    expect(fetched.calls.map((call) => call.url)).toEqual([`${DEFAULT_MIRROR}/dists/bookworm/main/binary-amd64/Packages.gz`]);
+    await new PackageIndexes({ cacheDir: tempDir(), fetchImpl: fetched.impl })
+      .forRelease('bookworm')
+      .refresh();
+    expect(fetched.calls.map((call) => call.url)).toEqual([
+      `${DEFAULT_MIRROR}/dists/bookworm/main/binary-amd64/Packages.gz`,
+    ]);
   });
 });

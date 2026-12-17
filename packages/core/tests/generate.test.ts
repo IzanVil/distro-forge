@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { defaultBlueprint, generateTree, isExecutablePath, type Blueprint } from '../src/index.js';
+import { type Blueprint, defaultBlueprint, generateTree, isExecutablePath } from '../src/index.js';
 import { expectGolden } from './helpers/golden.js';
-import { packageListLines } from './helpers/tree.js';
 import { optionValue, runWithFakeCommands } from './helpers/shell.js';
+import { packageListLines } from './helpers/tree.js';
 
 const AUTO_CONFIG = 'auto/config';
 const PACKAGE_LIST = 'config/package-lists/forge.list.chroot';
@@ -51,7 +51,9 @@ describe('generateTree base tree', () => {
   });
 
   it('writes added packages sorted and without duplicates', () => {
-    const bp = blueprint((b) => { b.packages.add = ['vim', 'curl', 'htop', 'vim', 'curl']; });
+    const bp = blueprint((b) => {
+      b.packages.add = ['vim', 'curl', 'htop', 'vim', 'curl'];
+    });
     expect(file(bp, PACKAGE_LIST)).toBe('curl\nhtop\nvim\n');
   });
 
@@ -60,19 +62,33 @@ describe('generateTree base tree', () => {
   });
 
   it('purges removed packages from a chroot hook', () => {
-    const bp = blueprint((b) => { b.packages.remove = ['nano', 'vim-tiny', 'nano']; });
+    const bp = blueprint((b) => {
+      b.packages.remove = ['nano', 'vim-tiny', 'nano'];
+    });
     const run = runWithFakeCommands(file(bp, REMOVE_HOOK), ['apt-get']);
     expect(run.calls).toEqual([{ command: 'apt-get', args: ['purge', '-y', 'nano', 'vim-tiny'] }]);
   });
 
   it('stops the build when an installed package already created the live user, since live-config would then create none', () => {
-    const taken = blueprint((b) => { b.system.liveUser = 'sddm'; });
-    const stopped = runWithFakeCommands(file(taken, LIVE_USER_HOOK), [{ name: 'getent', stdout: 'sddm:x:110:118::/var/lib/sddm:/bin/false\n' }], { allowFailure: true });
+    const taken = blueprint((b) => {
+      b.system.liveUser = 'sddm';
+    });
+    const stopped = runWithFakeCommands(
+      file(taken, LIVE_USER_HOOK),
+      [{ name: 'getent', stdout: 'sddm:x:110:118::/var/lib/sddm:/bin/false\n' }],
+      { allowFailure: true },
+    );
     expect(stopped.calls).toEqual([{ command: 'getent', args: ['passwd', 'sddm'] }]);
     expect(stopped.status).toBe(1);
-    expect(stopped.stdout).toBe('E: An installed package already created an account called "sddm", so live-config would not create the live user. Choose another name for the live user.\n');
-    const free = blueprint((b) => { b.system.liveUser = 'ana'; });
-    const passed = runWithFakeCommands(file(free, LIVE_USER_HOOK), [{ name: 'getent', stdout: '', status: 2 }]);
+    expect(stopped.stdout).toBe(
+      'E: An installed package already created an account called "sddm", so live-config would not create the live user. Choose another name for the live user.\n',
+    );
+    const free = blueprint((b) => {
+      b.system.liveUser = 'ana';
+    });
+    const passed = runWithFakeCommands(file(free, LIVE_USER_HOOK), [
+      { name: 'getent', stdout: '', status: 2 },
+    ]);
     expect(passed.calls).toEqual([{ command: 'getent', args: ['passwd', 'ana'] }]);
     expect(passed.stdout).toBe('');
   });
@@ -95,7 +111,9 @@ describe('generateTree base tree', () => {
   });
 
   it('passes extra lb config arguments through', () => {
-    const run = runWithFakeCommands(file(defaultBlueprint(), AUTO_CONFIG), ['lb'], { args: ['--debug', '--verbose'] });
+    const run = runWithFakeCommands(file(defaultBlueprint(), AUTO_CONFIG), ['lb'], {
+      args: ['--debug', '--verbose'],
+    });
     expect(run.calls[0]?.args.slice(-2)).toEqual(['--debug', '--verbose']);
   });
 
@@ -124,25 +142,42 @@ describe('generateTree base tree', () => {
     expect(params.filter((param) => param.startsWith('timezone='))).toEqual([]);
   });
 
-  it.each(['none', 'kde'] as const)('installs console-setup, without which live-config cannot apply the keyboard to the console (%s)', (environment) => {
-    const tree = generateTree(blueprint((b) => {
-      b.desktop = { environment, displayManager: environment === 'none' ? 'none' : 'sddm' };
-    }));
-    expect(packageListLines(tree)).toContain('console-setup');
-  });
+  it.each(['none', 'kde'] as const)(
+    'installs console-setup, without which live-config cannot apply the keyboard to the console (%s)',
+    (environment) => {
+      const tree = generateTree(
+        blueprint((b) => {
+          b.desktop = { environment, displayManager: environment === 'none' ? 'none' : 'sddm' };
+        }),
+      );
+      expect(packageListLines(tree)).toContain('console-setup');
+    },
+  );
 
   it('sets the time zone in the image, also one with three parts that live-config would cut to two', () => {
     for (const timezone of ['Europe/Madrid', 'America/Argentina/Buenos_Aires', 'UTC']) {
-      const bp = blueprint((b) => { b.system.timezone = timezone; });
+      const bp = blueprint((b) => {
+        b.system.timezone = timezone;
+      });
       const run = runWithFakeCommands(file(bp, TIMEZONE_HOOK), ['ln']);
-      expect(run.calls, timezone).toEqual([{ command: 'ln', args: ['-sf', `/usr/share/zoneinfo/${timezone}`, '/etc/localtime'] }]);
+      expect(run.calls, timezone).toEqual([
+        { command: 'ln', args: ['-sf', `/usr/share/zoneinfo/${timezone}`, '/etc/localtime'] },
+      ]);
     }
   });
 
   it('takes firmware from non-free-firmware when the blueprint asks for it, and only main otherwise', () => {
-    const withFirmware = lbConfigArgs(blueprint((b) => { b.base.nonFreeFirmware = true; }));
+    const withFirmware = lbConfigArgs(
+      blueprint((b) => {
+        b.base.nonFreeFirmware = true;
+      }),
+    );
     expect(optionValue(withFirmware, '--archive-areas')).toBe('main non-free-firmware');
-    const without = lbConfigArgs(blueprint((b) => { b.base.nonFreeFirmware = false; }));
+    const without = lbConfigArgs(
+      blueprint((b) => {
+        b.base.nonFreeFirmware = false;
+      }),
+    );
     expect(without).not.toContain('--archive-areas');
   });
 
@@ -154,7 +189,9 @@ describe('generateTree base tree', () => {
 
   it('keeps shell metacharacters in the mirror inert', () => {
     const mirror = "http://deb.example.org/debian/$(touch pwned)'`touch pwned2`";
-    const bp = blueprint((b) => { b.base.mirror = mirror; });
+    const bp = blueprint((b) => {
+      b.base.mirror = mirror;
+    });
     const run = runWithFakeCommands(file(bp, AUTO_CONFIG), ['lb']);
     expect(optionValue(run.calls[0]?.args ?? [], '--mirror-bootstrap')).toBe(mirror);
     expect(existsSync(join(run.dir, 'pwned'))).toBe(false);

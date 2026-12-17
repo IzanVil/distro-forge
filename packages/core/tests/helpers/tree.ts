@@ -1,4 +1,9 @@
-import { defaultBlueprint, generateTree, type Blueprint, type ConfigTree } from '../../src/index.js';
+import {
+  type Blueprint,
+  type ConfigTree,
+  defaultBlueprint,
+  generateTree,
+} from '../../src/index.js';
 
 export function blueprintWith(change: (bp: Blueprint) => void = () => {}): Blueprint {
   const bp = defaultBlueprint();
@@ -8,7 +13,8 @@ export function blueprintWith(change: (bp: Blueprint) => void = () => {}): Bluep
 
 export function fileOf(tree: ConfigTree, path: string): string {
   const content = tree.get(path);
-  if (content === undefined) throw new Error(`missing ${path}; tree has:\n${[...tree.keys()].join('\n')}`);
+  if (content === undefined)
+    throw new Error(`missing ${path}; tree has:\n${[...tree.keys()].join('\n')}`);
   return content;
 }
 

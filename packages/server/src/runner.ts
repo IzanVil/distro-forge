@@ -1,8 +1,8 @@
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { runBuild, BuildOptions } from '@distro-forge/builder';
+import type { BuildOptions, runBuild } from '@distro-forge/builder';
 import { BOOT_MARKER, type generateTree } from '@distro-forge/core';
-import type { bootTest, BootTestOptions, BootTestResult } from '@distro-forge/tester';
+import type { BootTestOptions, BootTestResult, bootTest } from '@distro-forge/tester';
 import { buildCacheDir } from './build-cache.js';
 import { interruptedNote, type Job, type JobState, type JobStore } from './store.js';
 
@@ -126,9 +126,7 @@ export class JobRunner {
     for (const fn of [...(this.listeners.get(id) ?? [])]) {
       try {
         fn(event);
-      } catch {
-        continue;
-      }
+      } catch {}
     }
   }
 
@@ -145,11 +143,21 @@ export class JobRunner {
     this.emit(job.id, { type: 'state', state });
   }
 
-  private async fail(job: Job, phase: string, tail: string[], reason?: 'interrupted'): Promise<void> {
+  private async fail(
+    job: Job,
+    phase: string,
+    tail: string[],
+    reason?: 'interrupted',
+  ): Promise<void> {
     job.state = 'failed';
     job.error = reason === undefined ? { phase, tail } : { phase, tail, reason };
     await this.deps.store.update(job);
-    this.emit(job.id, reason === undefined ? { type: 'error', phase, tail } : { type: 'error', phase, tail, reason });
+    this.emit(
+      job.id,
+      reason === undefined
+        ? { type: 'error', phase, tail }
+        : { type: 'error', phase, tail, reason },
+    );
     this.emit(job.id, { type: 'state', state: 'failed' });
   }
 
@@ -176,7 +184,12 @@ export class JobRunner {
       return this.removeOutput(job.id);
     }
     await this.log(job.id, interruptedNote(phase));
-    await this.fail(job, phase, (await this.deps.store.readLog(job.id)).slice(-TAIL_LINES), 'interrupted');
+    await this.fail(
+      job,
+      phase,
+      (await this.deps.store.readLog(job.id)).slice(-TAIL_LINES),
+      'interrupted',
+    );
   }
 
   private async cancelQueued(id: string): Promise<void> {
@@ -210,7 +223,12 @@ export class JobRunner {
   }
 
   private async run(id: string): Promise<void> {
-    const running: Running = { id, controller: new AbortController(), cancelled: false, stopping: false };
+    const running: Running = {
+      id,
+      controller: new AbortController(),
+      cancelled: false,
+      stopping: false,
+    };
     this.current = running;
     try {
       const job = await this.deps.store.get(id);
@@ -238,7 +256,10 @@ export class JobRunner {
       if (running.cancelled) return await this.halt(job, phase, running);
       await mkdir(paths.work, { recursive: true });
       let builtIso: string | undefined;
-      for await (const event of this.deps.build(tree, this.buildOptions(job, paths.work, running.controller.signal))) {
+      for await (const event of this.deps.build(
+        tree,
+        this.buildOptions(job, paths.work, running.controller.signal),
+      )) {
         if (event.type === 'log') await this.log(id, event.line);
         else if (event.type === 'phase') await this.log(id, `distro-forge: ${event.phase}`);
         else if (event.type === 'done') builtIso = event.isoPath;
@@ -246,7 +267,8 @@ export class JobRunner {
         else return await this.halt(job, phase, running);
       }
       if (running.cancelled) return await this.halt(job, phase, running);
-      if (builtIso === undefined) return await this.fail(job, 'building', ['E: the build finished without an ISO image']);
+      if (builtIso === undefined)
+        return await this.fail(job, 'building', ['E: the build finished without an ISO image']);
 
       await mkdir(paths.out, { recursive: true });
       const isoPath = join(paths.out, isoFileName(job));
@@ -255,10 +277,13 @@ export class JobRunner {
       phase = 'testing';
       await this.setState(job, 'testing');
       if (running.cancelled) return await this.halt(job, phase, running);
-      const result = await this.deps.test(this.testOptions(isoPath, join(paths.out, 'boot'), running.controller.signal));
+      const result = await this.deps.test(
+        this.testOptions(isoPath, join(paths.out, 'boot'), running.controller.signal),
+      );
       if (running.cancelled) return await this.halt(job, phase, running);
       if (!result.ok) {
-        const screenshot = result.screenshotPath === undefined ? '' : `; screenshot: ${result.screenshotPath}`;
+        const screenshot =
+          result.screenshotPath === undefined ? '' : `; screenshot: ${result.screenshotPath}`;
         await this.log(id, `distro-forge: boot test failed (${result.reason})${screenshot}`);
         return await this.fail(job, 'testing', bootFailureTail(result));
       }
@@ -274,7 +299,11 @@ export class JobRunner {
       try {
         await this.fail(job, phase, tail);
       } catch (saveError) {
-        this.emit(id, { type: 'error', phase, tail: [...tail, `E: the build state could not be saved: ${message(saveError)}`] });
+        this.emit(id, {
+          type: 'error',
+          phase,
+          tail: [...tail, `E: the build state could not be saved: ${message(saveError)}`],
+        });
         this.emit(id, { type: 'state', state: 'failed' });
       }
     } finally {

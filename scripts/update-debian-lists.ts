@@ -20,7 +20,11 @@ const collect = [
   'awk "{ n = index(\\$1, \\".\\"); if (n == 0 || substr(\\$1, n + 1) == \\$2) print \\$1 }" /usr/share/i18n/SUPPORTED',
 ].join('\n');
 
-const run = spawnSync('podman', ['run', '--rm', `docker.io/library/debian:${RELEASE}`, 'sh', '-c', collect], { encoding: 'utf8' });
+const run = spawnSync(
+  'podman',
+  ['run', '--rm', `docker.io/library/debian:${RELEASE}`, 'sh', '-c', collect],
+  { encoding: 'utf8' },
+);
 if (run.status !== 0) throw new Error(`podman exited ${run.status}: ${run.stderr}`);
 
 const sections = new Map<string, string[]>();

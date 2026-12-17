@@ -5,7 +5,18 @@ import { join, relative, resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const mediaDir = resolve(process.env.DISTRO_FORGE_MEDIA_DIR ?? join(root, 'docs', 'media'));
 const LANGUAGES = ['en', 'es'];
-const SCREENSHOTS = ['1-doctor', '2-base', '3-desktop', '4-packages', '5-appearance', '6-system', '7-scripts', '8-review', '9-progress', '10-done'];
+const SCREENSHOTS = [
+  '1-doctor',
+  '2-base',
+  '3-desktop',
+  '4-packages',
+  '5-appearance',
+  '6-system',
+  '7-scripts',
+  '8-review',
+  '9-progress',
+  '10-done',
+];
 
 function fail(message: string): never {
   console.error(message);
@@ -18,7 +29,16 @@ if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) {
 
 const captured = spawnSync(
   'pnpm',
-  ['--filter', '@distro-forge/web', 'exec', 'playwright', 'test', '-c', 'playwright.capture.config.ts', 'readme.capture'],
+  [
+    '--filter',
+    '@distro-forge/web',
+    'exec',
+    'playwright',
+    'test',
+    '-c',
+    'playwright.capture.config.ts',
+    'readme.capture',
+  ],
   { cwd: root, stdio: 'inherit', env: { ...process.env, DISTRO_FORGE_MEDIA_DIR: mediaDir } },
 );
 if (captured.status !== 0) fail('The capture run failed.');
@@ -50,5 +70,7 @@ const expected = LANGUAGES.flatMap((language) => [
   join(mediaDir, language, 'flow.gif'),
 ]);
 const missing = expected.filter((file) => !existsSync(file) || statSync(file).size === 0);
-if (missing.length > 0) fail(`Missing or empty: ${missing.map((file) => relative(root, file)).join(', ')}`);
-for (const file of expected) console.log(`${relative(root, file)}  ${Math.round(statSync(file).size / 1024)} kB`);
+if (missing.length > 0)
+  fail(`Missing or empty: ${missing.map((file) => relative(root, file)).join(', ')}`);
+for (const file of expected)
+  console.log(`${relative(root, file)}  ${Math.round(statSync(file).size / 1024)} kB`);

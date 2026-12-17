@@ -3,7 +3,9 @@ import en from '../src/locales/en.json' with { type: 'json' };
 import es from '../src/locales/es.json' with { type: 'json' };
 import { mockApi } from './mock-api';
 
-test('the header opens the legal notices: author, GPL version 3, no warranty, the license and the source code', async ({ page }) => {
+test('the header opens the legal notices: author, GPL version 3, no warranty, the license and the source code', async ({
+  page,
+}) => {
   await mockApi(page);
   await page.goto('/#/step/base');
   await page.getByRole('link', { name: en.about.link }).click();
@@ -13,8 +15,14 @@ test('the header opens the legal notices: author, GPL version 3, no warranty, th
   await expect(main).toContainText('Copyright © 2026 Izan Vilchez Alcantara');
   await expect(main).toContainText('GNU General Public License, version 3');
   await expect(main).toContainText(en.about.warranty);
-  await expect(main.getByRole('link', { name: en.about.licenseLink })).toHaveAttribute('href', 'https://www.gnu.org/licenses/gpl-3.0.html');
-  await expect(main.getByRole('link', { name: en.about.sourceLink })).toHaveAttribute('href', 'https://github.com/IzanVil/distro-forge');
+  await expect(main.getByRole('link', { name: en.about.licenseLink })).toHaveAttribute(
+    'href',
+    'https://www.gnu.org/licenses/gpl-3.0.html',
+  );
+  await expect(main.getByRole('link', { name: en.about.sourceLink })).toHaveAttribute(
+    'href',
+    'https://github.com/IzanVil/distro-forge',
+  );
   await expect(main).toContainText(en.about.images);
 });
 

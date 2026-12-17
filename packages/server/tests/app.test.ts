@@ -3,16 +3,16 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import type { BuildEvent, BuildOptions } from '@distro-forge/builder';
-import { defaultBlueprint, generateTree, type Blueprint } from '@distro-forge/core';
+import { type Blueprint, defaultBlueprint, generateTree } from '@distro-forge/core';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
 import { createApp } from '../src/app.js';
 import type { DoctorCheck, runDoctor } from '../src/doctor.js';
 import { PackageIndexes } from '../src/package-index.js';
-import { JobRunner, type JobEvent, type JobRunnerDeps } from '../src/runner.js';
+import { type JobEvent, JobRunner, type JobRunnerDeps } from '../src/runner.js';
 import { validateScripts } from '../src/scripts-check.js';
-import { JobStore, type Job } from '../src/store.js';
+import { type Job, JobStore } from '../src/store.js';
 import { FAKE_PODMAN, fakePodmanLog, tempDir } from './helpers.js';
 
 const FAKE_SHELLCHECK = fileURLToPath(new URL('./fixtures/fake-shellcheck.sh', import.meta.url));
@@ -86,7 +86,8 @@ function componentFetch(byComponent: Record<string, string>) {
 
 const FIRMWARE_ARCHIVE = {
   main: 'Package: vim\nDescription: Vi IMproved - enhanced vi editor\n\nPackage: wireless-tools\nDescription: Tools for manipulating Linux Wireless Extensions\n\n',
-  'non-free-firmware': 'Package: firmware-iwlwifi\nDescription: Binary firmware for Intel Wireless cards\n\nPackage: firmware-nvidia-graphics\nDescription: Binary firmware for Nvidia GPUs\n\n',
+  'non-free-firmware':
+    'Package: firmware-iwlwifi\nDescription: Binary firmware for Intel Wireless cards\n\nPackage: firmware-nvidia-graphics\nDescription: Binary firmware for Nvidia GPUs\n\n',
 };
 
 const offlineFetch = (async () => {
@@ -153,8 +154,18 @@ function blueprint(change: (bp: Blueprint) => void = () => {}): Blueprint {
   return bp;
 }
 
-async function post(app: FastifyInstance, url: string, payload?: unknown, headers: Record<string, string> = {}) {
-  return app.inject({ method: 'POST', url, headers: { ...HOST, ...headers }, ...(payload === undefined ? {} : { payload: payload as object }) });
+async function post(
+  app: FastifyInstance,
+  url: string,
+  payload?: unknown,
+  headers: Record<string, string> = {},
+) {
+  return app.inject({
+    method: 'POST',
+    url,
+    headers: { ...HOST, ...headers },
+    ...(payload === undefined ? {} : { payload: payload as object }),
+  });
 }
 
 async function remove(app: FastifyInstance, url: string) {
@@ -165,13 +176,20 @@ async function get(app: FastifyInstance, url: string, headers: Record<string, st
   return app.inject({ method: 'GET', url, headers: { ...HOST, ...headers } });
 }
 
-async function connect(ctx: ReturnType<typeof setup>, id: string, headers: Record<string, string> = {}) {
+async function connect(
+  ctx: ReturnType<typeof setup>,
+  id: string,
+  headers: Record<string, string> = {},
+) {
   const messages: JobEvent[] = [];
   await ctx.app.ready();
   const socket = await ctx.app.injectWS(
     `/api/builds/${id}/events`,
     { headers: { ...HOST, ...headers } },
-    { onInit: (ws) => ws.on('message', (data) => messages.push(JSON.parse(String(data)) as JobEvent)) },
+    {
+      onInit: (ws) =>
+        ws.on('message', (data) => messages.push(JSON.parse(String(data)) as JobEvent)),
+    },
   );
   ctx.sockets.push(socket);
   return { socket, messages };
@@ -187,18 +205,29 @@ describe('POST /api/blueprint/validate', () => {
 
   it('answers a script too long for a Blueprint with its field error, even when the request is over 1 MiB', async () => {
     const { app } = setup();
-    const huge = blueprint((bp) => (bp.firstBoot.scripts = [{ name: 'big', content: '#!/bin/sh\n' + 'echo hello world\n'.repeat(70_000) }]));
+    const huge = blueprint(
+      (bp) =>
+        (bp.firstBoot.scripts = [
+          { name: 'big', content: `#!/bin/sh\n${'echo hello world\n'.repeat(70_000)}` },
+        ]),
+    );
     expect(JSON.stringify(huge).length).toBeGreaterThan(1024 * 1024);
     for (const url of ['/api/blueprint/validate', '/api/blueprint/preview', '/api/builds']) {
       const res = await post(app, url, huge);
       expect(res.statusCode, url).toBe(400);
-      expect(res.json().errors, url).toEqual([expect.objectContaining({ path: 'firstBoot.scripts[0].content', code: 'scriptTooLong' })]);
+      expect(res.json().errors, url).toEqual([
+        expect.objectContaining({ path: 'firstBoot.scripts[0].content', code: 'scriptTooLong' }),
+      ]);
     }
   });
 
   it('returns 400 with the field errors of an invalid blueprint', async () => {
     const { app } = setup();
-    const res = await post(app, '/api/blueprint/validate', blueprint((bp) => (bp.system.hostname = 'Bad Host')));
+    const res = await post(
+      app,
+      '/api/blueprint/validate',
+      blueprint((bp) => (bp.system.hostname = 'Bad Host')),
+    );
     expect(res.statusCode).toBe(400);
     expect(res.json().errors).toEqual([expect.objectContaining({ path: 'system.hostname' })]);
   });
@@ -243,8 +272,18 @@ describe('GET /api/packages', () => {
     const { app } = setup();
     const res = await get(app, '/api/packages?q=vim');
     expect(res.statusCode).toBe(200);
-    expect(res.json().map((pkg: { name: string }) => pkg.name)).toEqual(['vim', 'vim-common', 'vim-tiny', 'neovim', 'kakoune']);
-    expect(res.json()[0]).toEqual({ name: 'vim', description: 'Vi IMproved - enhanced vi editor', sizeKb: 3930 });
+    expect(res.json().map((pkg: { name: string }) => pkg.name)).toEqual([
+      'vim',
+      'vim-common',
+      'vim-tiny',
+      'neovim',
+      'kakoune',
+    ]);
+    expect(res.json()[0]).toEqual({
+      name: 'vim',
+      description: 'Vi IMproved - enhanced vi editor',
+      sizeKb: 3930,
+    });
   });
 
   it('honours limit and returns nothing without a query', async () => {
@@ -259,7 +298,8 @@ describe('GET /api/packages', () => {
       trixie: 'Package: vim\nDescription: Vi IMproved\n\n',
     });
     const { app } = setup({ fetchImpl: fetched.impl });
-    const names = async (url: string) => (await get(app, url)).json().map((pkg: { name: string }) => pkg.name);
+    const names = async (url: string) =>
+      (await get(app, url)).json().map((pkg: { name: string }) => pkg.name);
     expect(await names('/api/packages?q=only&release=forky')).toEqual(['forky-only']);
     expect(await names('/api/packages?q=only')).toEqual([]);
     expect(await names('/api/packages?q=vim')).toEqual(['vim']);
@@ -289,11 +329,15 @@ describe('packages from non-free-firmware', () => {
   it('accepts adding and removing firmware packages when the blueprint includes non-free firmware', async () => {
     const fetched = componentFetch(FIRMWARE_ARCHIVE);
     const { app } = setup({ fetchImpl: fetched.impl });
-    const res = await post(app, '/api/blueprint/validate', blueprint((bp) => {
-      bp.base.nonFreeFirmware = true;
-      bp.packages.add = ['firmware-iwlwifi', 'vim'];
-      bp.packages.remove = ['firmware-nvidia-graphics'];
-    }));
+    const res = await post(
+      app,
+      '/api/blueprint/validate',
+      blueprint((bp) => {
+        bp.base.nonFreeFirmware = true;
+        bp.packages.add = ['firmware-iwlwifi', 'vim'];
+        bp.packages.remove = ['firmware-nvidia-graphics'];
+      }),
+    );
     expect(res.json()).toEqual({ errors: [] });
     expect(res.statusCode).toBe(200);
   });
@@ -301,35 +345,65 @@ describe('packages from non-free-firmware', () => {
   it('refuses firmware packages without non-free firmware, naming the areas it looked in', async () => {
     const fetched = componentFetch(FIRMWARE_ARCHIVE);
     const { app } = setup({ fetchImpl: fetched.impl });
-    const res = await post(app, '/api/blueprint/validate', blueprint((bp) => {
-      bp.base.nonFreeFirmware = false;
-      bp.packages.add = ['firmware-iwlwifi'];
-    }));
+    const res = await post(
+      app,
+      '/api/blueprint/validate',
+      blueprint((bp) => {
+        bp.base.nonFreeFirmware = false;
+        bp.packages.add = ['firmware-iwlwifi'];
+      }),
+    );
     expect(res.json()).toEqual({
-      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "firmware-iwlwifi" does not exist in Debian trixie (main)', params: { name: 'firmware-iwlwifi', release: 'trixie', areas: 'main' } }],
+      errors: [
+        {
+          path: 'packages.add[0]',
+          code: 'packageUnknown',
+          message: 'Package "firmware-iwlwifi" does not exist in Debian trixie (main)',
+          params: { name: 'firmware-iwlwifi', release: 'trixie', areas: 'main' },
+        },
+      ],
     });
-    expect(fetched.calls).toEqual(['http://mirror.test/debian/dists/trixie/main/binary-amd64/Packages.gz']);
+    expect(fetched.calls).toEqual([
+      'http://mirror.test/debian/dists/trixie/main/binary-amd64/Packages.gz',
+    ]);
   });
 
   it('names both areas when a package is in neither', async () => {
     const { app } = setup({ fetchImpl: componentFetch(FIRMWARE_ARCHIVE).impl });
-    const res = await post(app, '/api/blueprint/validate', blueprint((bp) => {
-      bp.base.nonFreeFirmware = true;
-      bp.packages.add = ['vimm'];
-    }));
+    const res = await post(
+      app,
+      '/api/blueprint/validate',
+      blueprint((bp) => {
+        bp.base.nonFreeFirmware = true;
+        bp.packages.add = ['vimm'];
+      }),
+    );
     expect(res.json().errors).toEqual([
-      { path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "vimm" does not exist in Debian trixie (main, non-free-firmware)', params: { name: 'vimm', release: 'trixie', areas: 'main, non-free-firmware' } },
+      {
+        path: 'packages.add[0]',
+        code: 'packageUnknown',
+        message: 'Package "vimm" does not exist in Debian trixie (main, non-free-firmware)',
+        params: { name: 'vimm', release: 'trixie', areas: 'main, non-free-firmware' },
+      },
     ]);
   });
 
   it('searches non-free-firmware too when asked, ranking every match together', async () => {
     const fetched = componentFetch(FIRMWARE_ARCHIVE);
     const { app } = setup({ fetchImpl: fetched.impl });
-    const names = async (url: string) => (await get(app, url)).json().map((pkg: { name: string }) => pkg.name);
+    const names = async (url: string) =>
+      (await get(app, url)).json().map((pkg: { name: string }) => pkg.name);
     expect(await names('/api/packages?q=wireless')).toEqual(['wireless-tools']);
-    expect(fetched.calls).toEqual(['http://mirror.test/debian/dists/trixie/main/binary-amd64/Packages.gz']);
-    expect(await names('/api/packages?q=wireless&nonFreeFirmware=true')).toEqual(['wireless-tools', 'firmware-iwlwifi']);
-    expect(await names('/api/packages?q=firmware-iwlwifi&nonFreeFirmware=true')).toEqual(['firmware-iwlwifi']);
+    expect(fetched.calls).toEqual([
+      'http://mirror.test/debian/dists/trixie/main/binary-amd64/Packages.gz',
+    ]);
+    expect(await names('/api/packages?q=wireless&nonFreeFirmware=true')).toEqual([
+      'wireless-tools',
+      'firmware-iwlwifi',
+    ]);
+    expect(await names('/api/packages?q=firmware-iwlwifi&nonFreeFirmware=true')).toEqual([
+      'firmware-iwlwifi',
+    ]);
   });
 });
 
@@ -347,7 +421,11 @@ describe('POST /api/builds', () => {
 
   it('returns 400 for an invalid blueprint and creates nothing', async () => {
     const { app, store } = setup();
-    const res = await post(app, '/api/builds', blueprint((bp) => (bp.system.liveUser = 'root')));
+    const res = await post(
+      app,
+      '/api/builds',
+      blueprint((bp) => (bp.system.liveUser = 'root')),
+    );
     expect(res.statusCode).toBe(400);
     expect(res.json().errors).toEqual([expect.objectContaining({ path: 'system.liveUser' })]);
     expect(await store.list()).toEqual([]);
@@ -355,37 +433,61 @@ describe('POST /api/builds', () => {
 
   it('rejects a package that does not exist with the path of that entry, before building', async () => {
     const { app, store } = setup();
-    const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['vim', 'vimm'])));
+    const res = await post(
+      app,
+      '/api/builds',
+      blueprint((bp) => (bp.packages.add = ['vim', 'vimm'])),
+    );
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
-      errors: [{ path: 'packages.add[1]', code: 'packageUnknown', message: 'Package "vimm" does not exist in Debian trixie (main, non-free-firmware)', params: { name: 'vimm', release: 'trixie', areas: 'main, non-free-firmware' } }],
+      errors: [
+        {
+          path: 'packages.add[1]',
+          code: 'packageUnknown',
+          message: 'Package "vimm" does not exist in Debian trixie (main, non-free-firmware)',
+          params: { name: 'vimm', release: 'trixie', areas: 'main, non-free-firmware' },
+        },
+      ],
     });
     expect(await store.list()).toEqual([]);
   });
 
   it('rejects removing a package that does not exist', async () => {
     const { app } = setup();
-    const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.remove = ['nanoo'])));
+    const res = await post(
+      app,
+      '/api/builds',
+      blueprint((bp) => (bp.packages.remove = ['nanoo'])),
+    );
     expect(res.statusCode).toBe(400);
     expect(res.json().errors).toEqual([expect.objectContaining({ path: 'packages.remove[0]' })]);
   });
 
   it('accepts adding a virtual name that one package provides, which apt installs in its place', async () => {
     const { app } = setup();
-    const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['default-mta', 'libfoo-abi'])));
+    const res = await post(
+      app,
+      '/api/builds',
+      blueprint((bp) => (bp.packages.add = ['default-mta', 'libfoo-abi'])),
+    );
     expect(res.statusCode).toBe(201);
   });
 
   it('rejects adding a virtual name that several packages provide, since apt refuses to choose, and names them', async () => {
     const { app, store } = setup();
-    const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['vim', 'editor'])));
+    const res = await post(
+      app,
+      '/api/builds',
+      blueprint((bp) => (bp.packages.add = ['vim', 'editor'])),
+    );
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
       errors: [
         {
           path: 'packages.add[1]',
           code: 'packageVirtual',
-          message: 'Package "editor" is virtual, provided by nano, neovim, vim, vim-tiny; use one of those packages instead',
+          message:
+            'Package "editor" is virtual, provided by nano, neovim, vim, vim-tiny; use one of those packages instead',
           params: { name: 'editor', providers: 'nano, neovim, vim, vim-tiny' },
         },
       ],
@@ -395,33 +497,73 @@ describe('POST /api/builds', () => {
 
   it('rejects removing a virtual name, since apt would remove nothing', async () => {
     const { app } = setup();
-    const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.remove = ['default-mta'])));
+    const res = await post(
+      app,
+      '/api/builds',
+      blueprint((bp) => (bp.packages.remove = ['default-mta'])),
+    );
     expect(res.statusCode).toBe(400);
     expect(res.json().errors).toEqual([
-      expect.objectContaining({ path: 'packages.remove[0]', code: 'packageVirtual', params: { name: 'default-mta', providers: 'exim4-daemon-light' } }),
+      expect.objectContaining({
+        path: 'packages.remove[0]',
+        code: 'packageVirtual',
+        params: { name: 'default-mta', providers: 'exim4-daemon-light' },
+      }),
     ]);
   });
 
   it('rejects removing a package that apt refuses to remove because Debian needs it', async () => {
-    const content = 'Package: bash\nEssential: yes\n\nPackage: login\nProtected: yes\n\nPackage: vim\n';
-    const indexes = new PackageIndexes({ cacheDir: tempDir(), fetchImpl: (async () => new Response(new Uint8Array(gzipSync(content)))) as typeof fetch });
+    const content =
+      'Package: bash\nEssential: yes\n\nPackage: login\nProtected: yes\n\nPackage: vim\n';
+    const indexes = new PackageIndexes({
+      cacheDir: tempDir(),
+      fetchImpl: (async () => new Response(new Uint8Array(gzipSync(content)))) as typeof fetch,
+    });
     const { app } = setup({ indexes });
-    const res = await post(app, '/api/blueprint/validate', blueprint((bp) => (bp.packages.remove = ['vim', 'bash', 'login'])));
+    const res = await post(
+      app,
+      '/api/blueprint/validate',
+      blueprint((bp) => (bp.packages.remove = ['vim', 'bash', 'login'])),
+    );
     expect(res.statusCode).toBe(400);
     expect(res.json().errors).toEqual([
-      { path: 'packages.remove[1]', code: 'packageEssential', message: 'Package "bash" is essential to Debian and cannot be removed', params: { name: 'bash' } },
-      expect.objectContaining({ path: 'packages.remove[2]', code: 'packageEssential', params: { name: 'login' } }),
+      {
+        path: 'packages.remove[1]',
+        code: 'packageEssential',
+        message: 'Package "bash" is essential to Debian and cannot be removed',
+        params: { name: 'bash' },
+      },
+      expect.objectContaining({
+        path: 'packages.remove[2]',
+        code: 'packageEssential',
+        params: { name: 'login' },
+      }),
     ]);
-    const added = await post(app, '/api/blueprint/validate', blueprint((bp) => (bp.packages.add = ['bash'])));
+    const added = await post(
+      app,
+      '/api/blueprint/validate',
+      blueprint((bp) => (bp.packages.add = ['bash'])),
+    );
     expect(added.statusCode).toBe(200);
   });
 
   it('names at most six providers of a virtual name', async () => {
-    const content = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name) => `Package: term-${name}\nProvides: x-terminal-emulator\n`).join('\n');
-    const indexes = new PackageIndexes({ cacheDir: tempDir(), fetchImpl: (async () => new Response(new Uint8Array(gzipSync(content)))) as typeof fetch });
+    const content = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+      .map((name) => `Package: term-${name}\nProvides: x-terminal-emulator\n`)
+      .join('\n');
+    const indexes = new PackageIndexes({
+      cacheDir: tempDir(),
+      fetchImpl: (async () => new Response(new Uint8Array(gzipSync(content)))) as typeof fetch,
+    });
     const { app } = setup({ indexes });
-    const res = await post(app, '/api/blueprint/validate', blueprint((bp) => (bp.packages.add = ['x-terminal-emulator'])));
-    expect(res.json().errors[0].params.providers).toBe('term-a, term-b, term-c, term-d, term-e, term-f, …');
+    const res = await post(
+      app,
+      '/api/blueprint/validate',
+      blueprint((bp) => (bp.packages.add = ['x-terminal-emulator'])),
+    );
+    expect(res.json().errors[0].params.providers).toBe(
+      'term-a, term-b, term-c, term-d, term-e, term-f, …',
+    );
   });
 
   it('checks packages of the default Blueprint with indexes created without naming a mirror', async () => {
@@ -429,12 +571,26 @@ describe('POST /api/builds', () => {
     const indexes = new PackageIndexes({ cacheDir: tempDir(), fetchImpl: fetched.impl });
     const { release, mirror } = defaultBlueprint().base;
     const { app, store } = setup({ indexes });
-    const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['vimm'])));
+    const res = await post(
+      app,
+      '/api/builds',
+      blueprint((bp) => (bp.packages.add = ['vimm'])),
+    );
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
-      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: `Package "vimm" does not exist in Debian ${release} (main, non-free-firmware)`, params: { name: 'vimm', release, areas: 'main, non-free-firmware' } }],
+      errors: [
+        {
+          path: 'packages.add[0]',
+          code: 'packageUnknown',
+          message: `Package "vimm" does not exist in Debian ${release} (main, non-free-firmware)`,
+          params: { name: 'vimm', release, areas: 'main, non-free-firmware' },
+        },
+      ],
     });
-    expect([...fetched.calls].sort()).toEqual([`${mirror}/dists/${release}/main/binary-amd64/Packages.gz`, `${mirror}/dists/${release}/non-free-firmware/binary-amd64/Packages.gz`]);
+    expect([...fetched.calls].sort()).toEqual([
+      `${mirror}/dists/${release}/main/binary-amd64/Packages.gz`,
+      `${mirror}/dists/${release}/non-free-firmware/binary-amd64/Packages.gz`,
+    ]);
     expect(await store.list()).toEqual([]);
   });
 
@@ -451,9 +607,18 @@ describe('POST /api/builds', () => {
     );
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
-      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "vimm" does not exist in Debian forky (main)', params: { name: 'vimm', release: 'forky', areas: 'main' } }],
+      errors: [
+        {
+          path: 'packages.add[0]',
+          code: 'packageUnknown',
+          message: 'Package "vimm" does not exist in Debian forky (main)',
+          params: { name: 'vimm', release: 'forky', areas: 'main' },
+        },
+      ],
     });
-    expect(fetchCalls).toEqual(['http://mirror.test/debian/dists/forky/main/binary-amd64/Packages.gz']);
+    expect(fetchCalls).toEqual([
+      'http://mirror.test/debian/dists/forky/main/binary-amd64/Packages.gz',
+    ]);
     expect(await store.list()).toEqual([]);
   });
 
@@ -476,10 +641,24 @@ describe('POST /api/builds', () => {
     expect((await check('trixie', ['vim'])).json()).toEqual({ errors: [] });
     expect((await check('forky', ['forky-only'])).json()).toEqual({ errors: [] });
     expect((await check('forky', ['vim'])).json()).toEqual({
-      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "vim" does not exist in Debian forky (main)', params: { name: 'vim', release: 'forky', areas: 'main' } }],
+      errors: [
+        {
+          path: 'packages.add[0]',
+          code: 'packageUnknown',
+          message: 'Package "vim" does not exist in Debian forky (main)',
+          params: { name: 'vim', release: 'forky', areas: 'main' },
+        },
+      ],
     });
     expect((await check('trixie', ['forky-only'])).json()).toEqual({
-      errors: [{ path: 'packages.add[0]', code: 'packageUnknown', message: 'Package "forky-only" does not exist in Debian trixie (main)', params: { name: 'forky-only', release: 'trixie', areas: 'main' } }],
+      errors: [
+        {
+          path: 'packages.add[0]',
+          code: 'packageUnknown',
+          message: 'Package "forky-only" does not exist in Debian trixie (main)',
+          params: { name: 'forky-only', release: 'trixie', areas: 'main' },
+        },
+      ],
     });
     expect(fetched.calls).toEqual([
       'http://mirror.test/debian/dists/trixie/main/binary-amd64/Packages.gz',
@@ -509,7 +688,11 @@ describe('POST /api/builds', () => {
 
   it('returns 503 and creates nothing when packages cannot be checked', async () => {
     const { app, store } = setup({ fetchImpl: offlineFetch });
-    const res = await post(app, '/api/builds', blueprint((bp) => (bp.packages.add = ['vim'])));
+    const res = await post(
+      app,
+      '/api/builds',
+      blueprint((bp) => (bp.packages.add = ['vim'])),
+    );
     expect(res.statusCode).toBe(503);
     expect(res.json().error).toMatch(/package index/i);
     expect(await store.list()).toEqual([]);
@@ -520,7 +703,10 @@ describe('POST /api/builds', () => {
     const res = await post(
       app,
       '/api/builds',
-      blueprint((bp) => (bp.firstBoot.scripts = [{ name: 'setup', content: '#!/bin/sh\n# BROKEN\necho "x\n' }])),
+      blueprint(
+        (bp) =>
+          (bp.firstBoot.scripts = [{ name: 'setup', content: '#!/bin/sh\n# BROKEN\necho "x\n' }]),
+      ),
     );
     expect(res.statusCode).toBe(400);
     expect(res.json().errors[0]).toEqual({
@@ -560,7 +746,9 @@ describe('GET /api/builds and /api/builds/:id', () => {
 
   it('returns 404 for unknown and malformed ids', async () => {
     const { app } = setup();
-    expect((await get(app, '/api/builds/00000000-0000-4000-8000-000000000000')).statusCode).toBe(404);
+    expect((await get(app, '/api/builds/00000000-0000-4000-8000-000000000000')).statusCode).toBe(
+      404,
+    );
     expect((await get(app, '/api/builds/..%2F..%2Fetc')).statusCode).toBe(404);
   });
 });
@@ -584,12 +772,16 @@ describe('GET /api/builds/:id/iso', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body).toBe('ISO');
     expect(res.headers['content-type']).toBe('application/octet-stream');
-    expect(res.headers['content-disposition']).toBe('attachment; filename="distro-forge-amd64.iso"');
+    expect(res.headers['content-disposition']).toBe(
+      'attachment; filename="distro-forge-amd64.iso"',
+    );
   });
 
   it('returns 404 for an unknown job', async () => {
     const { app } = setup();
-    expect((await get(app, '/api/builds/00000000-0000-4000-8000-000000000000/iso')).statusCode).toBe(404);
+    expect(
+      (await get(app, '/api/builds/00000000-0000-4000-8000-000000000000/iso')).statusCode,
+    ).toBe(404);
   });
 });
 
@@ -603,7 +795,12 @@ describe('GET /api/builds/:id/boot/:file', () => {
         mkdirSync(opts.workDir, { recursive: true });
         writeFileSync(join(opts.workDir, 'serial.log'), serial);
         writeFileSync(join(opts.workDir, 'screenshot.png'), PNG);
-        return { ok: false, reason: 'timeout', serialLog: serial, screenshotPath: join(opts.workDir, 'screenshot.png') };
+        return {
+          ok: false,
+          reason: 'timeout',
+          serialLog: serial,
+          screenshotPath: join(opts.workDir, 'screenshot.png'),
+        };
       },
     });
     const job = (await post(app, '/api/builds', blueprint())).json() as Job;
@@ -625,7 +822,10 @@ describe('GET /api/builds/:id/boot/:file', () => {
     expect((await get(app, `/api/builds/${job.id}/boot/screenshot.png`)).statusCode).toBe(404);
     expect((await get(app, `/api/builds/${job.id}/boot/..%2Fjob.json`)).statusCode).toBe(404);
     expect((await get(app, `/api/builds/${job.id}/boot/job.json`)).statusCode).toBe(404);
-    expect((await get(app, '/api/builds/00000000-0000-4000-8000-000000000000/boot/serial.log')).statusCode).toBe(404);
+    expect(
+      (await get(app, '/api/builds/00000000-0000-4000-8000-000000000000/boot/serial.log'))
+        .statusCode,
+    ).toBe(404);
   });
 });
 
@@ -641,7 +841,9 @@ describe('DELETE /api/builds/:id', () => {
     expect(existsSync(dir)).toBe(false);
     expect(await store.list()).toEqual([]);
     expect((await get(app, `/api/builds/${job.id}`)).statusCode).toBe(404);
-    expect(readFileSync(process.env.FAKE_PODMAN_LOG ?? '', 'utf8')).toContain(`unshare rm -rf ${dir}`);
+    expect(readFileSync(process.env.FAKE_PODMAN_LOG ?? '', 'utf8')).toContain(
+      `unshare rm -rf ${dir}`,
+    );
   });
 
   it('refuses to delete a build that is queued or running, so it has to be cancelled first', async () => {
@@ -672,7 +874,9 @@ describe('DELETE /api/builds/:id', () => {
 
   it('returns 404 for an unknown build', async () => {
     const { app } = setup();
-    expect((await remove(app, '/api/builds/00000000-0000-4000-8000-000000000000')).statusCode).toBe(404);
+    expect((await remove(app, '/api/builds/00000000-0000-4000-8000-000000000000')).statusCode).toBe(
+      404,
+    );
   });
 });
 
@@ -693,7 +897,9 @@ describe('POST /api/builds/:id/cancel', () => {
     const job = (await post(app, '/api/builds', blueprint())).json() as Job;
     await runner.whenIdle();
     expect((await post(app, `/api/builds/${job.id}/cancel`)).statusCode).toBe(409);
-    expect((await post(app, '/api/builds/00000000-0000-4000-8000-000000000000/cancel')).statusCode).toBe(404);
+    expect(
+      (await post(app, '/api/builds/00000000-0000-4000-8000-000000000000/cancel')).statusCode,
+    ).toBe(404);
   });
 });
 
@@ -788,7 +994,10 @@ describe('WebSocket /api/builds/:id/events', () => {
     await ctx.store.recoverInterrupted();
     const { messages } = await connect(ctx, job.id);
     await vi.waitFor(() => expect(messages.at(-1)).toEqual({ type: 'state', state: 'failed' }));
-    const tail = ['lb chroot', 'distro-forge: interrupted while building because the server stopped'];
+    const tail = [
+      'lb chroot',
+      'distro-forge: interrupted while building because the server stopped',
+    ];
     expect(messages).toEqual([
       { type: 'log', line: tail[0], seq: 1 },
       { type: 'log', line: tail[1], seq: 2 },
@@ -827,12 +1036,16 @@ describe('local-only access', () => {
     const res = await post(app, '/api/builds', blueprint(), { origin: 'http://evil.example' });
     expect(res.statusCode).toBe(403);
     expect(await store.list()).toEqual([]);
-    expect((await post(app, '/api/builds', blueprint(), { origin: 'http://localhost:4173' })).statusCode).toBe(201);
+    expect(
+      (await post(app, '/api/builds', blueprint(), { origin: 'http://localhost:4173' })).statusCode,
+    ).toBe(201);
   });
 
   it('refuses requests another site makes without an Origin header, such as an image, before any work', async () => {
     const { app, fetchCalls } = setup();
-    const res = await get(app, '/api/packages?q=vim&release=forky', { 'sec-fetch-site': 'cross-site' });
+    const res = await get(app, '/api/packages?q=vim&release=forky', {
+      'sec-fetch-site': 'cross-site',
+    });
     expect(res.statusCode).toBe(403);
     expect(fetchCalls).toEqual([]);
     expect((await get(app, '/api/builds', { 'sec-fetch-site': 'same-site' })).statusCode).toBe(403);

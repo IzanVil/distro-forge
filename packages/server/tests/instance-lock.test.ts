@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { lockDataDir } from '../src/instance-lock.js';
@@ -43,7 +43,9 @@ describe('lockDataDir', () => {
     const dataDir = tempDir();
     writeFileSync(join(dataDir, 'server.lock'), `${deadPid()} stale`);
     const release = await lockDataDir(dataDir);
-    expect(readFileSync(join(dataDir, 'server.lock'), 'utf8')).toMatch(new RegExp(`^${process.pid} `));
+    expect(readFileSync(join(dataDir, 'server.lock'), 'utf8')).toMatch(
+      new RegExp(`^${process.pid} `),
+    );
     await release();
   });
 

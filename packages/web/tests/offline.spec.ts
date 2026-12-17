@@ -1,12 +1,16 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
 import { mockApi } from './mock-api';
 
 async function apiDownBehindProxy(page: Page, path: RegExp) {
-  await page.route(path, (route) => route.fulfill({ status: 502, contentType: 'text/plain', body: '' }));
+  await page.route(path, (route) =>
+    route.fulfill({ status: 502, contentType: 'text/plain', body: '' }),
+  );
 }
 
-test('the system check says the server cannot be reached when the dev proxy answers 502', async ({ page }) => {
+test('the system check says the server cannot be reached when the dev proxy answers 502', async ({
+  page,
+}) => {
   await mockApi(page);
   await apiDownBehindProxy(page, /\/api\/doctor$/);
   await page.goto('/#/doctor');
@@ -14,7 +18,9 @@ test('the system check says the server cannot be reached when the dev proxy answ
   await expect(page.getByRole('main').getByText(en.doctor.chip.failed)).toHaveCount(0);
 });
 
-test('the package search says the server cannot be reached when the dev proxy answers 502', async ({ page }) => {
+test('the package search says the server cannot be reached when the dev proxy answers 502', async ({
+  page,
+}) => {
   await mockApi(page);
   await apiDownBehindProxy(page, /\/api\/packages\?/);
   await page.goto('/#/step/packages');
@@ -23,7 +29,9 @@ test('the package search says the server cannot be reached when the dev proxy an
   await expect(page.getByText(en.packages.search.unavailable)).toHaveCount(0);
 });
 
-test('the preview says the server cannot be reached when the dev proxy answers 502', async ({ page }) => {
+test('the preview says the server cannot be reached when the dev proxy answers 502', async ({
+  page,
+}) => {
   await mockApi(page);
   await apiDownBehindProxy(page, /\/api\/blueprint\/preview$/);
   await page.goto('/#/step/desktop');
@@ -32,7 +40,9 @@ test('the preview says the server cannot be reached when the dev proxy answers 5
   await expect(preview.getByText(en.preview.failed)).toHaveCount(0);
 });
 
-test('Build ISO says the server cannot be reached when the dev proxy answers 502', async ({ page }) => {
+test('Build ISO says the server cannot be reached when the dev proxy answers 502', async ({
+  page,
+}) => {
   await mockApi(page);
   await page.goto('/#/step/review');
   await apiDownBehindProxy(page, /\/api\/builds$/);
