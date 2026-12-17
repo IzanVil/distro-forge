@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an idea for Distro Forge
+labels: []
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: What should Distro Forge do, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+    validations:
+      required: false

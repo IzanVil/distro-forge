@@ -93,10 +93,14 @@ What each version brings is in [CHANGELOG.md](CHANGELOG.md).
 | Command | What it does |
 |---|---|
 | `pnpm dev` | The real server plus the Vite dev server on <http://localhost:5173> |
-| `pnpm check` | Everything a change must pass before it is pushed: build, type check, unit tests and browser tests; no ISO is built. `git push` runs it first through the `pre-push` hook in `.githooks/`, which `pnpm install` turns on, and stops the push when it fails |
+| `pnpm check` | Everything a change must pass before it is pushed: build, lint and format, type check, unit tests and browser tests; no ISO is built. `git push` runs it first through the `pre-push` hook in `.githooks/`, which `pnpm install` turns on, and stops the push when it fails |
+| `pnpm lint` | Checks the code with Biome: lint rules, formatting and import order |
+| `pnpm lint:fix` | Fixes the lint and format problems Biome can correct |
+| `pnpm format` | Formats the code with Biome |
 | `pnpm test:hook` | Tests the git hooks in `.githooks/`: `commit-msg` refuses Claude attribution, `pre-push` runs `pnpm check` |
 | `pnpm typecheck` | Type-checks every package with its tests, and the scripts in `scripts/` |
 | `pnpm test` | Every unit and component test; no ISO is built |
+| `pnpm coverage` | Runs every unit and component test and reports the coverage |
 | `pnpm --filter @distro-forge/web exec playwright test` | The browser tests against a simulated server |
 | `pnpm test:iso` | A real build of a minimal ISO and its boot test (about 5 to 8 minutes) |
 | `pnpm capture:readme` | Regenerates the screenshots and GIFs in `docs/media` (needs ffmpeg) |

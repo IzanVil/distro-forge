@@ -13,9 +13,10 @@ Follow the requirements and the start instructions in the [README](README.md). `
 ## Making a change
 
 - Write the test first and watch it fail, then make it pass. A bug fix starts with a test that reproduces the bug.
-- Run `pnpm check` before you push: it builds everything, checks the types and runs every test, including the browser tests. The pre-push hook runs it too, and so does the CI on every pull request.
+- Run `pnpm check` before you push: it builds everything, lints and formats, checks the types and runs every test, including the browser tests. The pre-push hook runs it too, and so does the CI on every pull request.
 - Keep one change per commit, with a message in the style of the history: `fix(server): …`, `feat(web): …`, `docs: …`.
 - The code has no comments: names, small functions and tests say what it does.
+- Code is formatted with Biome: `pnpm lint` checks it, and `pnpm lint:fix` or `pnpm format` apply the formatting.
 - Interface texts live in `packages/web/src/locales`, in English and Spanish. A new text needs both.
 - A change to what users see or do goes in `CHANGELOG.md` under "Unreleased", and in the README if it changes how something is used.
 - The notes of a GitHub release have two parts, `## English` and then `## Español`. The website shows each part on its own language's news page, and publishing a release rebuilds it.

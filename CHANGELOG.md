@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- Code is formatted and linted with Biome, with `pnpm lint`, `pnpm lint:fix` and `pnpm format`; `pnpm check` runs the linter too.
+- `pnpm coverage` reports the test coverage.
+- A CodeQL workflow scans every push and pull request for security problems. It only reports findings and does not open pull requests.
+- The weekly audit also reports moderate vulnerabilities, without failing the run.
+- Issue templates and a pull request template.
+
 ### Fixed
 
 - The container that runs live-build is built again when it is older than 30 days, on a freshly pulled Debian base with every update. Before, it was built once and kept for good, so live-build and debootstrap never got Debian's fixes. When the image cannot be refreshed, for example offline, the build goes on with the old one and says so in the log, and the images it replaces are removed once the new one is built.
