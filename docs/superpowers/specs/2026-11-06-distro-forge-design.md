@@ -6,6 +6,8 @@ Estado: aprobada
 
 > "Distro Forge" es el nombre de trabajo. El nombre definitivo del repositorio se decide al crearlo.
 
+> **Nota (0.2.3, 2026-12-07):** la licencia cambió de propietaria a GPL-3.0, con los términos adicionales del fichero `NOTICE`. Las menciones a "licencia propietaria" más abajo describen el plan original y quedan como registro histórico.
+
 ## 1. Objetivo
 
 Un constructor visual de ISOs de Debian. El usuario elige escritorio, paquetes, apariencia, ajustes del sistema y scripts de primer arranque desde una interfaz web local, y la herramienta genera una ISO live booteable y verifica automáticamente que arranca.

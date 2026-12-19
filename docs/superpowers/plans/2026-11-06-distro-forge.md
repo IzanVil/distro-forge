@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-06-distro-forge-design.md`
 
+> **Nota (0.2.3, 2026-12-07):** la licencia cambió de propietaria a GPL-3.0, con los términos adicionales del fichero `NOTICE`. Las menciones a "licencia propietaria" más abajo describen el plan original y quedan como registro histórico.
+
 ## Global Constraints
 
 - Monorepo pnpm; paquetes con nombre `@distro-forge/<paquete>`; todo en TypeScript estricto.
