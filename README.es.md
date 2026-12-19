@@ -93,13 +93,18 @@ Lo que trae cada versión está en [CHANGELOG.md](CHANGELOG.md), en inglés.
 | Orden | Qué hace |
 |---|---|
 | `pnpm dev` | El servidor real más el servidor de desarrollo de Vite en <http://localhost:5173> |
-| `pnpm check` | Todo lo que un cambio tiene que pasar antes de subirlo: build, comprobación de tipos, tests unitarios y tests en el navegador; no construye ninguna ISO. `git push` lo ejecuta antes con el hook `pre-push` de `.githooks/`, que `pnpm install` activa, y para la subida si falla |
+| `pnpm check` | Todo lo que un cambio tiene que pasar antes de subirlo: build, lint y formato, comprobación de tipos, tests unitarios y tests en el navegador; no construye ninguna ISO. `git push` lo ejecuta antes con el hook `pre-push` de `.githooks/`, que `pnpm install` activa, y para la subida si falla |
+| `pnpm lint` | Revisa el código con Biome: reglas de lint, formato y orden de imports |
+| `pnpm lint:fix` | Corrige los problemas de lint y formato que Biome puede arreglar |
+| `pnpm format` | Formatea el código con Biome |
 | `pnpm test:hook` | Prueba los hooks de git de `.githooks/`: `commit-msg` rechaza la atribución a Claude y `pre-push` ejecuta `pnpm check` |
 | `pnpm typecheck` | Comprueba los tipos de cada paquete con sus tests, y los scripts de `scripts/` |
 | `pnpm test` | Todos los tests unitarios y de componentes; no construye ninguna ISO |
+| `pnpm coverage` | Ejecuta todos los tests unitarios y de componentes e informa de la cobertura |
 | `pnpm --filter @distro-forge/web exec playwright test` | Los tests en el navegador contra un servidor simulado |
 | `pnpm test:iso` | Una build real de una ISO mínima y su prueba de arranque (entre 5 y 8 minutos) |
 | `pnpm capture:readme` | Vuelve a generar las capturas y los GIF de `docs/media` (necesita ffmpeg) |
+| `pnpm release <version>` | Sube la versión en cada paquete y fecha la sección Unreleased del CHANGELOG |
 
 El código es un monorepo de pnpm en TypeScript: [`core`](packages/core/README.md) convierte un Blueprint en ficheros de live-build, [`builder`](packages/builder/README.md) ejecuta live-build en Podman, [`tester`](packages/tester/README.md) arranca la ISO en QEMU, [`server`](packages/server/README.md) pone las builds en cola y sirve la API, y [`web`](packages/web/README.md) es la interfaz en React.
 
