@@ -104,6 +104,7 @@ What each version brings is in [CHANGELOG.md](CHANGELOG.md).
 | `pnpm --filter @distro-forge/web exec playwright test` | The browser tests against a simulated server |
 | `pnpm test:iso` | A real build of a minimal ISO and its boot test (about 5 to 8 minutes) |
 | `pnpm capture:readme` | Regenerates the screenshots and GIFs in `docs/media` (needs ffmpeg) |
+| `pnpm release <version>` | Bumps the version in every package and dates the Unreleased CHANGELOG section |
 
 The code is a pnpm monorepo in TypeScript: [`core`](packages/core/README.md) turns a Blueprint into live-build files, [`builder`](packages/builder/README.md) runs live-build in Podman, [`tester`](packages/tester/README.md) boots the ISO in QEMU, [`server`](packages/server/README.md) queues the builds and serves the API, and [`web`](packages/web/README.md) is the React interface.
 

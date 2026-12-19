@@ -24,6 +24,7 @@
     "capture:readme": "node scripts/capture-readme.ts",
     "capture:site": "node scripts/capture-site.ts",
     "debian-lists": "node scripts/update-debian-lists.ts",
+    "release": "node scripts/release.ts",
     "test:hook": "bash scripts/test-hook.sh"
   },
   "devDependencies": {
