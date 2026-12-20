@@ -59,6 +59,7 @@ export function interruptedNote(state: string): string {
 export class JobStore {
   readonly dataDir: string;
   private readonly podmanBin: string;
+  private lastCreatedAt = 0;
 
   constructor(dataDir: string, opts: JobStoreOptions = {}) {
     this.dataDir = dataDir;
@@ -78,11 +79,12 @@ export class JobStore {
   }
 
   async create(blueprint: Blueprint): Promise<Job> {
+    this.lastCreatedAt = Math.max(Date.now(), this.lastCreatedAt + 1);
     const job: Job = {
       id: randomUUID(),
       blueprint,
       state: 'queued',
-      createdAt: new Date().toISOString(),
+      createdAt: new Date(this.lastCreatedAt).toISOString(),
     };
     const paths = this.paths(job.id);
     await mkdir(paths.dir, { recursive: true });

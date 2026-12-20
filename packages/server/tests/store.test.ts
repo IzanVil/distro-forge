@@ -31,6 +31,23 @@ describe('JobStore', () => {
     expect((await store.list()).map((job) => job.id)).toEqual([second.id, first.id]);
   });
 
+  it('lists jobs created in the same millisecond newest first', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T12:00:00.000Z'));
+    try {
+      const store = new JobStore(tempDir());
+      const created: Job[] = [];
+      for (let index = 0; index < 20; index++) {
+        created.push(await store.create(defaultBlueprint()));
+      }
+      expect((await store.list()).map((job) => job.id)).toEqual(
+        created.map((job) => job.id).reverse(),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('saves updates', async () => {
     const dataDir = tempDir();
     const store = new JobStore(dataDir);
