@@ -14,6 +14,7 @@
 - The About page says that Distro Forge is not affiliated with the Debian Project and links to the privacy page.
 - `PRIVACY.md` and `PRIVACY.es.md` say what Distro Forge stores on your computer and which servers it contacts.
 - The bug report template and `CONTRIBUTING.md` ask you to remove private data from a log before posting it.
+- The README has a new layout, with sections on privacy and on sharing the ISOs you build.
 
 ### Changed
 

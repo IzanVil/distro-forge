@@ -1,21 +1,60 @@
-# Distro Forge
+<div align="center">
 
-**English** · [Español](README.es.md)
+<img src="packages/web/public/favicon.svg" alt="Distro Forge logo" width="96" height="96">
 
-Build your own Debian live ISO from a web page. Pick a desktop, packages, theme and system settings, add first-boot scripts, and Distro Forge builds the image with live-build in Podman and boots it in QEMU to prove that it starts.
+<h1>Distro Forge</h1>
+
+<p><strong>Design a Debian live ISO in your browser, build it in a container and boot-test it.</strong></p>
+
+<p>
+<a href="https://github.com/IzanVil/distro-forge/actions/workflows/check.yml"><img src="https://github.com/IzanVil/distro-forge/actions/workflows/check.yml/badge.svg" alt="Check"></a>
+<a href="https://github.com/IzanVil/distro-forge/actions/workflows/codeql.yml"><img src="https://github.com/IzanVil/distro-forge/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
+<img src="https://img.shields.io/badge/Debian-trixie%20·%20bookworm%20·%20forky-A81D33" alt="Debian trixie, bookworm and forky">
+<img src="https://img.shields.io/badge/Node.js-22.18%2B-5FA04E" alt="Node.js 22.18 or newer">
+</p>
+
+<p>
+<strong>English</strong> · <a href="README.es.md">Español</a> · <a href="PRIVACY.md">Privacy</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="SECURITY.md">Security</a>
+</p>
+
+</div>
+
+Pick a desktop, packages, theme and system settings, add first-boot scripts, and Distro Forge builds the image with live-build in Podman and boots it in QEMU to prove that it starts.
 
 ![Distro Forge: from the system check to a finished ISO](docs/media/en/flow.gif)
 
 ## What it does
 
-- **A seven-step wizard**: Base, Desktop, Packages, Appearance, System, Scripts and Review.
-- **Real Debian packages**: the package search reads the Debian archive index of the release you chose and flags names that do not exist before anything is built.
-- **Firmware for real hardware**: the firmware many Wi-Fi, graphics and sound cards need, which Debian keeps outside `main`, is included unless you untick it in the Base step.
-- **Live preview**: every change shows the live-build files Distro Forge will generate.
-- **Builds without root**: live-build runs inside a rootless Podman container, with a package cache shared between builds of the same release.
-- **Automatic boot test**: each ISO is booted in QEMU without a window. The test passes when the live system reaches `multi-user.target` and prints a marker on the serial console.
-- **Progress you can leave**: phases and the live-build log stream into the page. Close the tab and open the build again later, or cancel it and the container stops.
-- **English and Spanish**.
+| | |
+|---|---|
+| **A seven-step wizard** | Base, Desktop, Packages, Appearance, System, Scripts and Review. |
+| **Real Debian packages** | The package search reads the Debian archive index of the release you chose and flags names that do not exist before anything is built. |
+| **Firmware for real hardware** | The firmware many Wi-Fi, graphics and sound cards need, which Debian keeps outside `main`, is included unless you untick it in the Base step. |
+| **Live preview** | Every change shows the live-build files Distro Forge will generate. |
+| **Builds without root** | live-build runs inside a rootless Podman container, with a package cache shared between builds of the same release. |
+| **Automatic boot test** | Each ISO is booted in QEMU without a window. The test passes when the live system reaches `multi-user.target` and prints a marker on the serial console. |
+| **Progress you can leave** | Phases and the live-build log stream into the page. Close the tab and open the build again later, or cancel it and the container stops. |
+| **Private by design** | Everything runs on your computer: no accounts, no telemetry, nothing sent to the author. See [PRIVACY.md](PRIVACY.md). |
+| **English and Spanish** | The interface, in both languages. |
+
+## Quick start
+
+```sh
+git clone https://github.com/IzanVil/distro-forge.git
+cd distro-forge
+pnpm install
+pnpm start
+```
+
+`pnpm start` builds everything, starts Distro Forge on <http://127.0.0.1:8484> and opens it in your browser. Press Ctrl+C in the terminal to stop it. A build that is still running stops too and shows as interrupted. You need the tools in [Requirements](#requirements) first.
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `DISTRO_FORGE_PORT` | Port of the web interface | `8484` |
+| `DISTRO_FORGE_DATA` | Where builds, ISOs and caches are kept | `~/.local/share/distro-forge` |
+
+Distro Forge only listens on 127.0.0.1 and only answers pages addressed to this computer. One Distro Forge at a time can use a data directory.
 
 ## Requirements
 
@@ -31,23 +70,9 @@ Distro Forge is developed and tested on Fedora (KDE Plasma). It also works on Ub
 | ShellCheck, which checks first-boot scripts | `sudo dnf install ShellCheck` | `sudo apt install shellcheck` |
 | 20 GB free where Distro Forge keeps its data | | |
 
-## Start
+The build itself runs Debian inside a Podman container, whatever distribution is your host.
 
-```sh
-git clone https://github.com/IzanVil/distro-forge.git
-cd distro-forge
-pnpm install
-pnpm start
-```
-
-`pnpm start` builds everything, starts Distro Forge on <http://127.0.0.1:8484> and opens it in your browser. Press Ctrl+C in the terminal to stop it. A build that is still running stops too and shows as interrupted.
-
-| Variable | Meaning | Default |
-|---|---|---|
-| `DISTRO_FORGE_PORT` | Port of the web interface | `8484` |
-| `DISTRO_FORGE_DATA` | Where builds, ISOs and caches are kept | `~/.local/share/distro-forge` |
-
-Distro Forge only listens on 127.0.0.1 and only answers pages addressed to this computer. One Distro Forge at a time can use a data directory.
+## Using it
 
 ### How long a build takes
 
@@ -84,11 +109,29 @@ Not in version 1:
 - Sharing profiles, a gallery or user accounts.
 - A desktop application; Distro Forge runs in your browser.
 
-As in Debian's own live images, the live user's password is `live` and it can use `sudo` without a password. That is normal for a system that runs from a USB drive, but if you add `openssh-server` to an image, anyone on the same network can log in with that password and become root: change it with `passwd` as soon as the system starts.
+> [!WARNING]
+> As in Debian's own live images, the live user's password is `live` and it can use `sudo` without a password. That is normal for a system that runs from a USB drive, but if you add `openssh-server` to an image, anyone on the same network can log in with that password and become root: change it with `passwd` as soon as the system starts.
 
 What each version brings is in [CHANGELOG.md](CHANGELOG.md).
 
+## Privacy
+
+Distro Forge has no accounts, analytics or telemetry, and the author receives nothing from your use of it. The only servers it contacts are the Debian mirror and Docker Hub, to build a Debian image. [PRIVACY.md](PRIVACY.md) lists everything it stores and every connection it makes. First-boot scripts end up readable inside the ISO and in your browser draft, so do not put passwords or tokens in them.
+
+## Sharing the ISOs you build
+
+The ISO images you build are yours, and for your own use there is nothing to do. If you share one:
+
+- **Give it its own name.** [Debian's trademark policy](https://www.debian.org/trademark.html) does not allow a derivative to be called Debian or to use that name for a product. Distro Forge labels its ISOs "Distro Forge", not "Debian", and its About page says that it is not affiliated with the Debian Project.
+- **Check the firmware.** The firmware included by default comes from Debian's `non-free-firmware` area, and each package has its own license. Read them before you redistribute the image, or untick the option in the Base step. [Debian Libre Live](https://www.linux-magazine.com/Online/News/Debian-Unleashes-Debian-Libre-Live) publishes images with no non-free software at all.
+- **Keep the licenses of what is inside.** The software in an ISO keeps its own licenses, and many of them require that its source code stay available.
+
+This is a guide and not legal advice.
+
 ## Development
+
+<details>
+<summary>Commands for working on Distro Forge</summary>
 
 | Command | What it does |
 |---|---|
@@ -106,7 +149,11 @@ What each version brings is in [CHANGELOG.md](CHANGELOG.md).
 | `pnpm capture:readme` | Regenerates the screenshots and GIFs in `docs/media` (needs ffmpeg) |
 | `pnpm release <version>` | Bumps the version in every package and dates the Unreleased CHANGELOG section |
 
+</details>
+
 The code is a pnpm monorepo in TypeScript: [`core`](packages/core/README.md) turns a Blueprint into live-build files, [`builder`](packages/builder/README.md) runs live-build in Podman, [`tester`](packages/tester/README.md) boots the ISO in QEMU, [`server`](packages/server/README.md) queues the builds and serves the API, and [`web`](packages/web/README.md) is the React interface.
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## License
 
@@ -124,4 +171,4 @@ The additional terms in NOTICE have not been reviewed by a lawyer.
 
 Versions 0.1.0 to 0.2.2 were first published under a license that only allowed reading the code and running it unmodified for personal use. They are now also available under the GNU GPL version 3 with the same additional terms.
 
-Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Debian is a registered trademark of Software in the Public Interest, Inc. Distro Forge is not affiliated with or endorsed by the Debian Project.
