@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a bug. For a failed build, the build log is the most useful thing you can attach: the build page links to it, and it is also in `jobs/<id>/log.txt` inside the data folder.
+        Thanks for reporting a bug. For a failed build, the build log is the most useful thing you can attach: the build page links to it, and it is also in `jobs/<id>/log.txt` inside the data folder. Issues are public: a log can hold your user name, folder paths and the text of your scripts, so read it and remove anything private before you post it. Never paste passwords, keys or tokens.
   - type: textarea
     id: what-happened
     attributes:
@@ -57,7 +57,7 @@ body:
     id: log
     attributes:
       label: Build log
-      description: Paste the relevant part of the build log, or attach the file.
+      description: Paste the relevant part of the build log, or attach the file. Remove private data first.
       render: text
     validations:
       required: false

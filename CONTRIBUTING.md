@@ -4,7 +4,7 @@ Bug reports, ideas and pull requests are welcome.
 
 ## Reporting a bug
 
-Open an issue with what you did, what you expected and what happened. For a failed build, attach the build log: the build page links to it, and it is also in `jobs/<id>/log.txt` inside the data folder. Say which distribution runs Distro Forge, and the versions of Podman and QEMU.
+Open an issue with what you did, what you expected and what happened. For a failed build, attach the build log: the build page links to it, and it is also in `jobs/<id>/log.txt` inside the data folder. Say which distribution runs Distro Forge, and the versions of Podman and QEMU. Issues are public, so read the log before you post it and remove anything private, such as your user name, folder paths or the text of your scripts. See [PRIVACY.md](PRIVACY.md) for what Distro Forge stores.
 
 ## Setting up
 
