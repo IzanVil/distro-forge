@@ -172,6 +172,20 @@ describe('generateTree base tree', () => {
     }
   });
 
+  it.each(['bookworm', 'trixie'])(
+    'labels the ISO as Distro Forge and not as a Debian or Debian Live project image (%s)',
+    (release) => {
+      const args = lbConfigArgs(
+        blueprint((b) => {
+          b.base.release = release;
+        }),
+      );
+      expect(optionValue(args, '--iso-application')).toBe('Distro Forge');
+      expect(optionValue(args, '--iso-publisher')).toBe('Distro Forge');
+      expect(optionValue(args, '--iso-volume')).toBe('DISTRO_FORGE');
+    },
+  );
+
   it('takes firmware from non-free-firmware when the blueprint asks for it, and only main otherwise', () => {
     const withFirmware = lbConfigArgs(
       blueprint((b) => {

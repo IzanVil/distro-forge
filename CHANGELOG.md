@@ -11,6 +11,10 @@
 - Issue templates and a pull request template.
 - `pnpm release <version>` bumps the version in every package and dates the Unreleased CHANGELOG section.
 
+### Changed
+
+- The ISO is labelled "Distro Forge" (application, publisher and volume) and no longer says that the Debian Live project published it.
+
 ### Fixed
 
 - The container that runs live-build is built again when it is older than 30 days, on a freshly pulled Debian base with every update. Before, it was built once and kept for good, so live-build and debootstrap never got Debian's fixes. When the image cannot be refreshed, for example offline, the build goes on with the old one and says so in the log, and the images it replaces are removed once the new one is built.
