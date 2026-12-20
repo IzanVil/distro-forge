@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.4 — 2026-12-20
+
 ### Added
 
 - Code is formatted and linted with Biome, with `pnpm lint`, `pnpm lint:fix` and `pnpm format`; `pnpm check` runs the linter too.
