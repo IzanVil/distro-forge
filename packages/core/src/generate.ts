@@ -72,7 +72,9 @@ function addTimezone(tree: ConfigTree, bp: Blueprint): void {
   tree.set(
     `${HOOKS_DIR}/9010-timezone.chroot`,
     shellScript([
-      `ln -sf ${shellQuote(`/usr/share/zoneinfo/${bp.system.timezone}`)} /etc/localtime`,
+      'root=${1:-}',
+      `ln -sf ${shellQuote(`/usr/share/zoneinfo/${bp.system.timezone}`)} "$root/etc/localtime"`,
+      `printf '%s\\n' ${shellQuote(bp.system.timezone)} > "$root/etc/timezone"`,
     ]),
   );
 }

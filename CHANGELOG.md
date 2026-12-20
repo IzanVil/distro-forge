@@ -15,6 +15,7 @@
 
 - The container that runs live-build is built again when it is older than 30 days, on a freshly pulled Debian base with every update. Before, it was built once and kept for good, so live-build and debootstrap never got Debian's fixes. When the image cannot be refreshed, for example offline, the build goes on with the old one and says so in the log, and the images it replaces are removed once the new one is built.
 - The header no longer overflows on screens 320 px wide.
+- The image's `/etc/timezone` now holds the chosen time zone. Before, only `/etc/localtime` was set and `/etc/timezone` stayed `Etc/UTC`, so tools that read that file saw UTC.
 
 ## 0.2.3 — 2026-12-07
 

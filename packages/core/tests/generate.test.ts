@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { type Blueprint, defaultBlueprint, generateTree, isExecutablePath } from '../src/index.js';
@@ -159,10 +159,16 @@ describe('generateTree base tree', () => {
       const bp = blueprint((b) => {
         b.system.timezone = timezone;
       });
-      const run = runWithFakeCommands(file(bp, TIMEZONE_HOOK), ['ln']);
+      const run = runWithFakeCommands(file(bp, TIMEZONE_HOOK), ['ln'], {
+        args: ['root'],
+        files: { 'root/etc/.keep': { content: '' } },
+      });
       expect(run.calls, timezone).toEqual([
-        { command: 'ln', args: ['-sf', `/usr/share/zoneinfo/${timezone}`, '/etc/localtime'] },
+        { command: 'ln', args: ['-sf', `/usr/share/zoneinfo/${timezone}`, 'root/etc/localtime'] },
       ]);
+      expect(readFileSync(join(run.dir, 'root/etc/timezone'), 'utf8'), timezone).toBe(
+        `${timezone}\n`,
+      );
     }
   });
 
