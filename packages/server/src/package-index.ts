@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gunzip } from 'node:zlib';
 import { DEFAULT_MIRROR, DEFAULT_RELEASE } from '@distro-forge/core';
+import { trimTrailingSlashes } from './trim-slashes.js';
 
 export interface PackageInfo {
   name: string;
@@ -153,7 +154,7 @@ export class PackageIndex {
     this.release = opts.release ?? DEFAULT_RELEASE;
     this.component = opts.component ?? 'main';
     this.cacheDir = opts.cacheDir;
-    const mirror = (opts.mirror ?? DEFAULT_MIRROR).replace(/\/+$/, '');
+    const mirror = trimTrailingSlashes(opts.mirror ?? DEFAULT_MIRROR);
     this.url = `${mirror}/dists/${this.release}/${this.component}/binary-amd64/Packages.gz`;
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.now = opts.now ?? Date.now;

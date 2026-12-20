@@ -101,6 +101,21 @@ describe('PackageIndex parsing', () => {
   });
 });
 
+describe('PackageIndex mirror', () => {
+  it('does not take quadratic time on a mirror with a very long run of slashes', () => {
+    const mirror = `http://${'/'.repeat(200_000)}a`;
+    const started = performance.now();
+    makeIndex('/cache', fakeFetch(FIXTURE).impl, { mirror });
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  it('ignores trailing slashes in the mirror', async () => {
+    const fetched = fakeFetch(FIXTURE);
+    await makeIndex(tempDir(), fetched.impl, { mirror: `${MIRROR}///` }).refresh();
+    expect(fetched.calls.map((call) => call.url)).toEqual([INDEX_URL]);
+  });
+});
+
 describe('PackageIndex.search', () => {
   it('ranks the exact name, then name prefixes, then other name matches, then description matches', async () => {
     const index = await loaded();

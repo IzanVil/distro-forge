@@ -47,6 +47,13 @@ describe('buildCacheDir', () => {
     );
   });
 
+  it('does not take quadratic time on a mirror with a very long run of slashes', () => {
+    const mirror = `http://${'/'.repeat(200_000)}a`;
+    const started = performance.now();
+    buildCacheDir('/data', base({ mirror }));
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it('names the release and the architecture so the folder can be recognised', () => {
     expect(basename(buildCacheDir('/data', base({ release: 'forky' })))).toMatch(
       /^forky-amd64-[0-9a-f]{12}$/,
