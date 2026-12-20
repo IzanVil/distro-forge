@@ -7,7 +7,11 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**/*.{ts,tsx,js,mjs,cjs,json,css,svg,yml,yaml}", "!pnpm-lock.yaml"]
+    "includes": [
+      "**/*.{ts,tsx,js,mjs,cjs,json,css,svg,yml,yaml}",
+      "!pnpm-lock.yaml",
+      "!.superpowers"
+    ]
   },
   "formatter": {
     "enabled": true,
