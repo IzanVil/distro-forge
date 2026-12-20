@@ -242,6 +242,7 @@
       "placeholder": "echo \"Hola desde el primer arranque\""
     },
     "checked": "ShellCheck revisa cada script antes de empezar la build. Los errores bloquean la build.",
+    "private": "Cualquiera que tenga la ISO puede leer estos scripts, y además se guardan en tu navegador y en la carpeta de la build. No pongas contraseñas, claves ni tokens en ellos.",
     "position": "Script {{position}}",
     "moveUp": "Subir {{name}}",
     "moveDown": "Bajar {{name}}",
@@ -468,7 +469,9 @@
     "license": "Distro Forge es software libre: puedes redistribuirlo y modificarlo según los términos de la GNU General Public License, versión 3, con los términos adicionales de su fichero NOTICE. Una versión modificada debe conservar en esta página la línea «Based on Distro Forge by Izan Vilchez Alcantara» y usar otro nombre.",
     "warranty": "No tiene ninguna garantía, en la medida en que lo permita la ley.",
     "images": "Las imágenes ISO que construyes son tuyas. El software que llevan dentro mantiene sus propias licencias.",
+    "trademark": "Distro Forge no está afiliado al Proyecto Debian ni cuenta con su respaldo. Debian es una marca registrada de Software in the Public Interest, Inc.",
     "licenseLink": "Leer la GNU GPL versión 3",
+    "privacyLink": "Privacidad",
     "sourceLink": "Código fuente"
   }
 }

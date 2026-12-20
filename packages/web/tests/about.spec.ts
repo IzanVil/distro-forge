@@ -24,6 +24,11 @@ test('the header opens the legal notices: author, GPL version 3, no warranty, th
     'https://github.com/IzanVil/distro-forge',
   );
   await expect(main).toContainText(en.about.images);
+  await expect(main).toContainText(en.about.trademark);
+  await expect(main.getByRole('link', { name: en.about.privacyLink })).toHaveAttribute(
+    'href',
+    'https://github.com/IzanVil/distro-forge/blob/master/PRIVACY.md',
+  );
 });
 
 test('in Spanish, the legal notices are in Spanish', async ({ page }) => {

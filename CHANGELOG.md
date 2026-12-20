@@ -10,6 +10,8 @@
 - The weekly audit also reports moderate vulnerabilities, without failing the run.
 - Issue templates and a pull request template.
 - `pnpm release <version>` bumps the version in every package and dates the Unreleased CHANGELOG section.
+- The first-boot scripts step warns that a script is readable inside the ISO and is also kept in your browser and in the build folder, so it must hold no passwords, keys or tokens.
+- The About page says that Distro Forge is not affiliated with the Debian Project and links to the privacy page.
 
 ### Changed
 

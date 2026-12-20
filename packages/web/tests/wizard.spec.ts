@@ -279,6 +279,15 @@ test('first-boot scripts can be added, reordered and deleted', async ({ page }) 
     .toEqual([{ name: 'second', content: 'echo second' }]);
 });
 
+test('the scripts step warns that a script is readable inside the ISO, so it must hold no secrets', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto('/#/step/scripts');
+  await page.getByRole('button', { name: en.scripts.add }).click();
+  await expect(page.getByText(en.scripts.private)).toBeVisible();
+});
+
 test('the file list scrolls to the file the current step changes', async ({ page }) => {
   await mockApi(page);
   await seedDraft(

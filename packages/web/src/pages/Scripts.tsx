@@ -49,6 +49,7 @@ export function Scripts() {
   return (
     <div className="form">
       <p className="form-note">{t('scripts.checked')}</p>
+      <p className="form-note">{t('scripts.private')}</p>
       <ol className="scripts">
         {scripts.map((script, index) => {
           const label =

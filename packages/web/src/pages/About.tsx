@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 const LICENSE_URL = 'https://www.gnu.org/licenses/gpl-3.0.html';
 const SOURCE_URL = 'https://github.com/IzanVil/distro-forge';
+const PRIVACY_URL = 'https://github.com/IzanVil/distro-forge/blob/master/PRIVACY.md';
 
 export function About() {
   const { t } = useTranslation();
@@ -17,12 +18,16 @@ export function About() {
         <p>{t('about.license')}</p>
         <p>{t('about.warranty')}</p>
         <p>{t('about.images')}</p>
+        <p>{t('about.trademark')}</p>
         <p className="about-links">
           <a className="button button-quiet" href={LICENSE_URL} target="_blank" rel="noreferrer">
             {t('about.licenseLink')}
           </a>
           <a className="button button-quiet" href={SOURCE_URL} target="_blank" rel="noreferrer">
             {t('about.sourceLink')}
+          </a>
+          <a className="button button-quiet" href={PRIVACY_URL} target="_blank" rel="noreferrer">
+            {t('about.privacyLink')}
           </a>
         </p>
       </div>
