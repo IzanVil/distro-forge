@@ -52,7 +52,7 @@ pnpm start
 | Variable | Para qué sirve | Por defecto |
 |---|---|---|
 | `DISTRO_FORGE_PORT` | Puerto de la interfaz web | `8484` |
-| `DISTRO_FORGE_DATA` | Dónde se guardan builds, ISOs y cachés | `~/.local/share/distro-forge` |
+| `DISTRO_FORGE_DATA` | Dónde se guardan builds, ISOs y cachés. Tiene que estar en un sistema de ficheros de Linux: exFAT y FAT no admiten los enlaces que necesita una build | `~/.local/share/distro-forge` |
 
 Distro Forge solo escucha en 127.0.0.1 y solo responde a páginas dirigidas a este ordenador. Solo un Distro Forge a la vez puede usar un directorio de datos.
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Starting Distro Forge with its data folder on exFAT or FAT stopped with `EPERM: operation not permitted, link`. Those file systems cannot hold the links a build needs, so the server now says so and tells you to set `DISTRO_FORGE_DATA` to a folder on a Linux file system.
+
 ## 0.2.4 — 2026-12-20
 
 ### Added
