@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 Author: Izan Vilchez Alcantara (IzanVil)
-Status: draft, waiting for approval
+Status: approved
 
 ## Intent
 
