@@ -378,6 +378,7 @@
         "unsupportedVersion": "That file has no design version this Distro Forge reads (it reads version 1).",
         "newerVersion": "That file was made by a newer Distro Forge (design version {{version}}). Update Distro Forge to open it.",
         "oneFile": "Choose or drop one file at a time.",
+        "unreadable": "That file could not be read. Check that it still exists, that it is not a folder and that you have permission to open it.",
         "invalid": "This recipe has errors, so nothing was loaded:"
       }
     }

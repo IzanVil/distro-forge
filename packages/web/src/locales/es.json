@@ -378,6 +378,7 @@
         "unsupportedVersion": "Ese fichero no tiene una versión de diseño que este Distro Forge lea (lee la versión 1).",
         "newerVersion": "Ese fichero lo hizo un Distro Forge más nuevo (versión de diseño {{version}}). Actualiza Distro Forge para abrirlo.",
         "oneFile": "Elige o suelta un solo fichero cada vez.",
+        "unreadable": "No se pudo leer ese fichero. Comprueba que sigue existiendo, que no es una carpeta y que tienes permiso para abrirlo.",
         "invalid": "Esta receta tiene errores, así que no se cargó nada:"
       }
     }

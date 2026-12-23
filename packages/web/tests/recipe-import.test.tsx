@@ -161,6 +161,18 @@ describe('ImportRecipe', () => {
     expect(await screen.findByText(t('recipe.import.dropped', { keys: 'extra' }))).toBeTruthy();
   });
 
+  it('says a file could not be read instead of still announcing the one before', async () => {
+    const { input } = setup();
+    choose(input, file(serializeRecipe(design())));
+    await screen.findByText(t('recipe.import.loaded', { name: 'Forge Lab' }));
+    const gone = file('{}');
+    vi.spyOn(gone, 'text').mockRejectedValue(new DOMException('gone', 'NotReadableError'));
+    choose(input, gone);
+    expect(await screen.findByText(/^That file could not be read\./)).toBeTruthy();
+    expect(screen.queryByText(t('recipe.import.loaded', { name: 'Forge Lab' }))).toBeNull();
+    expect(currentName()).toBe('Forge Lab');
+  });
+
   it('clears the file input after each read so the same file can be chosen again', async () => {
     const { input } = setup();
     const setValue = vi.fn();
