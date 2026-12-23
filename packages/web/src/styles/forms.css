@@ -442,3 +442,30 @@ textarea.input {
     --columns: 1;
   }
 }
+
+.recipe-import {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+}
+
+.recipe-import[data-dragging] {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+}
+
+.recipe-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.recipe-import-errors {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-4);
+}

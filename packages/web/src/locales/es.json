@@ -358,6 +358,29 @@
       "note": "El fichero guarda todos los ajustes y todos los scripts de primer arranque en claro. No pongas contraseñas, claves ni tokens."
     }
   },
+  "recipe": {
+    "import": {
+      "title": "Empezar desde una receta",
+      "button": "Importar receta",
+      "drop": "Suelta aquí un fichero de receta, o elige uno. Sustituye el diseño que estás editando.",
+      "replace": "Esto sustituye el diseño que estás editando por \"{{name}}\".",
+      "replaceYes": "Sustituir mi diseño",
+      "replaceNo": "Conservar mi diseño",
+      "loaded": "Se cargó \"{{name}}\".",
+      "dropped": "Esta versión de Distro Forge ignoró ajustes que no conoce: {{keys}}.",
+      "scripts": "Esta receta trae {{total}} script(s) de primer arranque que se ejecutan como root en el sistema live: {{names}}.",
+      "openScripts": "Leer los scripts",
+      "errors": {
+        "tooLarge": "Ese fichero pesa más de 1 MiB, así que no es una receta.",
+        "notJson": "Ese fichero no es JSON válido.",
+        "notABlueprint": "Ese fichero es JSON, pero no un diseño de Distro Forge.",
+        "unsupportedVersion": "Ese fichero no tiene una versión de diseño que este Distro Forge lea (lee la versión 1).",
+        "newerVersion": "Ese fichero lo hizo un Distro Forge más nuevo (versión de diseño {{version}}). Actualiza Distro Forge para abrirlo.",
+        "oneFile": "Elige o suelta un solo fichero cada vez.",
+        "invalid": "Esta receta tiene errores, así que no se cargó nada:"
+      }
+    }
+  },
   "builds": {
     "link": "Builds",
     "title": "Tus builds",

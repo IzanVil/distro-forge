@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChoiceCards } from '../components/ChoiceCards';
 import { TextField } from '../components/Field';
+import { ImportRecipe } from '../components/ImportRecipe';
 import { RELEASES } from '../desktops';
 import { useBlueprint } from '../state';
 
@@ -11,6 +12,7 @@ export function Base() {
   const firmwareHint = useId();
   return (
     <div className="form">
+      <ImportRecipe />
       <TextField
         label={t('base.name.label')}
         hint={t('base.name.hint')}

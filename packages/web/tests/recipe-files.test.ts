@@ -1,6 +1,11 @@
-import { defaultBlueprint, recipeFileName, serializeRecipe } from '@distro-forge/core';
+import {
+  defaultBlueprint,
+  RECIPE_MAX_BYTES,
+  recipeFileName,
+  serializeRecipe,
+} from '@distro-forge/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { saveRecipe } from '../src/recipe-files';
+import { readRecipeFiles, saveRecipe } from '../src/recipe-files';
 
 const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
 
@@ -39,5 +44,34 @@ describe('saveRecipe', () => {
     expect(revoke).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1000);
     expect(revoke).toHaveBeenCalledWith('blob:recipe');
+  });
+});
+
+describe('readRecipeFiles', () => {
+  const recipe = (name = 'recipe.json') =>
+    new File([serializeRecipe(defaultBlueprint())], name, { type: 'application/json' });
+
+  it('reads one recipe file', async () => {
+    expect(await readRecipeFiles([recipe()])).toEqual({
+      ok: true,
+      blueprint: defaultBlueprint(),
+      dropped: [],
+    });
+  });
+
+  it('asks for one file when there are two or none', async () => {
+    expect(await readRecipeFiles([recipe('a.json'), recipe('b.json')])).toEqual({
+      ok: false,
+      reason: 'oneFile',
+    });
+    expect(await readRecipeFiles([])).toEqual({ ok: false, reason: 'oneFile' });
+  });
+
+  it('refuses a file over 1 MiB without reading it', async () => {
+    const big = recipe();
+    Object.defineProperty(big, 'size', { value: RECIPE_MAX_BYTES + 1 });
+    const read = vi.spyOn(big, 'text');
+    expect(await readRecipeFiles([big])).toEqual({ ok: false, reason: 'tooLarge' });
+    expect(read).not.toHaveBeenCalled();
   });
 });

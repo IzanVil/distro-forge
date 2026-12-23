@@ -358,6 +358,29 @@
       "note": "The file holds every setting and every first-boot script in clear text. Do not put passwords, keys or tokens in it."
     }
   },
+  "recipe": {
+    "import": {
+      "title": "Start from a recipe",
+      "button": "Import recipe",
+      "drop": "Drop a recipe file here, or choose one. It replaces the design you are editing.",
+      "replace": "This replaces the design you are editing with \"{{name}}\".",
+      "replaceYes": "Replace my design",
+      "replaceNo": "Keep my design",
+      "loaded": "Loaded \"{{name}}\".",
+      "dropped": "This version of Distro Forge ignored settings it does not know: {{keys}}.",
+      "scripts": "This recipe has {{total}} first-boot script(s) that run as root on the live system: {{names}}.",
+      "openScripts": "Read the scripts",
+      "errors": {
+        "tooLarge": "That file is larger than 1 MiB, so it is not a recipe.",
+        "notJson": "That file is not valid JSON.",
+        "notABlueprint": "That file is JSON, but not a Distro Forge design.",
+        "unsupportedVersion": "That file has no design version this Distro Forge reads (it reads version 1).",
+        "newerVersion": "That file was made by a newer Distro Forge (design version {{version}}). Update Distro Forge to open it.",
+        "oneFile": "Choose or drop one file at a time.",
+        "invalid": "This recipe has errors, so nothing was loaded:"
+      }
+    }
+  },
   "builds": {
     "link": "Builds",
     "title": "Your builds",
