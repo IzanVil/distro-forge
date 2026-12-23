@@ -1,7 +1,7 @@
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { BuildOptions, runBuild } from '@distro-forge/builder';
-import { BOOT_MARKER, type generateTree } from '@distro-forge/core';
+import { BOOT_MARKER, type generateTree, nameSlug } from '@distro-forge/core';
 import type { BootTestOptions, BootTestResult, bootTest } from '@distro-forge/tester';
 import { buildCacheDir } from './build-cache.js';
 import { interruptedNote, type Job, type JobState, type JobStore } from './store.js';
@@ -37,10 +37,7 @@ function message(error: unknown): string {
 }
 
 function isoFileName(job: Job): string {
-  const slug = job.blueprint.name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  const slug = nameSlug(job.blueprint.name);
   return `${slug === '' ? 'distro' : slug}-${job.blueprint.base.arch}.iso`;
 }
 
