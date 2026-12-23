@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { defaultBlueprint, serializeRecipe } from '@distro-forge/core';
 import { expect, test } from '@playwright/test';
 import en from '../src/locales/en.json' with { type: 'json' };
@@ -143,6 +144,40 @@ test('an ignored setting with a very long name does not widen the page', async (
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
   ).toBeLessThanOrEqual(0);
+});
+
+test('the import box stays highlighted while a file moves over what it contains', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto('/#/step/base');
+  const box = page.getByRole('region', { name: en.recipe.import.title });
+  const area = await box.boundingBox();
+  if (area === null) throw new Error('the import box is not on the page');
+  await box.evaluate((el) => {
+    const changes: boolean[] = [];
+    Object.assign(window, { changes });
+    new MutationObserver(() => changes.push(el.hasAttribute('data-dragging'))).observe(el, {
+      attributeFilter: ['data-dragging'],
+    });
+  });
+  const session = await page.context().newCDPSession(page);
+  const move = (type: 'dragEnter' | 'dragOver', y: number) =>
+    session.send('Input.dispatchDragEvent', {
+      type,
+      x: area.x + 60,
+      y,
+      data: { items: [], files: [fileURLToPath(import.meta.url)], dragOperationsMask: 1 },
+    });
+  await move('dragEnter', area.y + 3);
+  for (let y = 3; y < area.height - 3; y += 3) await move('dragOver', area.y + y);
+  await expect(box).toHaveAttribute('data-dragging', '');
+  await move('dragOver', area.y - 40);
+  await expect(box).not.toHaveAttribute('data-dragging');
+  expect(await page.evaluate(() => (window as unknown as { changes: boolean[] }).changes)).toEqual([
+    true,
+    false,
+  ]);
 });
 
 test('in Spanish, importing a recipe reads in Spanish', async ({ page }) => {
