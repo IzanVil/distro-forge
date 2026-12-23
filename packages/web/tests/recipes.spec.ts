@@ -131,6 +131,20 @@ test('a file dropped on the import box is imported', async ({ page }) => {
   await expect(page.locator('.nameplate-name')).toHaveText('Imported Lab');
 });
 
+test('an ignored setting with a very long name does not widen the page', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await mockApi(page);
+  await page.goto('/#/step/base');
+  await page.setInputFiles(
+    'input[type="file"]',
+    recipeBuffer((bp) => Object.assign(bp, { ['x'.repeat(4000)]: 1 })),
+  );
+  await expect(page.locator('.recipe-import .notice')).toContainText('xxx');
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+});
+
 test('in Spanish, importing a recipe reads in Spanish', async ({ page }) => {
   await page.addInitScript(() => window.localStorage.setItem('distro-forge.language', 'es'));
   await mockApi(page);

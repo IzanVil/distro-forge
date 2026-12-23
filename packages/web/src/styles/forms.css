@@ -459,6 +459,7 @@ textarea.input {
 
 .recipe-import .notice {
   justify-self: stretch;
+  overflow-wrap: anywhere;
 }
 
 .recipe-import-actions {

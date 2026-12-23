@@ -161,6 +161,30 @@ describe('ImportRecipe', () => {
     expect(await screen.findByText(t('recipe.import.dropped', { keys: 'extra' }))).toBeTruthy();
   });
 
+  it('names ten ignored settings at most, says how many more there are and shortens long names', async () => {
+    const { input } = setup();
+    const extra = (total: number) =>
+      Object.fromEntries(Array.from({ length: total }, (_, i) => [`extra${i + 10}`, 1]));
+    choose(input, file(JSON.stringify({ ...design(), ...extra(12) })));
+    const ten = Object.keys(extra(10)).join(', ');
+    expect(await screen.findByText(t('recipe.import.dropped', { keys: ten }))).toBeTruthy();
+    expect(screen.getByText('And 2 more.')).toBeTruthy();
+    choose(input, file(JSON.stringify({ ...design(), ['k'.repeat(500)]: 1 })));
+    fireEvent.click(await screen.findByRole('button', { name: t('recipe.import.replaceYes') }));
+    expect(
+      await screen.findByText(t('recipe.import.dropped', { keys: `${'k'.repeat(79)}…` })),
+    ).toBeTruthy();
+    expect(screen.queryByText(/^And /)).toBeNull();
+  });
+
+  it('lists ten errors at most and says how many more there are', async () => {
+    const { container, input } = setup();
+    const wrong = Array.from({ length: 13 }, (_, i) => `BAD ${i}`);
+    choose(input, file(serializeRecipe(design((bp) => bp.packages.add.push(...wrong)))));
+    expect(await screen.findByText('And 3 more.')).toBeTruthy();
+    expect(container.querySelectorAll('.recipe-import-errors li')).toHaveLength(10);
+  });
+
   it('says a file could not be read instead of still announcing the one before', async () => {
     const { input } = setup();
     choose(input, file(serializeRecipe(design())));

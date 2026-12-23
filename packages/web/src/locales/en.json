@@ -370,6 +370,7 @@
       "dropped": "This version of Distro Forge ignored settings it does not know: {{keys}}.",
       "scripts_one": "This recipe has {{count}} first-boot script that runs as root on the live system: {{names}}.",
       "scripts_other": "This recipe has {{count}} first-boot scripts that run as root on the live system: {{names}}.",
+      "more": "And {{total}} more.",
       "openScripts": "Read the scripts",
       "errors": {
         "tooLarge": "That file is larger than 1 MiB, so it is not a recipe.",

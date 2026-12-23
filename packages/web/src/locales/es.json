@@ -370,6 +370,7 @@
       "dropped": "Esta versión de Distro Forge ignoró ajustes que no conoce: {{keys}}.",
       "scripts_one": "Esta receta trae {{count}} script de primer arranque que se ejecuta como root en el sistema live: {{names}}.",
       "scripts_other": "Esta receta trae {{count}} scripts de primer arranque que se ejecutan como root en el sistema live: {{names}}.",
+      "more": "Y {{total}} más.",
       "openScripts": "Leer los scripts",
       "errors": {
         "tooLarge": "Ese fichero pesa más de 1 MiB, así que no es una receta.",

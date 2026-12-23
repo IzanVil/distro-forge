@@ -11,6 +11,13 @@ type Failed = Exclude<ReadResult, { ok: true }>;
 type Outcome =
   { kind: 'failed'; result: Failed } | { kind: 'loaded'; blueprint: Blueprint; dropped: string[] };
 
+const SHOWN = 10;
+const NAME_LENGTH = 80;
+
+function shorten(name: string): string {
+  return name.length > NAME_LENGTH ? `${name.slice(0, NAME_LENGTH - 1)}…` : name;
+}
+
 function hasFiles(event: DragEvent): boolean {
   return event.dataTransfer.types.includes('Files');
 }
@@ -125,12 +132,15 @@ export function ImportRecipe() {
             </p>
             {outcome.result.reason === 'invalid' && (
               <ul className="recipe-import-errors">
-                {outcome.result.errors.map((error) => (
+                {outcome.result.errors.slice(0, SHOWN).map((error) => (
                   <li key={`${error.path}|${error.message}`}>
                     <code>{error.path}</code> {fieldErrorText(error, t)}
                   </li>
                 ))}
               </ul>
+            )}
+            {outcome.result.reason === 'invalid' && outcome.result.errors.length > SHOWN && (
+              <p>{t('recipe.import.more', { total: outcome.result.errors.length - SHOWN })}</p>
             )}
           </div>
         </div>
@@ -140,7 +150,14 @@ export function ImportRecipe() {
           <div>
             <p>{t('recipe.import.loaded', { name: outcome.blueprint.name })}</p>
             {outcome.dropped.length > 0 && (
-              <p>{t('recipe.import.dropped', { keys: outcome.dropped.join(', ') })}</p>
+              <p>
+                {t('recipe.import.dropped', {
+                  keys: outcome.dropped.slice(0, SHOWN).map(shorten).join(', '),
+                })}
+              </p>
+            )}
+            {outcome.dropped.length > SHOWN && (
+              <p>{t('recipe.import.more', { total: outcome.dropped.length - SHOWN })}</p>
             )}
             {scripts.length > 0 && (
               <p>
