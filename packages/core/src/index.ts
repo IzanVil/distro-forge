@@ -4,3 +4,5 @@ export { BOOT_MARKER } from './boot-marker.js';
 export * from './field-errors.js';
 export { normalizeScript } from './first-boot.js';
 export { type ConfigTree, generateTree, isExecutablePath } from './generate.js';
+export * from './recipe.js';
+export { nameSlug } from './slug.js';
