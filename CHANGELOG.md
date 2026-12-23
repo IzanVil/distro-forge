@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-23
+
 ### Added
 
 - Recipes: **Export recipe** in the Review step saves the design as a `distro-forge-<name>.json` file, and **Import recipe** in the Base step loads one, by choosing it or dropping it on the page. Everything happens in the browser. A file that is not a valid design loads nothing and lists its errors, one that brings first-boot scripts says so and offers to open the Scripts step, and replacing a draft you changed asks first.
