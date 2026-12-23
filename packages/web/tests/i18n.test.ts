@@ -63,7 +63,8 @@ describe('locale files', () => {
       ),
     );
     expect(used.length).toBeGreaterThan(0);
-    for (const [file, key] of used) expect(enTexts.has(key), `${key} in ${file}`).toBe(true);
+    for (const [file, key] of used)
+      expect(enTexts.has(key) || enTexts.has(`${key}_other`), `${key} in ${file}`).toBe(true);
   });
 
   it('components contain no hard-coded user-facing text', () => {

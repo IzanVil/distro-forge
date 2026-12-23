@@ -89,7 +89,7 @@ test('a recipe with first-boot scripts says so and opens the Scripts step', asyn
   );
   await expect(
     page.getByText(
-      en.recipe.import.scripts.replace('{{total}}', '1').replace('{{names}}', 'hello'),
+      en.recipe.import.scripts_one.replace('{{count}}', '1').replace('{{names}}', 'hello'),
     ),
   ).toBeVisible();
   await page.getByRole('button', { name: en.recipe.import.openScripts }).click();

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- The notice about first-boot scripts uses the singular or the plural, instead of "script(s)".
+
 ## 0.3.0 — 2026-12-23
 
 ### Added

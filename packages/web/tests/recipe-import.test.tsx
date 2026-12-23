@@ -122,10 +122,30 @@ describe('ImportRecipe', () => {
       ),
     );
     expect(
-      await screen.findByText(t('recipe.import.scripts', { total: 2, names: 'first, second' })),
+      await screen.findByText(t('recipe.import.scripts', { count: 2, names: 'first, second' })),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: t('recipe.import.openScripts') }));
     expect(window.location.hash).toBe('#/step/scripts');
+  });
+
+  it('speaks of one first-boot script in the singular', async () => {
+    const { input } = setup();
+    choose(
+      input,
+      file(
+        serializeRecipe(
+          design((bp) => bp.firstBoot.scripts.push({ name: 'only', content: 'echo 1\n' })),
+        ),
+      ),
+    );
+    expect(
+      await screen.findByText(
+        'This recipe has 1 first-boot script that runs as root on the live system: only.',
+      ),
+    ).toBeTruthy();
+    expect(i18n.getFixedT('es')('recipe.import.scripts', { count: 1, names: 'only' })).toBe(
+      'Esta receta trae 1 script de primer arranque que se ejecuta como root en el sistema live: only.',
+    );
   });
 
   it('does not mention scripts when the recipe has none', async () => {

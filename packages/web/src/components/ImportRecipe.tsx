@@ -145,7 +145,7 @@ export function ImportRecipe() {
             {scripts.length > 0 && (
               <p>
                 {t('recipe.import.scripts', {
-                  total: scripts.length,
+                  count: scripts.length,
                   names: scripts.map((script) => script.name).join(', '),
                 })}
               </p>
