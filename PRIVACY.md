@@ -32,6 +32,8 @@ It also keeps `distro-forge.doctorShown` in `sessionStorage`, so the system chec
 
 The **Builds** page deletes a build with all its files. Deleting the data folder removes everything the program ever stored. Nothing is kept anywhere else.
 
+**Recipe files** are read and saved only when you ask. **Export recipe** makes your browser save the design as a `.json` file wherever you choose, and **Import recipe** reads the one file you pick or drop on the page. Both happen in your browser: the file is never sent to the server and never leaves your computer, and the program keeps no list of the files you used. A recipe holds every setting and the text of your first-boot scripts, so treat it like the draft: do not put passwords, keys or tokens in one, and read a recipe from someone else before you build it, because its scripts run as root on the live system.
+
 The server only listens on `127.0.0.1` and only answers pages addressed to this computer. It writes no access log.
 
 ## Which servers it talks to

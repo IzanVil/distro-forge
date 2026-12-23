@@ -35,6 +35,7 @@ Pick a desktop, packages, theme and system settings, add first-boot scripts, and
 | **Builds without root** | live-build runs inside a rootless Podman container, with a package cache shared between builds of the same release. |
 | **Automatic boot test** | Each ISO is booted in QEMU without a window. The test passes when the live system reaches `multi-user.target` and prints a marker on the serial console. |
 | **Progress you can leave** | Phases and the live-build log stream into the page. Close the tab and open the build again later, or cancel it and the container stops. |
+| **Recipes** | Save the design you are editing as a `.json` file from the Review step and load it again, or someone else's, from the Base step. Both happen in the browser, nothing is uploaded, and an imported file is checked exactly like your own settings. |
 | **Private by design** | Everything runs on your computer: no accounts, no telemetry, nothing sent to the author. See [PRIVACY.md](PRIVACY.md). |
 | **English and Spanish** | The interface, in both languages. |
 
@@ -73,6 +74,12 @@ Distro Forge is developed and tested on Fedora (KDE Plasma). It also works on Ub
 The build itself runs Debian inside a Podman container, whatever distribution is your host.
 
 ## Using it
+
+### Share a design
+
+**Export recipe** in the Review step downloads the design as `distro-forge-<name>.json`. **Import recipe** in the Base step loads such a file, by choosing it or by dropping it on the box. Nothing is loaded unless the whole file is valid: otherwise the page lists the errors and your draft is untouched. If your draft is not the default design, it asks before replacing it.
+
+The file holds every setting and every first-boot script in clear text, and the scripts run as root on the live system. When you import a recipe, the page tells you how many scripts it brings and offers to open the Scripts step so you can read them first. Do not put passwords, keys or tokens in a design you plan to share.
 
 ### How long a build takes
 

@@ -32,6 +32,8 @@ También guarda `distro-forge.doctorShown` en `sessionStorage`, para que la comp
 
 La página **Builds** borra una build con todos sus ficheros. Borrar la carpeta de datos elimina todo lo que el programa guardó alguna vez. No se guarda nada en ningún otro sitio.
 
+**Los ficheros de receta** se leen y se guardan solo cuando tú lo pides. **Exportar receta** hace que tu navegador guarde el diseño como un fichero `.json` donde elijas, e **Importar receta** lee el único fichero que eliges o sueltas en la página. Las dos cosas ocurren en tu navegador: el fichero nunca se envía al servidor ni sale de tu ordenador, y el programa no guarda ninguna lista de los ficheros que usaste. Una receta contiene todos los ajustes y el texto de tus scripts de primer arranque, así que trátala como el borrador: no pongas contraseñas, claves ni tokens, y lee una receta de otra persona antes de construirla, porque sus scripts se ejecutan como root en el sistema live.
+
 El servidor solo escucha en `127.0.0.1` y solo responde a páginas dirigidas a este ordenador. No escribe ningún registro de accesos.
 
 ## Con qué servidores habla

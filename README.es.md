@@ -35,6 +35,7 @@ Elige escritorio, paquetes, tema y ajustes del sistema, añade scripts de primer
 | **Construye sin root** | live-build se ejecuta en un contenedor de Podman sin root, con una caché de paquetes compartida entre las builds de la misma versión. |
 | **Prueba de arranque automática** | Cada ISO se arranca en QEMU sin ventana. La prueba pasa cuando el sistema live llega a `multi-user.target` y escribe una marca en la consola serie. |
 | **Progreso que puedes dejar** | Las fases y el log de live-build aparecen en la página. Cierra la pestaña y vuelve a abrir la build más tarde, o cancélala y el contenedor se detiene. |
+| **Recetas** | Guarda el diseño que estás editando como un fichero `.json` desde el paso Revisar y vuelve a cargarlo, o carga el de otra persona, desde el paso Base. Las dos cosas ocurren en el navegador, no se sube nada, y un fichero importado se comprueba igual que tus propios ajustes. |
 | **Privado por diseño** | Todo se ejecuta en tu ordenador: sin cuentas, sin telemetría, nada se envía al autor. Mira [PRIVACY.es.md](PRIVACY.es.md). |
 | **Inglés y español** | La interfaz, en los dos idiomas. |
 
@@ -73,6 +74,12 @@ Distro Forge se desarrolla y se prueba en Fedora (KDE Plasma). También funciona
 La build en sí ejecuta Debian dentro de un contenedor de Podman, sea cual sea tu distribución.
 
 ## Uso
+
+### Compartir un diseño
+
+**Exportar receta**, en el paso Revisar, descarga el diseño como `distro-forge-<nombre>.json`. **Importar receta**, en el paso Base, carga un fichero así, eligiéndolo o soltándolo sobre el recuadro. No se carga nada si el fichero entero no es válido: la página lista los errores y tu borrador queda intacto. Si tu borrador no es el diseño por defecto, pregunta antes de sustituirlo.
+
+El fichero guarda todos los ajustes y todos los scripts de primer arranque en claro, y los scripts se ejecutan como root en el sistema live. Al importar una receta, la página te dice cuántos scripts trae y te ofrece abrir el paso Scripts para que los leas antes. No pongas contraseñas, claves ni tokens en un diseño que vayas a compartir.
 
 ### Cuánto tarda una build
 

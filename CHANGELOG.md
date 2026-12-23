@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- Recipes: **Export recipe** in the Review step saves the design as a `distro-forge-<name>.json` file, and **Import recipe** in the Base step loads one, by choosing it or dropping it on the page. Everything happens in the browser. A file that is not a valid design loads nothing and lists its errors, one that brings first-boot scripts says so and offers to open the Scripts step, and replacing a draft you changed asks first.
+- `@distro-forge/core` exports `serializeRecipe`, `parseRecipe`, `recipeFileName`, `sameDesign`, `nameSlug` and `RECIPE_MAX_BYTES`.
+
 ### Fixed
 
 - Starting Distro Forge with its data folder on exFAT or FAT stopped with `EPERM: operation not permitted, link`. Those file systems cannot hold the links a build needs, so the server now says so and tells you to set `DISTRO_FORGE_DATA` to a folder on a Linux file system.
