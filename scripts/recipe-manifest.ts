@@ -45,3 +45,28 @@ export function manifestProblems(manifest: Manifest, files: Record<string, strin
     return sha256(text) === result.sha256 ? [] : [`${id} changed after its boot test`];
   });
 }
+
+export type Git = (args: string[]) => { status: number; stdout: string };
+
+function treeAt(git: Git, ref: string): string | undefined {
+  const { status, stdout } = git(['rev-parse', '--verify', `${ref}:packages`]);
+  return status === 0 ? stdout.trim() : undefined;
+}
+
+export function sourceTree(git: Git): { tree: string } | { problem: string } {
+  const changes = git(['status', '--porcelain', '--', 'packages', 'pnpm-lock.yaml']);
+  const tree = treeAt(git, 'HEAD');
+  if (changes.status !== 0 || tree === undefined)
+    return { problem: 'Git could not read the source tree' };
+  if (changes.stdout.trim() !== '')
+    return { problem: 'packages/ or pnpm-lock.yaml have uncommitted changes' };
+  return { tree };
+}
+
+export function sourceProblems(manifest: Manifest, git: Git): string[] {
+  return Object.entries(manifest.recipes).flatMap(([id, { version, source }]) =>
+    (treeAt(git, `v${version}`) ?? treeAt(git, 'HEAD')) === source
+      ? []
+      : [`${id} was tested with other code than ${version}`],
+  );
+}

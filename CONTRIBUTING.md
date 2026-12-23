@@ -21,6 +21,12 @@ Follow the requirements and the start instructions in the [README](README.md). `
 - A change to what users see or do goes in `CHANGELOG.md` under "Unreleased", and in the README if it changes how something is used.
 - The notes of a GitHub release have two parts, `## English` and then `## Español`. The website shows each part on its own language's news page, and publishing a release rebuilds it.
 
+## Recipes
+
+The website's gallery shows the recipes in `recipes/`: one design per file, written exactly as **Export recipe** saves it, with its texts in `catalog.json`. `pnpm recipes` builds and boot-tests all of them with the real server, or only the ones you name, and records each result in `manifest.json`, which nobody edits by hand. It takes long and needs Podman, QEMU and KVM, so the CI does not run it.
+
+A recipe appears on the website only after its boot test, and a changed recipe needs a new one. Commit every change to `packages/` first, because the manifest records the code that ran, and run `pnpm recipes --check` before tagging a release.
+
 ## License of contributions
 
 Distro Forge is licensed under the GNU General Public License, version 3, with the additional terms in [NOTICE](NOTICE). By sending a contribution you agree that it is licensed under those same terms.
