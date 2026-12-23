@@ -1,3 +1,39 @@
 {
-  "recipes": {}
+  "recipes": {
+    "console": {
+      "sha256": "5172f0c63053e4ac0ab9c6f938a35634f3e1ba13b968bc65f6e51c0af73991e5",
+      "version": "0.3.0",
+      "source": "7ec9254f921ff28da4bd610109c3884787bf4e88",
+      "testedOn": "2026-12-23",
+      "isoBytes": 986710016
+    },
+    "developer": {
+      "sha256": "91981c8b9445fe530e78639468a193c4f43a5bdc7588a8435d657a8b25ce3b6f",
+      "version": "0.3.0",
+      "source": "7ec9254f921ff28da4bd610109c3884787bf4e88",
+      "testedOn": "2026-12-23",
+      "isoBytes": 2667577344
+    },
+    "light-laptop": {
+      "sha256": "d98a18b59dcb378cc73fee0cf7f1cc6ec5b73c8d26830a55acf0c131e12912d8",
+      "version": "0.3.0",
+      "source": "7ec9254f921ff28da4bd610109c3884787bf4e88",
+      "testedOn": "2026-12-23",
+      "isoBytes": 1957183488
+    },
+    "rescue": {
+      "sha256": "394c710fe82c4ca50c13f44de154fd565da62ecec8ca3f9dfaf303d8e1149441",
+      "version": "0.3.0",
+      "source": "7ec9254f921ff28da4bd610109c3884787bf4e88",
+      "testedOn": "2026-12-23",
+      "isoBytes": 1988689920
+    },
+    "student": {
+      "sha256": "247fc441bd2b38945e85d60a15c5e1ca4a8657f075e32c63353e0e5ed65fe908",
+      "version": "0.3.0",
+      "source": "7ec9254f921ff28da4bd610109c3884787bf4e88",
+      "testedOn": "2026-12-23",
+      "isoBytes": 3452731392
+    }
+  }
 }
