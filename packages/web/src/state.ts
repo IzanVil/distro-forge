@@ -35,6 +35,7 @@ export interface BlueprintState {
   blueprint: Blueprint;
   set(patch: DeepPartial<Blueprint>): void;
   reset(): void;
+  replace(blueprint: Blueprint): void;
   errors: Record<string, string>;
   validation: Validation;
   showErrors(errors: FieldError[]): void;
@@ -160,6 +161,7 @@ export function BlueprintProvider({
     [],
   );
   const reset = useCallback(() => setBlueprint(defaultBlueprint()), []);
+  const replace = useCallback((next: Blueprint) => setBlueprint(next), []);
   const showErrors = useCallback((result: FieldError[]) => {
     latest.current += 1;
     setFound(result);
@@ -167,8 +169,8 @@ export function BlueprintProvider({
   }, []);
 
   const value = useMemo<BlueprintState>(
-    () => ({ blueprint, set, reset, errors, validation, showErrors, draftKept }),
-    [blueprint, set, reset, errors, validation, showErrors, draftKept],
+    () => ({ blueprint, set, reset, replace, errors, validation, showErrors, draftKept }),
+    [blueprint, set, reset, replace, errors, validation, showErrors, draftKept],
   );
   return createElement(BlueprintContext.Provider, { value }, children);
 }

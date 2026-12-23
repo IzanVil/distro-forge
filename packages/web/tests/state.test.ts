@@ -36,6 +36,22 @@ describe('useBlueprint', () => {
     expect(result.current.blueprint.packages).toEqual({ add: ['git'], remove: [] });
   });
 
+  it('replaces the whole design and keeps it as the draft', () => {
+    const { result } = setup();
+    const imported: Blueprint = { ...defaultBlueprint(), name: 'Imported' };
+    act(() => result.current.replace(imported));
+    expect(result.current.blueprint).toEqual(imported);
+    expect(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '{}').name).toBe('Imported');
+  });
+
+  it('validates the design it was given', async () => {
+    const validate = vi.fn<Validate>(async () => []);
+    const { result } = setup(validate);
+    const imported: Blueprint = { ...defaultBlueprint(), name: 'Imported' };
+    act(() => result.current.replace(imported));
+    await waitFor(() => expect(validate).toHaveBeenLastCalledWith(imported));
+  });
+
   it('saves the draft to localStorage and restores it in a new session', () => {
     const first = setup();
     act(() => first.result.current.set({ name: 'My distro' }));
