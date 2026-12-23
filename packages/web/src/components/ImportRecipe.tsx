@@ -92,23 +92,25 @@ export function ImportRecipe() {
       {pending !== undefined && (
         <div className="notice notice-warning" role="alert">
           <Icon name="alert" size={16} />
-          <span>{t('recipe.import.replace', { name: pending.blueprint.name })}</span>
-          <div className="recipe-import-actions">
-            <button
-              ref={confirm}
-              type="button"
-              className="button button-primary"
-              onClick={() => apply(pending)}
-            >
-              {t('recipe.import.replaceYes')}
-            </button>
-            <button
-              type="button"
-              className="button button-quiet"
-              onClick={() => setPending(undefined)}
-            >
-              {t('recipe.import.replaceNo')}
-            </button>
+          <div>
+            <p>{t('recipe.import.replace', { name: pending.blueprint.name })}</p>
+            <div className="recipe-import-actions">
+              <button
+                ref={confirm}
+                type="button"
+                className="button button-primary"
+                onClick={() => apply(pending)}
+              >
+                {t('recipe.import.replaceYes')}
+              </button>
+              <button
+                type="button"
+                className="button button-quiet"
+                onClick={() => setPending(undefined)}
+              >
+                {t('recipe.import.replaceNo')}
+              </button>
+            </div>
           </div>
         </div>
       )}
