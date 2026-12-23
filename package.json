@@ -16,7 +16,7 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
-    "test": "pnpm -r test",
+    "test": "pnpm -r test && vitest run --dir scripts",
     "coverage": "pnpm -r coverage",
     "typecheck": "pnpm -r typecheck && tsc -p scripts/tsconfig.json",
     "check": "pnpm build && pnpm lint && pnpm typecheck && pnpm test && pnpm --filter @distro-forge/web test:e2e",

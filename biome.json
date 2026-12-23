@@ -10,7 +10,8 @@
     "includes": [
       "**/*.{ts,tsx,js,mjs,cjs,json,css,svg,yml,yaml}",
       "!pnpm-lock.yaml",
-      "!.superpowers"
+      "!.superpowers",
+      "!recipes"
     ]
   },
   "formatter": {

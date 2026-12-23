@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "name": "Student desktop",
+  "base": {
+    "release": "trixie",
+    "arch": "amd64",
+    "mirror": "http://deb.debian.org/debian",
+    "nonFreeFirmware": true
+  },
+  "desktop": {
+    "environment": "kde",
+    "displayManager": "sddm"
+  },
+  "packages": {
+    "add": [
+      "geogebra",
+      "kalzium",
+      "kgeography",
+      "marble",
+      "step",
+      "xournalpp",
+      "zim"
+    ],
+    "remove": []
+  },
+  "appearance": {
+    "theme": "Breeze",
+    "icons": "breeze-dark",
+    "font": "Noto Sans",
+    "wallpaperColor": "#1e1e2e"
+  },
+  "system": {
+    "hostname": "student",
+    "liveUser": "user",
+    "timezone": "UTC",
+    "keyboard": "us",
+    "locale": "en_US.UTF-8"
+  },
+  "firstBoot": {
+    "scripts": []
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "name": "Console",
+  "base": {
+    "release": "trixie",
+    "arch": "amd64",
+    "mirror": "http://deb.debian.org/debian",
+    "nonFreeFirmware": true
+  },
+  "desktop": {
+    "environment": "none",
+    "displayManager": "none"
+  },
+  "packages": {
+    "add": [
+      "curl",
+      "htop",
+      "less",
+      "network-manager",
+      "openssh-client",
+      "rsync",
+      "tmux",
+      "vim"
+    ],
+    "remove": []
+  },
+  "appearance": {
+    "theme": "Breeze",
+    "icons": "breeze-dark",
+    "font": "Noto Sans",
+    "wallpaperColor": "#1e1e2e"
+  },
+  "system": {
+    "hostname": "console",
+    "liveUser": "user",
+    "timezone": "UTC",
+    "keyboard": "us",
+    "locale": "en_US.UTF-8"
+  },
+  "firstBoot": {
+    "scripts": []
+  }
+}

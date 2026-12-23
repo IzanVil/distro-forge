@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "name": "Light laptop",
+  "base": {
+    "release": "trixie",
+    "arch": "amd64",
+    "mirror": "http://deb.debian.org/debian",
+    "nonFreeFirmware": true
+  },
+  "desktop": {
+    "environment": "xfce",
+    "displayManager": "lightdm"
+  },
+  "packages": {
+    "add": [
+      "systemd-zram-generator",
+      "tlp"
+    ],
+    "remove": [
+      "libreoffice-common",
+      "libreoffice-core"
+    ]
+  },
+  "appearance": {
+    "theme": "Breeze",
+    "icons": "breeze-dark",
+    "font": "Noto Sans",
+    "wallpaperColor": "#1e1e2e"
+  },
+  "system": {
+    "hostname": "light-laptop",
+    "liveUser": "user",
+    "timezone": "UTC",
+    "keyboard": "us",
+    "locale": "en_US.UTF-8"
+  },
+  "firstBoot": {
+    "scripts": []
+  }
+}

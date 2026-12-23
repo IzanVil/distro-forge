@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "name": "Developer workstation",
+  "base": {
+    "release": "trixie",
+    "arch": "amd64",
+    "mirror": "http://deb.debian.org/debian",
+    "nonFreeFirmware": true
+  },
+  "desktop": {
+    "environment": "gnome",
+    "displayManager": "gdm3"
+  },
+  "packages": {
+    "add": [
+      "build-essential",
+      "cmake",
+      "fd-find",
+      "gdb",
+      "git",
+      "jq",
+      "meld",
+      "neovim",
+      "nodejs",
+      "npm",
+      "pipx",
+      "podman",
+      "python3-venv",
+      "ripgrep",
+      "shellcheck",
+      "sqlite3",
+      "tmux"
+    ],
+    "remove": []
+  },
+  "appearance": {
+    "theme": "Breeze",
+    "icons": "breeze-dark",
+    "font": "Noto Sans",
+    "wallpaperColor": "#1e1e2e"
+  },
+  "system": {
+    "hostname": "developer",
+    "liveUser": "user",
+    "timezone": "UTC",
+    "keyboard": "us",
+    "locale": "en_US.UTF-8"
+  },
+  "firstBoot": {
+    "scripts": [
+      {
+        "name": "inotify-watches",
+        "content": "#!/bin/sh\nset -e\necho 'fs.inotify.max_user_watches=524288' > /etc/sysctl.d/60-inotify-watches.conf\nsysctl -p /etc/sysctl.d/60-inotify-watches.conf\n"
+      }
+    ]
+  }
+}
