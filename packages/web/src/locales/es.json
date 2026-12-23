@@ -352,6 +352,10 @@
     "firmware": {
       "included": "Incluido",
       "excluded": "No incluido"
+    },
+    "export": {
+      "button": "Exportar receta",
+      "note": "El fichero guarda todos los ajustes y todos los scripts de primer arranque en claro. No pongas contraseñas, claves ni tokens."
     }
   },
   "builds": {

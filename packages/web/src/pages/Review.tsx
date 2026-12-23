@@ -2,6 +2,7 @@ import type { Blueprint } from '@distro-forge/core';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError, api, serverUnreachable } from '../api';
+import { ExportRecipe } from '../components/ExportRecipe';
 import { Icon } from '../components/Icon';
 import { useDoctor } from '../doctor';
 import { navigate, routeHref, type StepId, stepOfPath } from '../route';
@@ -259,6 +260,7 @@ export function Review() {
             {t('review.lastBuild')}
           </a>
         )}
+        <ExportRecipe />
       </div>
       <Summary bp={blueprint} />
     </div>

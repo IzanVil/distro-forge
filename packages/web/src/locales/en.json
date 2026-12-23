@@ -352,6 +352,10 @@
     "firmware": {
       "included": "Included",
       "excluded": "Not included"
+    },
+    "export": {
+      "button": "Export recipe",
+      "note": "The file holds every setting and every first-boot script in clear text. Do not put passwords, keys or tokens in it."
     }
   },
   "builds": {
