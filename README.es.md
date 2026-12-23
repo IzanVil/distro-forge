@@ -81,6 +81,8 @@ La build en sí ejecuta Debian dentro de un contenedor de Podman, sea cual sea t
 
 El fichero guarda todos los ajustes y todos los scripts de primer arranque en claro, y los scripts se ejecutan como root en el sistema live. Al importar una receta, la página te dice cuántos scripts trae y te ofrece abrir el paso Scripts para que los leas antes. No pongas contraseñas, claves ni tokens en un diseño que vayas a compartir.
 
+La [galería de recetas](https://izanvil.github.io/distro-forge-web/es/recipes/) tiene cinco diseños listos: un portátil ligero, una estación de desarrollo, una imagen de consola, una de rescate de discos y un escritorio de estudiante. Cada una dice con qué versión de Distro Forge se construyó y se probó su arranque, y cuándo. Sus ficheros están en [`recipes/`](recipes).
+
 ### Cuánto tarda una build
 
 En un Fedora con KVM y la caché ya llena, con el firmware no libre que viene por defecto, una imagen mínima sin escritorio tardó 5 minutos y la imagen KDE por defecto 16 minutos, prueba de arranque incluida (medido el 5 de diciembre de 2026). La prueba de arranque se llevó cerca de un minuto de ese tiempo, y comprimir el sistema en la imagen con zstd otro minuto en KDE. La primera build, con la caché vacía, tarda más. La ISO mínima ocupa 945 MB y la de KDE 3,2 GB.

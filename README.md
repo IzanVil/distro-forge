@@ -81,6 +81,8 @@ The build itself runs Debian inside a Podman container, whatever distribution is
 
 The file holds every setting and every first-boot script in clear text, and the scripts run as root on the live system. When you import a recipe, the page tells you how many scripts it brings and offers to open the Scripts step so you can read them first. Do not put passwords, keys or tokens in a design you plan to share.
 
+The [recipe gallery](https://izanvil.github.io/distro-forge-web/recipes/) has five ready-made designs: a light laptop, a developer workstation, a console image, a disk rescue image and a student desktop. Each says which version of Distro Forge built and boot-tested it, and when. Their files are in [`recipes/`](recipes).
+
 ### How long a build takes
 
 On a Fedora machine with KVM and a warm cache, with non-free firmware as by default, a minimal image without a desktop took 5 minutes and the default KDE image 16 minutes, boot test included (measured on 2026-12-05). The boot test took about a minute of that, and compressing the system into the image with zstd another minute for KDE. The first build, with an empty cache, takes longer. The minimal ISO is 945 MB and the KDE one 3.2 GB.

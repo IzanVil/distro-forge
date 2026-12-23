@@ -5,6 +5,7 @@
 ### Added
 
 - Recipes: **Export recipe** in the Review step saves the design as a `distro-forge-<name>.json` file, and **Import recipe** in the Base step loads one, by choosing it or dropping it on the page. Everything happens in the browser. A file that is not a valid design loads nothing and lists its errors, one that brings first-boot scripts says so and offers to open the Scripts step, and replacing a draft you changed asks first.
+- Five ready-made recipes in `recipes/`, shown in a gallery on the website: a light laptop, a developer workstation, a console image, a disk rescue image and a student desktop. `pnpm recipes` builds and boot-tests them with the real server and records the version, the date and the code that ran.
 - `@distro-forge/core` exports `serializeRecipe`, `parseRecipe`, `recipeFileName`, `sameDesign`, `nameSlug` and `RECIPE_MAX_BYTES`.
 
 ### Fixed
