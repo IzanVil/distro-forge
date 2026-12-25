@@ -21,6 +21,7 @@ import {
   LogBuffer,
   PHASES,
   type Phase,
+  plainLine,
   viewOfJob,
 } from '../progress';
 import { navigate } from '../route';
@@ -344,7 +345,7 @@ function Outcome({ job, view }: { job: Job; view: BuildView }) {
               <code>
                 {view.error.tail.map((line, index) => (
                   <span key={index} className="code-line">
-                    {line}
+                    {plainLine(line)}
                     {'\n'}
                   </span>
                 ))}

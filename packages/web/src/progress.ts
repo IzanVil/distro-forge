@@ -50,12 +50,24 @@ export function applyEvent(view: BuildView, event: JobEvent): BuildView {
   }
 }
 
+const ESCAPE = String.fromCharCode(27);
+const BELL = String.fromCharCode(7);
+const TERMINAL_CODES = new RegExp(
+  `${ESCAPE}(?:\\[[0-?]*[ -/]*[@-~]|\\][^${BELL}${ESCAPE}]*(?:${BELL}|${ESCAPE}\\\\)|[ -/]*[0-Z\\\\^-~])`,
+  'g',
+);
+
+export function plainLine(line: string): string {
+  const states = line.replace(TERMINAL_CODES, '').split('\r');
+  return states.findLast((state) => state !== '') ?? '';
+}
+
 export class LogBuffer {
   private readonly lines: string[] = [];
 
   put(seq: number, line: string): void {
     if (!Number.isInteger(seq) || seq < 1) return;
-    this.lines[seq - 1] = line;
+    this.lines[seq - 1] = plainLine(line);
   }
 
   get length(): number {

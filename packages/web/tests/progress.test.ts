@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { JobEvent } from '../src/api';
-import { applyEvent, formatElapsed, initialView, LogBuffer } from '../src/progress';
+import { applyEvent, formatElapsed, initialView, LogBuffer, plainLine } from '../src/progress';
 
 describe('applyEvent', () => {
   it('follows the state events and remembers the last running phase', () => {
@@ -48,7 +48,38 @@ describe('applyEvent', () => {
   });
 });
 
+describe('plainLine', () => {
+  it('removes the colours and cursor moves a terminal would act on', () => {
+    expect(plainLine('[\u001b[0;32m  OK  \u001b[0m] Started \u001b[0;1;39mcron\u001b[0m.')).toBe(
+      '[  OK  ] Started cron.',
+    );
+    expect(plainLine('\u001bM\u001b[K[\u001b[0;1;31m*\u001b[0m] Job start running')).toBe(
+      '[*] Job start running',
+    );
+    expect(plainLine('\u001b]0;title\u0007text \u001b[?25l')).toBe('text ');
+    expect(plainLine('\u001bc\u001b(B\u001b[mreset \u001b7\u001b8done')).toBe('reset done');
+  });
+
+  it('keeps only the last state of a line that rewrites itself', () => {
+    expect(plainLine('(Reading database ... \r(Reading database ... 5%\r(12 files.)')).toBe(
+      '(12 files.)',
+    );
+    expect(plainLine('100% done\r')).toBe('100% done');
+  });
+
+  it('leaves ordinary lines alone', () => {
+    for (const line of ['', 'E: [arch=amd64] 100% [broken', 'año 日本 {a}'])
+      expect(plainLine(line)).toBe(line);
+  });
+});
+
 describe('LogBuffer', () => {
+  it('stores readable lines', () => {
+    const log = new LogBuffer();
+    log.put(1, '\u001b[1mbold\u001b[0m');
+    expect(log.tail(1).lines).toEqual(['bold']);
+  });
+
   it('stores lines by their sequence number, so a replayed history adds nothing', () => {
     const log = new LogBuffer();
     log.put(1, 'a');
