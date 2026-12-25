@@ -5,7 +5,7 @@
   "config/hooks/live/9010-timezone.chroot": "#!/bin/sh\nset -e\nroot=${1:-}\nln -sf /usr/share/zoneinfo/UTC \"$root/etc/localtime\"\nprintf '%s\\n' UTC > \"$root/etc/timezone\"\n",
   "config/hooks/live/9050-display-manager.chroot": "#!/bin/sh\nset -e\nln -sf /usr/lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service\n",
   "config/hooks/live/9100-enable-services.chroot": "#!/bin/sh\nset -e\nsystemctl enable distro-forge-boot-marker.service\n",
-  "config/hooks/live/9900-check-live-user.chroot": "#!/bin/sh\nset -e\nif getent passwd user >/dev/null\nthen\n  echo 'E: An installed package already created an account called \"user\", so live-config would not create the live user. Choose another name for the live user.'\n  exit 1\nfi\n",
+  "config/hooks/live/9900-check-live-user.chroot": "#!/bin/sh\nset -e\nif getent passwd user >/dev/null || getent group user >/dev/null\nthen\n  echo 'E: An installed package already created an account or group called \"user\", so live-config would not create the live user. Choose another name for the live user.'\n  exit 1\nfi\n",
   "config/includes.chroot/etc/X11/default-display-manager": "/usr/bin/sddm\n",
   "config/includes.chroot/etc/skel/.config/kdeglobals": "[General]\nfont=Noto Sans,10,-1,5,50,0,0,0,0,0\n\n[Icons]\nTheme=breeze-dark\n",
   "config/includes.chroot/etc/skel/.config/plasma-welcomerc": "[General]\nLastSeenVersion=6.0.0\nShowUpdatePage=false\n",

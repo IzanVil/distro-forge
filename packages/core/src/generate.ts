@@ -84,11 +84,11 @@ function addTimezone(tree: ConfigTree, bp: Blueprint): void {
 
 function addLiveUserCheck(tree: ConfigTree, bp: Blueprint): void {
   const user = bp.system.liveUser;
-  const error = `E: An installed package already created an account called "${user}", so live-config would not create the live user. Choose another name for the live user.`;
+  const error = `E: An installed package already created an account or group called "${user}", so live-config would not create the live user. Choose another name for the live user.`;
   tree.set(
     `${HOOKS_DIR}/9900-check-live-user.chroot`,
     shellScript([
-      `if getent passwd ${shellQuote(user)} >/dev/null`,
+      `if getent passwd ${shellQuote(user)} >/dev/null || getent group ${shellQuote(user)} >/dev/null`,
       'then',
       `  echo ${shellQuote(error)}`,
       '  exit 1',

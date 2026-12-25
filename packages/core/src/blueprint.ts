@@ -13,13 +13,13 @@ export const DEFAULT_MIRROR = 'http://deb.debian.org/debian';
 
 const HOSTNAME_LABEL = '[a-z0-9](?:[a-z0-9-]*[a-z0-9])?';
 const HOSTNAME_PATTERN = new RegExp(`^(?=.{1,63}$)${HOSTNAME_LABEL}(?:\\.${HOSTNAME_LABEL})*$`);
-const LIVE_USER_PATTERN = /^[a-z_][a-z0-9_-]{0,31}$/;
+const LIVE_USER_PATTERN = /^[a-z][a-z0-9_-]{0,31}$/;
 const PACKAGE_PATTERN = /^[a-z0-9][a-z0-9+.-]+$/;
 const SCRIPT_NAME_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 export const RELEASE_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
 const APPEARANCE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,63}$/;
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
-const DEBIAN_SYSTEM_ACCOUNTS = new Set([
+const DEBIAN_SYSTEM_NAMES = new Set([
   'root',
   'daemon',
   'bin',
@@ -36,8 +36,30 @@ const DEBIAN_SYSTEM_ACCOUNTS = new Set([
   'backup',
   'list',
   'irc',
-  '_apt',
   'nobody',
+  'adm',
+  'tty',
+  'disk',
+  'kmem',
+  'dialout',
+  'fax',
+  'voice',
+  'cdrom',
+  'floppy',
+  'tape',
+  'sudo',
+  'audio',
+  'dip',
+  'operator',
+  'src',
+  'shadow',
+  'utmp',
+  'video',
+  'sasl',
+  'plugdev',
+  'staff',
+  'users',
+  'nogroup',
 ]);
 const MIRROR_PATTERN = /^https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!&'()*+,;=%]+$/;
 
@@ -111,7 +133,7 @@ export const BlueprintSchema = z.object({
       .regex(LIVE_USER_PATTERN, 'liveUser' satisfies FieldErrorCode)
       .refine((user) => user !== 'root', 'liveUserRoot' satisfies FieldErrorCode)
       .superRefine((name, ctx) => {
-        if (name !== 'root' && DEBIAN_SYSTEM_ACCOUNTS.has(name)) {
+        if (name !== 'root' && DEBIAN_SYSTEM_NAMES.has(name)) {
           ctx.addIssue({
             code: 'custom',
             message: 'liveUserSystem' satisfies FieldErrorCode,

@@ -81,7 +81,7 @@ describe('generateTree base tree', () => {
     expect(stopped.calls).toEqual([{ command: 'getent', args: ['passwd', 'sddm'] }]);
     expect(stopped.status).toBe(1);
     expect(stopped.stdout).toBe(
-      'E: An installed package already created an account called "sddm", so live-config would not create the live user. Choose another name for the live user.\n',
+      'E: An installed package already created an account or group called "sddm", so live-config would not create the live user. Choose another name for the live user.\n',
     );
     const free = blueprint((b) => {
       b.system.liveUser = 'ana';
@@ -89,8 +89,20 @@ describe('generateTree base tree', () => {
     const passed = runWithFakeCommands(file(free, LIVE_USER_HOOK), [
       { name: 'getent', stdout: '', status: 2 },
     ]);
-    expect(passed.calls).toEqual([{ command: 'getent', args: ['passwd', 'ana'] }]);
+    expect(passed.calls).toEqual([
+      { command: 'getent', args: ['passwd', 'ana'] },
+      { command: 'getent', args: ['group', 'ana'] },
+    ]);
     expect(passed.stdout).toBe('');
+  });
+
+  it('stops the build when the live user has the name of a group, since adduser would refuse it', () => {
+    const bp = blueprint((b) => {
+      b.system.liveUser = 'tty';
+    });
+    const run = runWithFakeCommands(file(bp, LIVE_USER_HOOK), [], { allowFailure: true });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain('account or group called "tty"');
   });
 
   it('omits the remove hook when nothing is removed', () => {

@@ -154,13 +154,23 @@ describe('parseBlueprint', () => {
     expect(
       parseBlueprint(
         variant((bp) => {
-          bp.system.liveUser = '_live-user1';
+          bp.system.liveUser = 'live_user-1';
         }),
       ).ok,
     ).toBe(true);
   });
 
-  it('rejects the accounts every Debian system already has, since live-config would create no live user', () => {
+  it('rejects a live user that starts with _, since adduser refuses it and the image would have no user', () => {
+    expect(
+      errorsOf(
+        variant((bp) => {
+          bp.system.liveUser = '_live';
+        }),
+      ),
+    ).toMatchObject([{ path: 'system.liveUser', code: 'liveUser' }]);
+  });
+
+  it('rejects the accounts and groups every Debian system already has, since live-config would create no live user', () => {
     const accounts = [
       'daemon',
       'bin',
@@ -177,8 +187,30 @@ describe('parseBlueprint', () => {
       'backup',
       'list',
       'irc',
-      '_apt',
       'nobody',
+      'adm',
+      'tty',
+      'disk',
+      'kmem',
+      'dialout',
+      'fax',
+      'voice',
+      'cdrom',
+      'floppy',
+      'tape',
+      'sudo',
+      'audio',
+      'dip',
+      'operator',
+      'src',
+      'shadow',
+      'utmp',
+      'video',
+      'sasl',
+      'plugdev',
+      'staff',
+      'users',
+      'nogroup',
     ];
     for (const name of accounts) {
       expect(
@@ -192,7 +224,7 @@ describe('parseBlueprint', () => {
         {
           path: 'system.liveUser',
           code: 'liveUserSystem',
-          message: `Debian already has a system account called "${name}"`,
+          message: `Debian already has a system account or group called "${name}"`,
           params: { name },
         },
       ]);
