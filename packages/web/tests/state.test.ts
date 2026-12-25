@@ -1,6 +1,6 @@
 import { type Blueprint, defaultBlueprint, type FieldError, fieldError } from '@distro-forge/core';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { createElement, type ReactNode } from 'react';
+import { createElement, type ReactNode, useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { i18n } from '../src/i18n';
 import { BlueprintProvider, DRAFT_KEY, useBlueprint } from '../src/state';
@@ -60,6 +60,60 @@ describe('useBlueprint', () => {
 
     const second = setup();
     expect(second.result.current.blueprint.name).toBe('My distro');
+  });
+
+  it('takes a change from another tab without writing it back over a newer one', () => {
+    const { result } = setup();
+    const typed = (name: string) => JSON.stringify({ ...defaultBlueprint(), name });
+    localStorage.setItem(DRAFT_KEY, typed('Ba'));
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: DRAFT_KEY, newValue: typed('B') }));
+    });
+    expect(result.current.blueprint.name).toBe('B');
+    expect(localStorage.getItem(DRAFT_KEY)).toBe(typed('Ba'));
+    act(() => result.current.set({ system: { hostname: 'here' } }));
+    expect(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '{}').system.hostname).toBe('here');
+  });
+
+  it('writes back none of the changes that reach it faster than it can show them', () => {
+    const typed = (name: string) => JSON.stringify({ ...defaultBlueprint(), name });
+    const receive = (name: string) =>
+      window.dispatchEvent(new StorageEvent('storage', { key: DRAFT_KEY, newValue: typed(name) }));
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(BlueprintProvider, { validate: async () => [], validateDelayMs: 5 }, children);
+    const { result } = renderHook(
+      () => {
+        const state = useBlueprint();
+        const { name } = state.blueprint;
+        useLayoutEffect(() => {
+          if (name === 'B') receive('Ba');
+        }, [name]);
+        return state;
+      },
+      { wrapper },
+    );
+    localStorage.setItem(DRAFT_KEY, typed('Ban'));
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    try {
+      act(() => {
+        receive('B');
+      });
+      expect(result.current.blueprint.name).toBe('Ba');
+      expect(setItem).not.toHaveBeenCalled();
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+
+  it('does not write a saved draft back when it opens', () => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...defaultBlueprint(), name: 'Saved' }));
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    try {
+      expect(setup().result.current.blueprint.name).toBe('Saved');
+      expect(setItem).not.toHaveBeenCalled();
+    } finally {
+      setItem.mockRestore();
+    }
   });
 
   it('says the draft is kept while the browser stores it', () => {

@@ -78,10 +78,6 @@ function restore<T>(base: T, saved: unknown): T {
   return result as T;
 }
 
-function loadDraft(): Blueprint {
-  return parseDraft(readStored(DRAFT_KEY));
-}
-
 function parseDraft(raw: string | null): Blueprint {
   if (raw === null) return defaultBlueprint();
   try {
@@ -117,7 +113,13 @@ export function BlueprintProvider({
   validate?: Validate;
   validateDelayMs?: number;
 }) {
-  const [blueprint, setBlueprint] = useState<Blueprint>(loadDraft);
+  const alreadyStored = useRef(new WeakSet<Blueprint>());
+  const [blueprint, setBlueprint] = useState<Blueprint>(() => {
+    const draft = readStored(DRAFT_KEY);
+    const loaded = parseDraft(draft);
+    if (draft !== null) alreadyStored.current.add(loaded);
+    return loaded;
+  });
   const { t } = useTranslation();
   const [found, setFound] = useState<FieldError[]>([]);
   const errors = useMemo(() => byPath(found, t), [found, t]);
@@ -126,13 +128,16 @@ export function BlueprintProvider({
   const [draftKept, setDraftKept] = useState(true);
 
   useEffect(() => {
+    if (alreadyStored.current.has(blueprint)) return;
     setDraftKept(writeStored(DRAFT_KEY, JSON.stringify(blueprint)));
   }, [blueprint]);
 
   useEffect(() => {
     const changed = (event: StorageEvent) => {
-      if (event.key === DRAFT_KEY && event.newValue !== null)
-        setBlueprint(parseDraft(event.newValue));
+      if (event.key !== DRAFT_KEY || event.newValue === null) return;
+      const received = parseDraft(event.newValue);
+      alreadyStored.current.add(received);
+      setBlueprint(received);
     };
     window.addEventListener('storage', changed);
     return () => window.removeEventListener('storage', changed);
