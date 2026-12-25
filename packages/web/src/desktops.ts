@@ -1,4 +1,4 @@
-import { type Blueprint, defaultBlueprint } from '@distro-forge/core';
+import { type Blueprint, DEBIAN_TIMEZONES, defaultBlueprint } from '@distro-forge/core';
 
 export type Environment = Blueprint['desktop']['environment'];
 export type DisplayManager = Blueprint['desktop']['displayManager'];
@@ -83,11 +83,7 @@ export const LOCALES = [
   'pl_PL.UTF-8',
 ];
 
-export function timeZones(): string[] {
-  const zones =
-    typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
-  return zones.includes('UTC') ? zones : ['UTC', ...zones];
-}
+export const TIMEZONES = [...DEBIAN_TIMEZONES];
 
 function sameLook(a: Look, b: Look | undefined): boolean {
   return b !== undefined && a.theme === b.theme && a.icons === b.icons && a.font === b.font;

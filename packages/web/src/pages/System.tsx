@@ -1,14 +1,12 @@
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextField } from '../components/Field';
-import { KEYBOARDS, LOCALES, timeZones } from '../desktops';
+import { KEYBOARDS, LOCALES, TIMEZONES } from '../desktops';
 import { useBlueprint } from '../state';
 
 export function System() {
   const { t } = useTranslation();
   const { blueprint, set } = useBlueprint();
   const { hostname, liveUser, timezone, keyboard, locale } = blueprint.system;
-  const zones = useMemo(timeZones, []);
   return (
     <div className="form form-columns">
       <TextField
@@ -32,7 +30,7 @@ export function System() {
         hint={t('system.timezone.hint')}
         path="system.timezone"
         value={timezone}
-        suggestions={zones}
+        suggestions={TIMEZONES}
         onChange={(value) => set({ system: { timezone: value } })}
       />
       <TextField
