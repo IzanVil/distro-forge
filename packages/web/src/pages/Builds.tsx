@@ -4,6 +4,8 @@ import { api, isoUrl, type Job, serverUnreachable } from '../api';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
 import { navigate, type Route, routeHref } from '../route';
+import { readStored, removeStored } from '../storage';
+import { LAST_BUILD_KEY } from './Review';
 
 const FINISHED: readonly Job['state'][] = ['done', 'failed', 'cancelled'];
 const FIRST_STEP: Route = { name: 'step', step: 'base' };
@@ -156,12 +158,14 @@ export function Builds() {
     return () => clearInterval(timer);
   }, [unfinished]);
 
-  const removeRow = (id: string) =>
+  const removeRow = (id: string) => {
+    if (readStored(LAST_BUILD_KEY) === id) removeStored(LAST_BUILD_KEY);
     setLoad((current) =>
       current.status === 'ready'
         ? { status: 'ready', jobs: current.jobs.filter((job) => job.id !== id) }
         : current,
     );
+  };
 
   return (
     <main id="main" tabIndex={-1} className="page page-narrow">

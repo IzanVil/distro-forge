@@ -15,6 +15,7 @@
 - **Skip to content** moves to the content of the page you are on. It sent keyboard and screen reader users to the first step of the wizard.
 - The build log and the last lines of a failed build no longer show colour codes such as `[0;32m`, nor every step of a counter that rewrites itself.
 - An address with a broken build number says that the build does not exist instead of leaving the page blank.
+- Deleting your last build also removes the **Open your last build** link, which led to a build that no longer existed.
 
 ## 0.3.0 — 2026-12-23
 

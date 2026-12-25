@@ -82,6 +82,27 @@ test('deleting a build asks first, can be kept, and then removes it from the lis
   await expect(rows(page)).toHaveCount(2);
 });
 
+test('the review step stops offering the last build once it is deleted', async ({ page }) => {
+  await mockApi(page, { builds: BUILDS });
+  await page.goto('/#/step/review');
+  await page.evaluate((id) => localStorage.setItem('distro-forge.lastBuild', id), DONE);
+  await page.goto('/#/builds');
+  const remove = async (row: number) => {
+    await rows(page).nth(row).getByRole('button', { name: en.builds.delete }).click();
+    await rows(page).nth(row).getByRole('button', { name: en.builds.confirmDelete }).click();
+  };
+  await remove(2);
+  await expect(rows(page)).toHaveCount(2);
+  await page.goto('/#/step/review');
+  await expect(page.getByRole('link', { name: en.review.lastBuild })).toBeVisible();
+  await page.goto('/#/builds');
+  await remove(1);
+  await expect(rows(page)).toHaveCount(1);
+  await page.goto('/#/step/review');
+  await expect(page.getByRole('heading', { name: en.review.summary })).toBeVisible();
+  await expect(page.getByRole('link', { name: en.review.lastBuild })).toHaveCount(0);
+});
+
 test('a build the server cannot delete stays in the list and the reason is shown', async ({
   page,
 }) => {
