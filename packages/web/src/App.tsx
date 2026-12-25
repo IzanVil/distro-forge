@@ -8,7 +8,7 @@ import { Builds } from './pages/Builds';
 import { Doctor } from './pages/Doctor';
 import { Progress } from './pages/Progress';
 import { Wizard } from './pages/Wizard';
-import { navigate, useRoute } from './route';
+import { navigate, routeHref, useRoute } from './route';
 import { BlueprintProvider } from './state';
 import { applyTheme, storedTheme } from './theme';
 
@@ -39,7 +39,14 @@ function Shell() {
 
   return (
     <div className="app">
-      <a className="skip-link" href="#main">
+      <a
+        className="skip-link"
+        href={routeHref(route)}
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+      >
         {t('shell.skip')}
       </a>
       <Header />

@@ -41,6 +41,15 @@ describe('wizard navigation', () => {
     ).toBe('step');
   });
 
+  it('skips to the content of the page it is on instead of going to the first step', () => {
+    window.location.hash = '#/builds';
+    render(<App />);
+    const skip = screen.getByRole('link', { name: en.shell.skip });
+    expect(fireEvent.click(skip)).toBe(false);
+    expect(window.location.hash).toBe('#/builds');
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+
   it('follows the address when it changes', () => {
     render(<App />);
     window.location.hash = '#/step/scripts';

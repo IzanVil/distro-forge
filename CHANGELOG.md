@@ -12,6 +12,7 @@
 - With the wizard open in two tabs, the second one no longer writes back what it receives. On a busy computer that erased letters while you typed in the first.
 - A computer that goes to sleep during the boot test no longer makes a good ISO fail: the time it slept does not count.
 - The time zone field suggests the names Debian uses. It took them from the browser, which offered 18 that Distro Forge then refused, among them those of India, Vietnam, Ukraine and Buenos Aires.
+- **Skip to content** moves to the content of the page you are on. It sent keyboard and screen reader users to the first step of the wizard.
 
 ## 0.3.0 — 2026-12-23
 
