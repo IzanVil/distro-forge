@@ -31,6 +31,11 @@ describe('routes', () => {
     expect(parseRoute('#/about')).toEqual({ name: 'about' });
   });
 
+  it('reads a build address with a broken escape as a build that does not exist', () => {
+    expect(parseRoute('#/builds/%')).toEqual({ name: 'build', id: '%' });
+    expect(parseRoute('#/builds/%E0%A4%A')).toEqual({ name: 'build', id: '%E0%A4%A' });
+  });
+
   it('builds addresses that parse back to the same route', () => {
     for (const route of [
       { name: 'step', step: 'scripts' } as const,

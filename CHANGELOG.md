@@ -14,6 +14,7 @@
 - The time zone field suggests the names Debian uses. It took them from the browser, which offered 18 that Distro Forge then refused, among them those of India, Vietnam, Ukraine and Buenos Aires.
 - **Skip to content** moves to the content of the page you are on. It sent keyboard and screen reader users to the first step of the wizard.
 - The build log and the last lines of a failed build no longer show colour codes such as `[0;32m`, nor every step of a counter that rewrites itself.
+- An address with a broken build number says that the build does not exist instead of leaving the page blank.
 
 ## 0.3.0 — 2026-12-23
 

@@ -43,6 +43,14 @@ export function stepOfPath(path: string): StepId {
   return (field !== undefined ? FIELD_STEPS[field] : undefined) ?? 'review';
 }
 
+function decoded(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 export function parseRoute(hash: string): Route {
   const parts = hash
     .replace(/^#\/?/, '')
@@ -52,7 +60,7 @@ export function parseRoute(hash: string): Route {
   if (parts.length === 2 && head === 'step' && arg !== undefined && isStep(arg))
     return { name: 'step', step: arg };
   if (parts.length === 2 && head === 'builds' && arg !== undefined)
-    return { name: 'build', id: decodeURIComponent(arg) };
+    return { name: 'build', id: decoded(arg) };
   if (parts.length === 1 && head === 'builds') return { name: 'builds' };
   if (parts.length === 1 && head === 'doctor') return { name: 'doctor' };
   if (parts.length === 1 && head === 'about') return { name: 'about' };
