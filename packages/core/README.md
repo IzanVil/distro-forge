@@ -33,6 +33,7 @@ nameSlug(name: string): string
 | `isExecutablePath` | `true` for files that must be written with mode `0755` (`auto/config`, hooks, helper scripts). |
 | `normalizeScript` | CRLF to LF, adds `#!/bin/sh` when there is no shebang, ends with a newline. |
 | `appearancePackage` | The Debian package `generateTree` installs for a theme, icon theme or font name, or `undefined` for a name it does not know, whose package the Blueprint has to add itself. The web interface warns about those names. |
+| `DEBIAN_TIMEZONES` | The time zones `system.timezone` accepts. The web interface suggests these. |
 | `BOOT_MARKER` | `DISTRO-FORGE-BOOT-OK`, printed on the serial console when the live system reaches `multi-user.target`. The unit ignores a failed write, since most laptops have no serial port and the unit would otherwise show as failed on every boot. |
 | `serializeRecipe` | The Blueprint as JSON text with the schema's key order, two-space indentation and a final newline, so the same design always gives the same text. |
 | `parseRecipe`, `RECIPE_MAX_BYTES` | Reads recipe text, refusing anything over 1 MiB, and strips a BOM. `{ ok: true, blueprint, dropped }`, where `dropped` lists the paths of keys the schema ignored, or `{ ok: false, reason }` with `tooLarge`, `notJson`, `notABlueprint`, `unsupportedVersion`, `newerVersion` (with its `version`) or `invalid` (with the `errors` of `parseBlueprint`). |
