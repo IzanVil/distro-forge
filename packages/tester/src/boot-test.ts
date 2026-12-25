@@ -153,7 +153,7 @@ export async function bootTest(opts: BootTestOptions): Promise<BootTestResult> {
   };
 
   try {
-    const deadline = Date.now() + opts.timeoutMs;
+    const deadline = performance.now() + opts.timeoutMs;
     for (;;) {
       if (opts.signal?.aborted)
         return { ok: false, reason: 'cancelled', serialLog: await readText(serialPath) };
@@ -164,7 +164,7 @@ export async function bootTest(opts: BootTestOptions): Promise<BootTestResult> {
         if (serialLog.includes(opts.marker)) return { ok: true };
         return { ok: false, reason: 'qemu-error', serialLog, qemuOutput: result.all ?? '' };
       }
-      if (Date.now() >= deadline) {
+      if (performance.now() >= deadline) {
         const shot = await screenshot(qmpPath, screenshotPath);
         const serialLog = await readText(serialPath);
         return shot === undefined

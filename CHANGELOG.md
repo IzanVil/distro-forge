@@ -10,6 +10,7 @@
 - The notice about first-boot scripts uses the singular or the plural, instead of "script(s)".
 - A live user called like a Debian group (`staff`, `video`, `users`…) or starting with `_` is refused. Before, the build finished and passed the boot test, but the image had no user to log in with.
 - With the wizard open in two tabs, the second one no longer writes back what it receives. On a busy computer that erased letters while you typed in the first.
+- A computer that goes to sleep during the boot test no longer makes a good ISO fail: the time it slept does not count.
 
 ## 0.3.0 — 2026-12-23
 

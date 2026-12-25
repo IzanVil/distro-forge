@@ -49,6 +49,19 @@ describe('bootTest', () => {
     expect(Date.now() - started).toBeLessThan(4000);
   });
 
+  it('does not count the time the computer slept, which only the wall clock sees', async () => {
+    const now = Date.now;
+    const jump = setTimeout(() => {
+      Date.now = () => now() + 60 * 60 * 1000;
+    }, 100);
+    try {
+      expect(await bootTest(options('fake-qemu-ok.mjs'))).toEqual({ ok: true });
+    } finally {
+      clearTimeout(jump);
+      Date.now = now;
+    }
+  });
+
   it('always stops QEMU after a successful boot', async () => {
     const opts = options('fake-qemu-ok.mjs');
     await bootTest(opts);
