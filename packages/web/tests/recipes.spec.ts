@@ -152,6 +152,8 @@ test('the import box stays highlighted while a file moves over what it contains'
   await mockApi(page);
   await page.goto('/#/step/base');
   const box = page.getByRole('region', { name: en.recipe.import.title });
+  await expect(box).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const area = await box.boundingBox();
   if (area === null) throw new Error('the import box is not on the page');
   await box.evaluate((el) => {
