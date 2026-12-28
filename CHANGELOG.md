@@ -2,13 +2,15 @@
 
 ## Unreleased
 
+## 0.3.1 — 2026-12-28
+
 ### Fixed
 
+- A live user called like a Debian group (`staff`, `video`, `users`…) or starting with `_` is refused. Before, the build finished and passed the boot test, but the image had no user to log in with.
 - Importing a file that cannot be read, such as one that was moved or a folder dropped on the page, says so. Before, nothing was said and the message about the previous recipe stayed on screen.
 - An imported recipe with many errors or many settings Distro Forge does not know lists the first ten and says how many more there are, and a setting with a very long name no longer widens the page.
 - The import box stays highlighted while a file is dragged over it, instead of flickering.
 - The notice about first-boot scripts uses the singular or the plural, instead of "script(s)".
-- A live user called like a Debian group (`staff`, `video`, `users`…) or starting with `_` is refused. Before, the build finished and passed the boot test, but the image had no user to log in with.
 - With the wizard open in two tabs, the second one no longer writes back what it receives. On a busy computer that erased letters while you typed in the first.
 - A computer that goes to sleep during the boot test no longer makes a good ISO fail: the time it slept does not count.
 - The time zone field suggests the names Debian uses. It took them from the browser, which offered 18 that Distro Forge then refused, among them those of India, Vietnam, Ukraine and Buenos Aires.
